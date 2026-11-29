@@ -63,6 +63,10 @@ Without `serializer` and `deserializer`, setting a value that JSON cannot hold, 
 
 The callback now runs once right after subscribing. Pass `immediate: false` to keep the v0 behavior.
 
+### `useDebouncedCallback` and `useThrottledCallback` run repeated values
+
+They no longer skip a call that repeats the value they forwarded last. A state setter such as `setQuery` ends in the same state, but a function with side effects, such as sending a log or a request, now runs again for the same value. If you relied on the skip, compare the value inside that function.
+
 ## Deprecated names
 
 These still work in v1 and only show a deprecation notice in your editor. Rename them when convenient.

@@ -63,6 +63,10 @@ npm install react-simplikit@^1
 
 이제 구독하자마자 콜백이 한 번 실행돼요. v0처럼 동작하게 하려면 `immediate: false`를 넘기세요.
 
+### 같은 값도 다시 실행하는 `useDebouncedCallback`, `useThrottledCallback`
+
+이제 훅이 콜백에 마지막으로 넘긴 값과 같은 값으로 호출해도 건너뛰지 않아요. `setQuery` 같은 상태 setter는 결과가 같지만, 로그나 요청을 보내는 함수처럼 부수 효과가 있는 함수는 같은 값으로 한 번 더 실행돼요. 건너뛰는 동작에 기대고 있었다면 그 함수 안에서 값을 직접 비교하세요.
+
 ## deprecated된 이름
 
 아래 이름은 v1에서도 그대로 동작하고, 에디터에 deprecated 안내만 보여요. 편할 때 바꾸면 돼요.

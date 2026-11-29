@@ -63,6 +63,10 @@ npm install react-simplikit@^1
 
 现在订阅后回调会立刻执行一次。传入 `immediate: false` 可以保持 v0 的行为。
 
+### `useDebouncedCallback` 和 `useThrottledCallback` 遇到相同的值也会执行
+
+现在即使传入的值与 Hook 上一次传给回调的值相同，也不会再跳过调用。像 `setQuery` 这样的状态 setter 结果不变，但发送日志或请求等有副作用的函数，会用相同的值再执行一次。如果你依赖跳过的行为，请在该函数内部自行比较值。
+
 ## 已弃用的名称
 
 这些名称在 v1 中仍然可用，只会在编辑器中显示弃用提示。方便时再改名即可。
