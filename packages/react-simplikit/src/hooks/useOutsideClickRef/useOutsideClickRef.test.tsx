@@ -236,10 +236,13 @@ describe('useOutsideClickRef', () => {
     result.current(a);
     a.remove();
     result.current(b);
+    // `a` is back in the document but not attached again, so only the cleanup on attach makes it count as outside
+    document.body.append(a);
 
-    pointerClick(document.body);
+    pointerClick(a);
     expect(onOutsideClick).toHaveBeenCalledTimes(1);
 
+    a.remove();
     b.remove();
   });
 
