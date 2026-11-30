@@ -59,10 +59,10 @@ export function useOutsideClickRef({
       pressStartedInsideRef.current = isEventInside(elementsRef.current, event);
     }
 
-    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('pointerdown', handlePointerDown, { capture: true });
 
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
     };
   }, []);
 
@@ -96,10 +96,10 @@ export function useOutsideClickRef({
         handleOutsideClick();
       }
 
-      document.addEventListener('click', handleClick, true);
+      document.addEventListener('click', handleClick, { capture: true });
 
       return () => {
-        document.removeEventListener('click', handleClick, true);
+        document.removeEventListener('click', handleClick, { capture: true });
       };
     },
     [enabled, handleOutsideClick]
