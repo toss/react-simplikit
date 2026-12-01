@@ -11,6 +11,8 @@ export function Dialog() {
   muted.toggle();
   const [isLocked, lockActions] = useBooleanState();
   const { toggle: toggleLock } = lockActions;
+  const [isOn, switchActions] = useBooleanState();
+  switchActions['toggle']();
   const [isShown, { setTrue: show }] = useBooleanState();
   const [isVisible, { setTrue: reveal }] = useBooleanState();
   const onReveal = reveal;
@@ -38,3 +40,5 @@ export function Dialog() {
 function Unrelated({ show }: { show: { ok: boolean } }) {
   return show.ok;
 }
+
+export default Dialog;

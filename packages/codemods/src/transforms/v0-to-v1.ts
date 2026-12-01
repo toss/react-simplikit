@@ -43,6 +43,9 @@ const CHANGED_EXPORTS = new Set([
   'ImpressionArea',
 ]);
 
+const MOCK_CALLS = new Set(['vi.mock', 'vi.doMock', 'jest.mock', 'jest.doMock']);
+const SPY_CALLS = new Set(['vi.spyOn', 'jest.spyOn']);
+
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
 
 type Node = ASTNode & { type: string };
@@ -59,7 +62,7 @@ export default function transform(file: FileInfo, api: API) {
     return code;
   }
 
-  const { root } = parseSource(code, file.path);
+  const { root, comments } = parseSource(code, file.path);
   const splices: Splice[] = [];
   const names = new Map<string, string>();
   const namespaces = new Set<string>();
@@ -76,6 +79,13 @@ export default function transform(file: FileInfo, api: API) {
 
   function report(node: Node, message: string) {
     api.report(`line ${lineOf(code, spanOf(node).start)}: ${message}`);
+  }
+
+  // A node rebuilt from new text would drop the comments inside it, such as an `// eslint-disable-next-line`.
+  function containsComment(node: Node) {
+    const { start, end } = spanOf(node);
+
+    return comments.some(comment => comment.start >= start && comment.end <= end);
   }
 
   [
@@ -110,6 +120,12 @@ export default function transform(file: FileInfo, api: API) {
   });
 
   root
+    .find(j.TSImportEqualsDeclaration, { moduleReference: { expression: { value: ROOT_PACKAGE_NAME } } })
+    .forEach(({ node }) => {
+      report(node, '`import ... = require()` is not followed. Migrate the calls made through it by hand.');
+    });
+
+  root
     .find(j.VariableDeclarator, { id: { type: 'ObjectPattern' }, init: requireCall })
     .find(j.ObjectProperty, { key: { type: 'Identifier' }, value: { type: 'Identifier' } })
     .forEach(({ node }) => {
@@ -128,7 +144,8 @@ export default function transform(file: FileInfo, api: API) {
 
       return (
         specifier.type === 'ExportNamespaceSpecifier' ||
-        CHANGED_EXPORTS.has(fromPackage ? local : (names.get(local) ?? ''))
+        CHANGED_EXPORTS.has(fromPackage ? local : (names.get(local) ?? '')) ||
+        (!fromPackage && namespaces.has(local))
       );
     });
 
@@ -139,6 +156,34 @@ export default function transform(file: FileInfo, api: API) {
       );
     }
   });
+
+  root
+    .find(j.ExportDefaultDeclaration, { declaration: { type: 'Identifier' } })
+    .filter(({ node }) => CHANGED_EXPORTS.has(names.get(text(node.declaration)) ?? ''))
+    .forEach(({ node }) => {
+      report(
+        node,
+        'This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.'
+      );
+    });
+
+  root
+    .find(j.CallExpression)
+    .filter(({ node }) => {
+      const callee = text(node.callee);
+      const [target, member] = node.arguments.map(argument => text(argument)).concat('', '');
+      const mocksPackage = MOCK_CALLS.has(callee) && target.slice(1, -1) === ROOT_PACKAGE_NAME;
+      const spiesOnChanged =
+        SPY_CALLS.has(callee) && namespaces.has(target) && CHANGED_EXPORTS.has(member.slice(1, -1));
+
+      return mocksPackage || spiesOnChanged;
+    })
+    .forEach(({ node }) => {
+      report(
+        node,
+        'This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.'
+      );
+    });
 
   root.find(j.ExportAllDeclaration, { source: { value: ROOT_PACKAGE_NAME } }).forEach(({ node }) => {
     report(
@@ -161,27 +206,35 @@ export default function transform(file: FileInfo, api: API) {
     return exported !== undefined && path.scope.lookup(first)?.isGlobal === true ? exported : undefined;
   }
 
-  // The expression a name was declared with, such as `{ delay: 1000 }` for `const options = { delay: 1000 }`.
-  function initOf(path: ASTPath, node: Node): Node | undefined {
+  // The expression a name was declared with, such as `{ delay: 1000 }` for `const options = { delay: 1000 }`,
+  // with the path it sits on, so a name inside it is looked up where it was written.
+  function initOf(path: ASTPath, node: Node): ASTPath<Node> | undefined {
     if (!j.Identifier.check(node)) {
       return undefined;
     }
 
-    const binding = path.scope.lookup(node.name)?.getBindings()[node.name]?.[0];
-    const declarator = binding?.parent?.node;
+    const declarator = path.scope.lookup(node.name)?.getBindings()[node.name]?.[0]?.parent;
 
-    return j.VariableDeclarator.check(declarator) && declarator.init != null ? unwrap(declarator.init) : undefined;
+    return j.VariableDeclarator.check(declarator?.node) && declarator.node.init != null
+      ? declarator.get('init')
+      : undefined;
   }
 
   // v0's useInterval took a number or an options object, so anything that cannot hold an object is a delay.
-  function isNumber(path: ASTPath, node: Node): boolean {
+  function isNumber(path: ASTPath, node: Node, seen = new Set<Node>()): boolean {
     if (['NumericLiteral', 'UnaryExpression', 'BinaryExpression'].includes(node.type)) {
       return true;
     }
 
     const init = initOf(path, node);
 
-    return init !== undefined && isNumber(path, init);
+    if (init === undefined || seen.has(init.node)) {
+      return false;
+    }
+
+    seen.add(init.node);
+
+    return isNumber(init, unwrap(init.node), seen);
   }
 
   function renameOptions(hook: string, change: OptionChange, argument: Node) {
@@ -217,11 +270,14 @@ export default function transform(file: FileInfo, api: API) {
         const edges = j.ArrayExpression.check(edgesValue) ? edgesValue.elements : [undefined];
 
         if (
-          !edges.every(edge => j.StringLiteral.check(edge) && (edge.value === 'leading' || edge.value === 'trailing'))
+          !edges.every(
+            edge => j.StringLiteral.check(edge) && (edge.value === 'leading' || edge.value === 'trailing')
+          ) ||
+          containsComment(property)
         ) {
           report(
             property,
-            `${hook}: \`edges\` is not an array of 'leading' and 'trailing' strings. Replace it with \`leading\` and \`trailing\` by hand.`
+            `${hook}: \`edges\` is not a plain array of 'leading' and 'trailing' strings. Replace it with \`leading\` and \`trailing\` by hand.`
           );
           return;
         }
@@ -295,6 +351,14 @@ export default function transform(file: FileInfo, api: API) {
 
     const options = unwrap(delay);
 
+    if (j.ObjectExpression.check(options) && spanOf(options).start !== spanOf(delay).start) {
+      report(
+        delay,
+        'useInterval: the options object sits inside parentheses or a type assertion. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.'
+      );
+      return;
+    }
+
     if (j.ObjectExpression.check(options)) {
       const brace = spanOf(options).start;
       const afterBrace = code.slice(brace + 1);
@@ -321,11 +385,18 @@ export default function transform(file: FileInfo, api: API) {
   function migrateTimeout(path: ASTPath, args: Node[]) {
     const [callback, delay] = args;
 
+    if (callback === undefined) {
+      return;
+    }
+
+    const callbackInit = initOf(path, unwrap(callback));
     // v1 takes one options object; a v0 callback is never one.
+    const isOptions =
+      j.ObjectExpression.check(unwrap(callback)) ||
+      (callbackInit !== undefined && j.ObjectExpression.check(unwrap(callbackInit.node)));
+
     if (
-      callback === undefined ||
-      (delay === undefined &&
-        (j.ObjectExpression.check(unwrap(callback)) || j.ObjectExpression.check(initOf(path, unwrap(callback))))) ||
+      (delay === undefined && isOptions) ||
       (delay !== undefined && !hasPlainSeparator('useTimeout', callback, delay))
     ) {
       return;
@@ -354,7 +425,7 @@ export default function transform(file: FileInfo, api: API) {
     const sameBinding = (reader: ASTPath) => reader.scope.lookup(name) === path.scope;
     const members = j(path.scope.path)
       .find(j.MemberExpression, { object: { name } })
-      .filter(member => sameBinding(member) && keys.includes(text(member.node.property)));
+      .filter(member => sameBinding(member) && keys.includes(text(member.node.property).replace(/['"`]/g, '')));
     const patterns = j(path.scope.path)
       .find(j.VariableDeclarator, { init: { name } })
       .filter(
@@ -411,6 +482,11 @@ export default function transform(file: FileInfo, api: API) {
       properties.push(element.name === key ? key : `${key}: ${element.name}`);
     }
 
+    if (containsComment(id)) {
+      report(id, `${hook} now returns [value, actions]. This destructuring holds a comment, so rewrite it by hand.`);
+      return;
+    }
+
     replace(spanOf(id).start, spanOf(id).end, `[${value === null ? '' : text(value)}, { ${properties.join(', ')} }]`);
   }
 
@@ -462,6 +538,11 @@ export default function transform(file: FileInfo, api: API) {
       } else {
         actions.push(key.name === value.name ? key.name : `${key.name}: ${value.name}`);
       }
+    }
+
+    if (containsComment(id)) {
+      report(id, 'useCounter now returns [count, actions]. This destructuring holds a comment, so rewrite it by hand.');
+      return;
     }
 
     replace(

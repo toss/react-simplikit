@@ -26,7 +26,7 @@ describe('v0-to-v1 — rewrites', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('passes the callback and delay of useInterval and useTimeout as one options object', () => {
+  it('passes the callback and delay of useInterval and useTimeout as one options object, resolving names where they are declared', () => {
     const report = vi.fn();
     const expected = readFixture('timer-hooks.output.tsx');
 
@@ -35,7 +35,10 @@ describe('v0-to-v1 — rewrites', () => {
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
-    expect(report).not.toHaveBeenCalled();
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 34: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+      'line 35: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+    ]);
   });
 
   it('renames the options and props, and replaces edges with leading and trailing', () => {
@@ -94,32 +97,40 @@ describe('v0-to-v1 — manual review', () => {
 
     expect(output).toBe(expected);
     expect(report.mock.calls.map(([message]) => message)).toEqual([
-      'line 39: This file still imports @react-simplikit/mobile. Run mobile-to-root first, then run v0-to-v1 again.',
-      'line 5: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
-      'line 9: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
-      'line 10: useStorageState now returns [value, actions]. Rewrite this destructuring by hand.',
-      'line 11: useBooleanState now returns [value, actions]. Rewrite this destructuring by hand.',
-      'line 12: useStorageState now returns [value, actions]. Rewrite this destructuring by hand.',
-      'line 13: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
+      'line 47: This file still imports @react-simplikit/mobile. Run mobile-to-root first, then run v0-to-v1 again.',
+      'line 49: `import ... = require()` is not followed. Migrate the calls made through it by hand.',
+      'line 51: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+      'line 50: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+      'line 55: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+      'line 6: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
+      'line 10: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
+      'line 11: useStorageState now returns [value, actions]. Rewrite this destructuring by hand.',
+      'line 12: useBooleanState now returns [value, actions]. Rewrite this destructuring by hand.',
+      'line 13: useStorageState now returns [value, actions]. Rewrite this destructuring by hand.',
       'line 14: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
-      'line 15: useCounter now returns [count, actions]. Update the code reading its return value by hand.',
-      'line 16: useCounter now returns [count, actions]. Rewrite this destructuring by hand.',
+      'line 15: useBooleanState now returns [value, actions]. Update the code reading its return value by hand.',
+      'line 16: useCounter now returns [count, actions]. Update the code reading its return value by hand.',
       'line 17: useCounter now returns [count, actions]. Rewrite this destructuring by hand.',
-      'line 19: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
-      'line 20: useInterval: spread arguments are not migrated. Update this call by hand.',
-      'line 21: useDoubleClick: the options are not an object literal, so they were not migrated. Change click to onClick, doubleClick to onDoubleClick, delay to delayMs by hand.',
-      'line 22: useDoubleClick: keys inside this spread are not migrated. Check them by hand.',
-      'line 23: useDoubleClick: computed keys are not migrated. Check this one by hand.',
-      "line 24: useThrottle: `edges` is not an array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
-      'line 25: useThrottle: the options are not an object literal, so they were not migrated. Change edges to leading and trailing by hand.',
-      "line 26: useThrottledCallback: `edges` is not an array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
-      'line 28: useTimeout: a comment or parentheses sit between the arguments. Rewrite the call as useTimeout({ ... }) by hand.',
-      'line 29: useInterval: a comment or parentheses sit between the arguments. Rewrite the call as useInterval({ ... }) by hand.',
+      'line 18: useCounter now returns [count, actions]. Rewrite this destructuring by hand.',
+      'line 20: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+      'line 21: useInterval: spread arguments are not migrated. Update this call by hand.',
+      'line 22: useDoubleClick: the options are not an object literal, so they were not migrated. Change click to onClick, doubleClick to onDoubleClick, delay to delayMs by hand.',
+      'line 23: useDoubleClick: keys inside this spread are not migrated. Check them by hand.',
+      'line 24: useDoubleClick: computed keys are not migrated. Check this one by hand.',
+      "line 25: useThrottle: `edges` is not a plain array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
+      'line 26: useThrottle: the options are not an object literal, so they were not migrated. Change edges to leading and trailing by hand.',
+      "line 27: useThrottledCallback: `edges` is not a plain array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
+      'line 29: useTimeout: a comment or parentheses sit between the arguments. Rewrite the call as useTimeout({ ... }) by hand.',
       'line 30: useInterval: a comment or parentheses sit between the arguments. Rewrite the call as useInterval({ ... }) by hand.',
-      'line 31: useTimeout: a comment or parentheses sit between the arguments. Rewrite the call as useTimeout({ ... }) by hand.',
-      'line 33: useCounter: in v1 this rest element no longer holds count. Rewrite this destructuring by hand.',
-      'line 34: subscribeKeyboardHeight now calls back right after subscribing. Pass `immediate: false` to keep the v0 behavior.',
-      'line 36: ImpressionArea: a `timeThreshold` inside these spread props is not renamed. Check it by hand.',
+      'line 31: useInterval: a comment or parentheses sit between the arguments. Rewrite the call as useInterval({ ... }) by hand.',
+      'line 32: useTimeout: a comment or parentheses sit between the arguments. Rewrite the call as useTimeout({ ... }) by hand.',
+      'line 34: useCounter: in v1 this rest element no longer holds count. Rewrite this destructuring by hand.',
+      'line 35: subscribeKeyboardHeight now calls back right after subscribing. Pass `immediate: false` to keep the v0 behavior.',
+      'line 36: useInterval: the options object sits inside parentheses or a type assertion. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+      'line 37: useBooleanState now returns [value, actions]. This destructuring holds a comment, so rewrite it by hand.',
+      'line 38: useCounter now returns [count, actions]. This destructuring holds a comment, so rewrite it by hand.',
+      "line 42: useThrottle: `edges` is not a plain array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
+      'line 44: ImpressionArea: a `timeThreshold` inside these spread props is not renamed. Check it by hand.',
     ]);
   });
 
@@ -131,10 +142,11 @@ describe('v0-to-v1 — manual review', () => {
 
     expect(output).toBe(input);
     expect(report.mock.calls.map(([message]) => message)).toEqual([
-      'line 3: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
-      'line 6: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+      'line 4: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
       'line 7: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
-      'line 5: This file re-exports all of react-simplikit. Files importing from here are not migrated; update those by hand.',
+      'line 8: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+      'line 13: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+      'line 6: This file re-exports all of react-simplikit. Files importing from here are not migrated; update those by hand.',
     ]);
   });
 

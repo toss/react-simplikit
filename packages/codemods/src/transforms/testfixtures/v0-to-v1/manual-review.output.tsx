@@ -1,5 +1,6 @@
 import { ImpressionArea, subscribeKeyboardHeight, useBooleanState, useCounter, useDoubleClick, useInterval, useStorageState, useThrottle, useThrottledCallback, useTimeout } from 'react-simplikit';
 import { POLL_MS } from './constants';
+import * as simplikitNs from 'react-simplikit';
 
 export function useFlag() {
   return useBooleanState();
@@ -32,8 +33,23 @@ export function Panel({ edges, options, ...props }: Props) {
     1000);
   const { ...counterActions } = useCounter();
   subscribeKeyboardHeight({ callback: setHeight });
+  useInterval(poll, ({ delay: 1000 }) as IntervalOptions);
+  const [isHidden, /* shows */ show, hide] = useBooleanState();
+  const {
+    count: total, // the total
+    reset,
+  } = useCounter();
+  const clamp = useThrottle(persist, 1000, { edges: [/* only */ 'leading'] });
 
   return <ImpressionArea {...props} timeThresholdMs={100} />;
 }
 
 const legacy = require('@react-simplikit/mobile');
+
+import simplikitTs = require('react-simplikit');
+vi.mock('react-simplikit', () => ({ useBooleanState: () => [true, vi.fn(), vi.fn(), vi.fn()] }));
+export default useCounter;
+vi.mock('./other');
+jest.spyOn(console, 'log');
+jest.spyOn(simplikitNs, 'useToggle');
+jest.spyOn(simplikitNs, 'useCounter').mockReturnValue({ count: 1 });
