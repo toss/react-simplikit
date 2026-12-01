@@ -44,16 +44,11 @@ try {
 const skill = await readVerifiedSkill(skillDirectory, 'react-simplikit');
 const codemodSkill = await readVerifiedSkill(codemodSkillDirectory, 'react-simplikit-codemod');
 
-const constants = await fs.readFile(
-  path.join(root, 'packages/codemods/src/transforms/utils/mobileToRoot/constants.ts'),
-  'utf8'
-);
+const constants = await fs.readFile(path.join(root, 'packages/codemods/src/transforms/utils/constants.ts'), 'utf8');
 const floor = /MIN_RUNTIME_VERSION = '(.*)'/.exec(constants)?.[1];
 
 if (floor === undefined) {
-  throw new Error(
-    'MIN_RUNTIME_VERSION is missing from packages/codemods/src/transforms/utils/mobileToRoot/constants.ts'
-  );
+  throw new Error('MIN_RUNTIME_VERSION is missing from packages/codemods/src/transforms/utils/constants.ts');
 }
 
 for (const [label, contents] of [
