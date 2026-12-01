@@ -14,7 +14,7 @@ v1 では、フックのインターフェースを予測しやすく整理し�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-`--dry` を付けると、ファイルを書き換えずに変更内容だけを表示します。codemod は `react-simplikit` から import した呼び出しだけを書き換え、2 回実行しても何も変わりません。
+`--dry --print` を付けると、ファイルを書き換えずに変更内容だけを表示します。codemod は `react-simplikit` から import した呼び出しだけを書き換え、2 回実行しても何も変わりません。
 
 まだ `@react-simplikit/mobile` を import している場合は、先に `npx @react-simplikit/codemods@latest mobile-to-root .` を実行してください。
 
@@ -80,5 +80,7 @@ npm install react-simplikit@^1
 | `useVisibilityEvent`       | `usePageVisibilityEffect`                                        |
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
+
+ただし `useThrottle` の `edges` オプションは上の表のとおり変わり、この書き換えは codemod が行います。
 
 変更の全体は [v1.0.0 のロードマップ](https://github.com/toss/react-simplikit/issues/533)と[変更履歴](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)で確認できます。

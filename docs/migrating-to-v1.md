@@ -14,7 +14,7 @@ Commit or stash first, then run it from your project root:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-Add `--dry` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`, and running it twice changes nothing.
+Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`, and running it twice changes nothing.
 
 If the project still imports `@react-simplikit/mobile`, run `npx @react-simplikit/codemods@latest mobile-to-root .` first.
 
@@ -80,5 +80,7 @@ These still work in v1 and only show a deprecation notice in your editor. Rename
 | `useVisibilityEvent`       | `usePageVisibilityEffect`                                        |
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
+
+Even so, the `edges` option of `useThrottle` changes as the table above shows, and the codemod makes that change for you.
 
 The full list of changes is in the [v1.0.0 roadmap](https://github.com/toss/react-simplikit/issues/533) and the [changelog](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md).

@@ -14,7 +14,7 @@ v1 让 Hook 的接口更容易预测：时间选项的名称带上单位，回�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-加上 `--dry` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用，运行两次也不会再产生改动。
+加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用，运行两次也不会再产生改动。
 
 如果项目仍在导入 `@react-simplikit/mobile`，请先运行 `npx @react-simplikit/codemods@latest mobile-to-root .`。
 
@@ -80,5 +80,7 @@ npm install react-simplikit@^1
 | `useVisibilityEvent`       | `usePageVisibilityEffect`                                        |
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
+
+不过 `useThrottle` 的 `edges` 选项仍按上表变化，这一改动由 codemod 完成。
 
 完整的改动列表见 [v1.0.0 路线图](https://github.com/toss/react-simplikit/issues/533)和[更新日志](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)。

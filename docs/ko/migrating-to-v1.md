@@ -14,7 +14,7 @@ v1에서는 훅 인터페이스를 예측하기 쉽게 정리했어요. 시간 �
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-`--dry`를 붙이면 파일을 고치지 않고 바뀔 내용만 보여 줘요. codemod는 `react-simplikit`에서 import한 호출만 고치고, 두 번 실행해도 더 바뀌는 것은 없어요.
+`--dry --print`를 붙이면 파일을 고치지 않고 바뀔 내용만 보여 줘요. codemod는 `react-simplikit`에서 import한 호출만 고치고, 두 번 실행해도 더 바뀌는 것은 없어요.
 
 아직 `@react-simplikit/mobile`을 import하고 있다면 먼저 `npx @react-simplikit/codemods@latest mobile-to-root .` 명령을 실행하세요.
 
@@ -80,5 +80,7 @@ npm install react-simplikit@^1
 | `useVisibilityEvent`       | `usePageVisibilityEffect`                                        |
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
+
+다만 `useThrottle`의 `edges` 옵션은 위 표처럼 바뀌고, 이 변경은 codemod가 대신 해 줘요.
 
 전체 변경 사항은 [v1.0.0 로드맵](https://github.com/toss/react-simplikit/issues/533)과 [변경 기록](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)에서 볼 수 있어요.
