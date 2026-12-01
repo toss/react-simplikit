@@ -81,6 +81,6 @@ These still work in v1 and only show a deprecation notice in your editor. Rename
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
-Even so, the `edges` option of `useThrottle` changes as the table above shows, and the codemod makes that change for you.
+Even so, the `edges` option of `useThrottle` changes as the table in step 2 shows, and the codemod makes that change for you.
 
 The full list of changes is in the [v1.0.0 roadmap](https://github.com/toss/react-simplikit/issues/533) and the [changelog](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md).

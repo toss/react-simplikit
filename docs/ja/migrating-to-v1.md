@@ -81,6 +81,6 @@ npm install react-simplikit@^1
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
-ただし `useThrottle` の `edges` オプションは上の表のとおり変わり、この書き換えは codemod が行います。
+ただし `useThrottle` の `edges` オプションは手順 2 の表のとおり変わり、この書き換えは codemod が行います。
 
 変更の全体は [v1.0.0 のロードマップ](https://github.com/toss/react-simplikit/issues/533)と[変更履歴](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)で確認できます。

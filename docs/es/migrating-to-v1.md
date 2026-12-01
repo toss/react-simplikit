@@ -81,6 +81,6 @@ Estos nombres siguen funcionando en v1 y solo muestran un aviso de obsolescencia
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
-Aun así, la opción `edges` de `useThrottle` cambia como indica la tabla anterior, y el codemod hace ese cambio por ti.
+Aun así, la opción `edges` de `useThrottle` cambia como indica la tabla del paso 2, y el codemod hace ese cambio por ti.
 
 La lista completa de cambios está en la [hoja de ruta de v1.0.0](https://github.com/toss/react-simplikit/issues/533) y en el [registro de cambios](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md).

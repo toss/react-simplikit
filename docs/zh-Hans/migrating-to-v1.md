@@ -81,6 +81,6 @@ npm install react-simplikit@^1
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
-不过 `useThrottle` 的 `edges` 选项仍按上表变化，这一改动由 codemod 完成。
+不过，`useThrottle` 的 `edges` 选项仍会按第 2 步的表格所示改变，这一改动由 codemod 完成。
 
 完整的改动列表见 [v1.0.0 路线图](https://github.com/toss/react-simplikit/issues/533)和[更新日志](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)。

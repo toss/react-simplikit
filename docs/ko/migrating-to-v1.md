@@ -81,6 +81,6 @@ npm install react-simplikit@^1
 | `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
-다만 `useThrottle`의 `edges` 옵션은 위 표처럼 바뀌고, 이 변경은 codemod가 대신 해 줘요.
+다만 `useThrottle`의 `edges` 옵션은 2단계 표처럼 바뀌고, 이 변경은 codemod가 대신 해 줘요.
 
 전체 변경 사항은 [v1.0.0 로드맵](https://github.com/toss/react-simplikit/issues/533)과 [변경 기록](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)에서 볼 수 있어요.
