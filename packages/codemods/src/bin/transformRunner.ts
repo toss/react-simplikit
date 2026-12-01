@@ -14,6 +14,17 @@ export const TRANSFORMER_INQUIRER_CHOICES = [
       'Run your formatter or linter fix on the changed files: import order rules sort react-simplikit elsewhere.',
     ],
   },
+  {
+    title: 'v0-to-v1',
+    description: 'Migrate react-simplikit v0 call sites to the v1 API',
+    rewritesPackageJson: false,
+    nextSteps: [
+      'Act on every REP line above by hand.',
+      'Upgrade react-simplikit to ^1 with your package manager.',
+      'Run your formatter and your type checker: in TypeScript it flags most calls left in their v0 shape.',
+      'Check the behavior changes no codemod can make: https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1',
+    ],
+  },
 ];
 
 const IGNORE_PATTERNS = [

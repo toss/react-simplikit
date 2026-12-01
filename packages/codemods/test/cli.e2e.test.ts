@@ -79,6 +79,7 @@ describe('the bin', () => {
     const result = runCli(['-h']);
 
     expect(result.stdout).toContain('Transforms:\n  mobile-to-root  ');
+    expect(result.stdout).toContain('\n  v0-to-v1  ');
   });
 });
 
@@ -189,6 +190,26 @@ describe('a run', () => {
     runCli(['mobile-to-root', project]);
 
     expect(await readProjectFile(project, 'src/a.ts')).toBe(`import { useToggle, isIOS } from 'react-simplikit';\n`);
+  });
+});
+
+describe('v0-to-v1', () => {
+  it('rewrites call sites, reports what it left, and leaves package.json alone', async () => {
+    const manifestSource = `{\n  "dependencies": { "react-simplikit": "^0.4.0" }\n}\n`;
+    const project = await createProject({
+      'src/a.tsx': `import { useInterval } from 'react-simplikit';\nuseInterval(poll, 1000);\nuseInterval(poll, POLL_MS);\n`,
+      'package.json': manifestSource,
+    });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await readProjectFile(project, 'src/a.tsx')).toBe(
+      `import { useInterval } from 'react-simplikit';\nuseInterval({ onTick: poll, delayMs: 1000 });\nuseInterval(poll, POLL_MS);\n`
+    );
+    expect(await readProjectFile(project, 'package.json')).toBe(manifestSource);
+    expect(result.stdout).toContain('line 3: useInterval: the second argument may be a delay or an options object.');
+    expect(result.stdout).toContain('Upgrade react-simplikit to ^1');
   });
 });
 
@@ -317,8 +338,10 @@ describe('the published tarball', () => {
   it('carries the transforms the bin runs', async () => {
     const extracted = await extractTarball();
 
-    const transform = await stat(path.join(extracted, 'dist', 'transforms', 'mobile-to-root.cjs'));
+    const mobileToRoot = await stat(path.join(extracted, 'dist', 'transforms', 'mobile-to-root.cjs'));
+    const v0ToV1 = await stat(path.join(extracted, 'dist', 'transforms', 'v0-to-v1.cjs'));
 
-    expect(transform.isFile()).toBe(true);
+    expect(mobileToRoot.isFile()).toBe(true);
+    expect(v0ToV1.isFile()).toBe(true);
   });
 });

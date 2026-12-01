@@ -1,8 +1,10 @@
 import j, { type ImportDeclaration, type ImportSpecifier } from 'jscodeshift';
 
-import { lineOf, type ParsedSource, spanOf, type SpecifierHit } from './collectSpecifiers.ts';
-import { ROOT_PACKAGE_NAME } from './constants.ts';
-import type { SourceNote, Splice } from './types.ts';
+import { ROOT_PACKAGE_NAME } from '../constants.ts';
+import { lineOf, type ParsedSource, spanOf, type Splice } from '../source.ts';
+
+import type { SpecifierHit } from './collectSpecifiers.ts';
+import type { SourceNote } from './types.ts';
 
 export type MergeResult = {
   splices: Splice[];

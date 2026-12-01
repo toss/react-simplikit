@@ -1,7 +1,7 @@
 import detectIndent from 'detect-indent';
 import semver from 'semver';
 
-import { MIN_RUNTIME_VERSION, MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from './constants.ts';
+import { MIN_RUNTIME_VERSION, MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from '../constants.ts';
 
 type TransformPackageJsonResult = {
   text: string;
