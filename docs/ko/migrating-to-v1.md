@@ -11,12 +11,14 @@ v1에서는 훅 인터페이스를 예측하기 쉽게 정리했어요. 시간 �
 먼저 변경 사항을 커밋하거나 stash한 뒤, 프로젝트 루트에서 실행해요.
 
 ```sh
-npx @react-simplikit/codemod v0-to-v1
+npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-`--dry-run`을 붙이면 파일을 고치지 않고 바뀔 내용만 보여 줘요. codemod는 `react-simplikit`에서 import한 호출만 고치고, 두 번 실행해도 더 바뀌는 것은 없어요.
+`--dry`를 붙이면 파일을 고치지 않고 바뀔 내용만 보여 줘요. codemod는 `react-simplikit`에서 import한 호출만 고치고, 두 번 실행해도 더 바뀌는 것은 없어요.
 
-옵션을 변수로 넘기는 경우처럼 안전하게 고칠 수 없는 코드는 고치지 않고, `manual-review` 목록에 파일과 줄 번호를 함께 보여 줘요. 이 부분을 직접 고친 뒤 업그레이드하세요.
+아직 `@react-simplikit/mobile`을 import하고 있다면 먼저 `npx @react-simplikit/codemods@latest mobile-to-root .` 명령을 실행하세요.
+
+옵션을 변수로 넘기는 경우처럼 안전하게 고칠 수 없는 코드는 그대로 두고, `REP`로 시작하는 줄에 파일과 줄 번호를 함께 보여 줘요. 이 부분을 직접 고친 뒤 업그레이드하세요.
 
 ```sh
 npm install react-simplikit@^1
@@ -24,20 +26,21 @@ npm install react-simplikit@^1
 
 ## 2. codemod가 고치는 것
 
-| 변경                                                  | v0                                                                      | v1                                                                          |
-| ----------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `useBooleanState`가 `[value, actions]`를 반환         | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
-| `useStorageState`가 `[value, actions]`를 반환         | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
-| `useCounter`가 `[value, actions]`를 반환              | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
-| `useInterval`이 옵션 객체 하나를 받음                 | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
-| `useTimeout`이 옵션 객체 하나를 받음                  | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
-| 시간 옵션 이름이 `Ms`로 끝남                          | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
-|                                                       | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
-|                                                       | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
-|                                                       | `useLongPress(fn, { delay })`                                           | `useLongPress(fn, { delayMs })`                                             |
-|                                                       | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
-| 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 바뀜 | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
-| `useDoubleClick`의 옵션 이름이 바뀜                   | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
+| 변경                                                                               | v0                                                                      | v1                                                                          |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `useBooleanState`가 `[value, actions]`를 반환                                      | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
+| `useStorageState`가 `[value, actions]`를 반환                                      | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
+| `useCounter`가 `[value, actions]`를 반환                                           | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
+| `useInterval`이 옵션 객체 하나를 받음                                              | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
+| `useTimeout`이 옵션 객체 하나를 받음                                               | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
+| 시간 옵션 이름이 `Ms`로 끝남                                                       | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
+|                                                                                    | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
+|                                                                                    | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
+|                                                                                    | `useLongPress(fn, { delay })`                                           | `useLongPress(fn, { delayMs })`                                             |
+|                                                                                    | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
+| `useDebouncedCallback`, `useThrottledCallback`이 `onChange` 대신 `callback`을 받음 | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
+| 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 바뀜                              | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
+| `useDoubleClick`의 옵션 이름이 바뀜                                                | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
 
 ## 3. 직접 확인할 것
 
@@ -71,9 +74,11 @@ npm install react-simplikit@^1
 
 아래 이름은 v1에서도 그대로 동작하고, 에디터에 deprecated 안내만 보여요. 편할 때 바꾸면 돼요.
 
-| deprecated                 | 대신 쓸 이름              |
-| -------------------------- | ------------------------- |
-| `useCallbackOncePerRender` | `useCallbackOnce`         |
-| `useVisibilityEvent`       | `usePageVisibilityEffect` |
+| deprecated                 | 대신 쓸 이름                                                     |
+| -------------------------- | ---------------------------------------------------------------- |
+| `useCallbackOncePerRender` | `useCallbackOnce`                                                |
+| `useVisibilityEvent`       | `usePageVisibilityEffect`                                        |
+| `useDebounce`              | `useDebouncedCallback`, `useDebouncedState`, `useDebouncedValue` |
+| `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
 전체 변경 사항은 [v1.0.0 로드맵](https://github.com/toss/react-simplikit/issues/533)과 [변경 기록](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)에서 볼 수 있어요.
