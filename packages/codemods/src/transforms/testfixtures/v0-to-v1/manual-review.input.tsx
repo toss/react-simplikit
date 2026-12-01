@@ -1,0 +1,39 @@
+import { ImpressionArea, subscribeKeyboardHeight, useBooleanState, useCounter, useDoubleClick, useInterval, useStorageState, useThrottle, useThrottledCallback, useTimeout } from 'react-simplikit';
+import { POLL_MS } from './constants';
+
+export function useFlag() {
+  return useBooleanState();
+}
+
+export function Panel({ edges, options, ...props }: Props) {
+  const flag = useBooleanState();
+  const [token, ...actions] = useStorageState('token');
+  const [isOpen, open = noop] = useBooleanState();
+  const [key, setKey, refreshKey, extra] = useStorageState('key');
+  const { 0: first } = useBooleanState();
+  const typed: readonly [boolean, () => void] = useBooleanState();
+  const counter = useCounter(0);
+  const { count = 0, increment } = useCounter(1);
+  const { count: c, ['reset']: r } = useCounter(1);
+  const [steps] = useCounter();
+  useInterval(poll, POLL_MS);
+  useInterval(...args);
+  const handleClick = useDoubleClick(options);
+  const handleSpread = useDoubleClick({ ...options, delay: 300 });
+  const handleComputed = useDoubleClick({ [key]: open });
+  const save = useThrottle(persist, 1000, { edges });
+  const track = useThrottle(persist, 1000, throttleOptions);
+  const scroll = useThrottledCallback({ onChange: track, timeThreshold: 16, edges: [EDGE] });
+
+  useTimeout(close, (1000));
+  useInterval((poll), { delay: 1000 });
+  useInterval(poll /* tick */, 1000);
+  useTimeout(close, // ms
+    1000);
+  const { ...counterActions } = useCounter();
+  subscribeKeyboardHeight({ callback: setHeight });
+
+  return <ImpressionArea {...props} timeThreshold={100} />;
+}
+
+const legacy = require('@react-simplikit/mobile');
