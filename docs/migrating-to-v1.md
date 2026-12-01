@@ -70,6 +70,14 @@ The callback now runs once right after subscribing. Pass `immediate: false` to k
 
 They no longer skip a call that repeats the value they forwarded last. A state setter such as `setQuery` ends in the same state, but a function with side effects, such as sending a log or a request, now runs again for the same value. If you relied on the skip, compare the value inside that function.
 
+### `useGeolocation` restarts a manual watch when options change
+
+A watch started with `startTracking()` now restarts when `enableHighAccuracy`, `maximumAge` or `timeout` changes, as `mountBehavior: 'watch'` already did. Before, it kept the options it started with until you stopped and started it again.
+
+### `useImpressionRef` and `ImpressionArea` report a new start after effects run again
+
+When effects are cleaned up and run again while state is kept, as inside `<Activity mode="hidden">`, `onImpressionStart` now fires again once the element is seen again. Before, that start was dropped after the end reported during cleanup.
+
 ## Deprecated names
 
 These still work in v1 and only show a deprecation notice in your editor. Rename them when convenient.

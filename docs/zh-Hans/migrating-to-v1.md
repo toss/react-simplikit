@@ -70,6 +70,14 @@ npm install react-simplikit@^1
 
 现在即使传入的值与 Hook 上一次传给回调的值相同，也不会再跳过调用。像 `setQuery` 这样的状态 setter 结果不变，但发送日志或请求等有副作用的函数，会用相同的值再执行一次。如果你依赖跳过的行为，请在该函数内部自行比较值。
 
+### `useGeolocation` 会在选项变化时重新开始手动 watch
+
+通过 `startTracking()` 开始的 watch，现在会在 `enableHighAccuracy`、`maximumAge` 或 `timeout` 变化时用新选项重新开始，与 `mountBehavior: 'watch'` 原本的行为一致。以前它会一直使用开始时的选项，直到停止后再重新开始。
+
+### `useImpressionRef` 和 `ImpressionArea` 在 effect 重新运行后会再次通知曝光开始
+
+当状态保留、effect 被清理后重新运行时（例如在 `<Activity mode="hidden">` 内），现在元素再次可见时会再调用一次 `onImpressionStart`。以前，清理时通知了曝光结束，随后的那次曝光开始会被漏掉。
+
 ## 已弃用的名称
 
 这些名称在 v1 中仍然可用，只会在编辑器中显示弃用提示。方便时再改名即可。

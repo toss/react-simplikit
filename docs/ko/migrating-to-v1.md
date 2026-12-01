@@ -70,6 +70,14 @@ npm install react-simplikit@^1
 
 이제 훅이 콜백에 마지막으로 넘긴 값과 같은 값으로 호출해도 건너뛰지 않아요. `setQuery` 같은 상태 setter는 결과가 같지만, 로그나 요청을 보내는 함수처럼 부수 효과가 있는 함수는 같은 값으로 한 번 더 실행돼요. 건너뛰는 동작에 기대고 있었다면 그 함수 안에서 값을 직접 비교하세요.
 
+### 옵션이 바뀌면 수동 watch를 다시 시작하는 `useGeolocation`
+
+`startTracking()`으로 시작한 watch는 이제 `enableHighAccuracy`, `maximumAge`, `timeout`이 바뀌면 새 옵션으로 다시 시작해요. `mountBehavior: 'watch'`가 원래 하던 동작과 같아요. 전에는 직접 멈췄다가 다시 시작하기 전까지 시작할 때의 옵션을 계속 썼어요.
+
+### effect가 다시 실행되면 노출 시작을 다시 알리는 `useImpressionRef`, `ImpressionArea`
+
+`<Activity mode="hidden">` 안에서처럼 상태는 그대로 둔 채 effect만 정리됐다가 다시 실행되면, 이제 요소가 다시 보일 때 `onImpressionStart`가 한 번 더 호출돼요. 전에는 정리할 때 노출 종료를 알리고 나면 그다음 노출 시작은 알리지 않았어요.
+
 ## deprecated된 이름
 
 아래 이름은 v1에서도 그대로 동작하고, 에디터에 deprecated 안내만 보여요. 편할 때 바꾸면 돼요.

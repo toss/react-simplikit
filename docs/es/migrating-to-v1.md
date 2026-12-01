@@ -70,6 +70,14 @@ Ahora el callback se ejecuta una vez justo después de suscribirte. Pasa `immedi
 
 Ya no omiten una llamada que repite el último valor que reenviaron. Un setter de estado como `setQuery` termina en el mismo estado, pero una función con efectos secundarios, como enviar un log o una petición, ahora se vuelve a ejecutar con el mismo valor. Si dependías de esa omisión, compara el valor dentro de esa función.
 
+### `useGeolocation` reinicia un seguimiento manual cuando cambian las opciones
+
+Un seguimiento iniciado con `startTracking()` ahora se reinicia cuando cambian `enableHighAccuracy`, `maximumAge` o `timeout`, como ya hacía `mountBehavior: 'watch'`. Antes conservaba las opciones con las que empezó hasta que lo detenías y lo volvías a iniciar.
+
+### `useImpressionRef` e `ImpressionArea` avisan de un nuevo inicio cuando los efectos se vuelven a ejecutar
+
+Cuando los efectos se limpian y se vuelven a ejecutar sin perder el estado, como dentro de `<Activity mode="hidden">`, `onImpressionStart` ahora vuelve a llamarse en cuanto el elemento se ve de nuevo. Antes, tras avisar del fin durante la limpieza, ese inicio se perdía.
+
 ## Nombres obsoletos
 
 Estos nombres siguen funcionando en v1 y solo muestran un aviso de obsolescencia en tu editor. Cámbialos cuando te venga bien.
