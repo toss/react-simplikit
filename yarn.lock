@@ -11232,7 +11232,7 @@ __metadata:
     vitest: "npm:^2.1.8"
     vue: "npm:^3.5.13"
   peerDependencies:
-    react: "*"
+    react: ^18.0.0 || ^19.0.0
   languageName: unknown
   linkType: soft
 
