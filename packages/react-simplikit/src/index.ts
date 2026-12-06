@@ -26,6 +26,7 @@ export { useList } from './hooks/useList/index.ts';
 export { useLoading } from './hooks/useLoading/index.ts';
 export { useLongPress } from './hooks/useLongPress/index.ts';
 export { useMap } from './hooks/useMap/index.ts';
+export { useMediaQuery } from './hooks/useMediaQuery/index.ts';
 export {
   type ConnectionType,
   type EffectiveConnectionType,
