@@ -100,12 +100,14 @@ export function useImpressionRef<Element extends HTMLElement>({
     [impressionEndHandler]
   );
 
-  usePageVisibilityEffect(documentVisible => {
-    if (!isIntersectingRef.current) {
-      return;
-    }
+  usePageVisibilityEffect({
+    onChange: documentVisible => {
+      if (!isIntersectingRef.current) {
+        return;
+      }
 
-    requestImpressionChange(documentVisible === 'visible');
+      requestImpressionChange(documentVisible === 'visible');
+    },
   });
 
   return useIntersectionObserver<Element>({
