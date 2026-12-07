@@ -146,28 +146,39 @@ const controlled = valueProp !== undefined; // ✅ 구분 필요할 때
 if (count) { ... }                         // ❌ count=0 통과 못함
 ```
 
-#### C7. Parameter는 객체로 받기 🟡
+#### C7. 받는 인자에 따라 Parameter 모양 정하기 🟡
 
-훅의 인자를 위치 기반 파라미터 대신 객체(props)로 받아요. 순서와 상관없이 이름으로 의미를 전달하고, 인자를 추가해도 breaking change가 생기지 않아요.
+값, 또는 콜백과 deps는 위치 인자로 받아요. 나머지는 모두 끝의 옵션 객체로 받아요. 그래서 호출하는 곳에서 모든 옵션의 이름이 보이고, 옵션을 추가해도 기존 호출에 breaking change가 생기지 않아요.
+
+| 훅이 받는 것 | 모양                                      |
+| ------------ | ----------------------------------------- |
+| 값           | 값을 먼저 받고, 나머지는 끝의 옵션 객체로 |
+| 콜백만       | 옵션 객체 하나                            |
+| 콜백과 deps  | `useEffect`처럼 `(callback, deps)`        |
+
+> 참고: 값과 `(callback, deps)`를 위치 인자로 받는 것은 React 훅(`useState(initialValue)`, `useEffect(callback, deps)`)을 따른 거예요. 그 밖의 인자를 이름 있는 옵션 객체로 받는 것은 **프로젝트 컨벤션**이에요.
 
 ```ts
-// ✅ 객체
-function useDebounce<T>({
-  value,
-  delay,
-  leading,
-}: {
-  value: T;
-  delay: number;
-  leading?: boolean;
-}): { value: T };
-
-// ❌ 위치 기반
-function useDebounce<T>(
+// ✅ 값: 값을 먼저 받고, 옵션은 그 뒤에
+function useDebouncedValue<T>(
   value: T,
-  delay: number,
-  leading?: boolean
-): { value: T };
+  options: { debounceMs: number; leading?: boolean }
+): T;
+
+// ✅ 콜백만: 옵션 객체 하나
+function useInterval(options: { onTick: () => void; delayMs: number }): void;
+
+// ✅ 콜백과 deps: useEffect처럼
+function useAsyncEffect(
+  effect: () => Promise<void>,
+  deps: DependencyList
+): void;
+
+// ❌ 이름 없는 두 번째 인자
+function useDebouncedValue<T>(value: T, debounceMs: number): T;
+
+// ❌ 옵션 객체 옆의 위치 인자 콜백
+function useInterval(onTick: () => void, options: { delayMs: number }): void;
 ```
 
 #### C8. Guard Clauses (Early Return)

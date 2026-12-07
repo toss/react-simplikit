@@ -147,30 +147,39 @@ const controlled = valueProp !== undefined; // ✅ when distinction needed
 if (count) { ... }                         // ❌ fails when count = 0
 ```
 
-#### C7. Object Parameters 🟡
+#### C7. Parameter Shape 🟡
 
-Hook params as object props, not positional args. Order-independent, self-documenting, extensible without breaking changes.
+A value, or a callback with its deps, is a positional argument. Everything else goes in a trailing options object, so every option is named at the call site and a new option never breaks existing calls.
 
-> Note: This is a **project convention**. React's own hooks use positional args (`useState(initialValue)`). We chose objects for extensibility and self-documentation.
+| The hook takes      | Shape                                                         |
+| ------------------- | ------------------------------------------------------------- |
+| A value             | The value first, everything else in a trailing options object |
+| Only a callback     | One options object                                            |
+| A callback and deps | `(callback, deps)`, like `useEffect`                          |
+
+> Note: Positional values and `(callback, deps)` follow React's own hooks (`useState(initialValue)`, `useEffect(callback, deps)`). Putting every other argument in a named options object is a **project convention**.
 
 ```ts
-// ✅ Object params
-function useDebounce<T>({
-  value,
-  delay,
-  leading,
-}: {
-  value: T;
-  delay: number;
-  leading?: boolean;
-}): { value: T };
-
-// ❌ Positional params
-function useDebounce<T>(
+// ✅ A value: the value first, options after it
+function useDebouncedValue<T>(
   value: T,
-  delay: number,
-  leading?: boolean
-): { value: T };
+  options: { debounceMs: number; leading?: boolean }
+): T;
+
+// ✅ Only a callback: one options object
+function useInterval(options: { onTick: () => void; delayMs: number }): void;
+
+// ✅ A callback and deps: like useEffect
+function useAsyncEffect(
+  effect: () => Promise<void>,
+  deps: DependencyList
+): void;
+
+// ❌ An unnamed second argument
+function useDebouncedValue<T>(value: T, debounceMs: number): T;
+
+// ❌ A positional callback next to an options object
+function useInterval(onTick: () => void, options: { delayMs: number }): void;
 ```
 
 #### C8. Guard Clauses (Early Return)
