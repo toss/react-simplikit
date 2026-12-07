@@ -42,7 +42,7 @@ export function useIntersectionObserver<Element extends HTMLElement>(
   options: IntersectionObserverInit
 ): (element: Element | null) => void {
   const preservedCallback = usePreservedCallback({ callback });
-  const preservedOptions = usePreservedReference(options, areIntersectionOptionsEqual);
+  const preservedOptions = usePreservedReference(options, { equalityFn: areIntersectionOptionsEqual });
 
   const observer = useMemo(() => {
     if (typeof IntersectionObserver === 'undefined') {
