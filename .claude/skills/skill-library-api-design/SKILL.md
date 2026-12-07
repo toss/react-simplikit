@@ -20,7 +20,7 @@ allowed-tools: Read, Glob, Grep
 
 ```typescript
 // Single value
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // Tuple (state + action)
 function useToggle(init = false): [boolean, () => void];

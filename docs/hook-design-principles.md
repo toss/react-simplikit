@@ -57,7 +57,10 @@ Return objects even for single values — `{ value }` form. Objects are order-in
 > 📖 [react.dev — Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
 ```ts
-function useDebounce<T>(value: T, delay: number): { value: T };
+function useDebouncedValue<T>(
+  value: T,
+  options: { debounceMs: number }
+): { value: T };
 function useToggle(init: boolean): { value: boolean; toggle: () => void };
 function usePagination(): { page: number; next: () => void; prev: () => void };
 ```
@@ -121,7 +124,7 @@ Use generics `<T>`. `any` propagates and defeats the type system, so lint reject
 
 ```ts
 // ✅ Generic
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // ✅ Caller's function: its parameter types come from the caller's annotations
 function useThrottle<F extends (...args: CallerTypedArgs) => unknown>(
@@ -172,7 +175,7 @@ function useInterval(options: { onTick: () => void; delayMs: number }): void;
 // ✅ A callback and deps: like useEffect
 function useAsyncEffect(
   effect: () => Promise<void>,
-  deps: DependencyList
+  deps?: DependencyList
 ): void;
 
 // ❌ An unnamed second argument
@@ -213,10 +216,10 @@ All public APIs must have `@description` + `@param` + `@returns` + `@example`. E
 /**
  * @description Delays value updates until after a specified period of inactivity.
  * @param value - The value to debounce
- * @param delay - Delay in milliseconds
+ * @param options.debounceMs - Delay in milliseconds
  * @returns The debounced value
  * @example
- * const debouncedQuery = useDebounce(query, 300);
+ * const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
  */
 ```
 

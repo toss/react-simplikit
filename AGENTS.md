@@ -121,7 +121,7 @@ Never initialize state with browser API calls (causes hydration mismatch).
 
 ### Hook Return Value Convention
 
-- **Single value**: `useDebounce<T>(value, delay): T`
+- **Single value**: `useDebouncedValue<T>(value, { debounceMs }): T`
 - **Tuple** (state + one action): `useToggle(init): [boolean, () => void]`
 - **Tuple with an actions object** (state + two or more actions): `useBooleanState(init): [boolean, { setTrue, setFalse, toggle }]`, `useList`, `useCounter`
 - **Object** for results that are not state + actions, and whenever the shape is expected to grow: browser measurements such as `useKeyboardHeight(): { keyboardHeight }`

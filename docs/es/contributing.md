@@ -446,7 +446,7 @@ Generación de esqueletos → Implementación → Pruebas → Documentación →
 
 - Solo exportaciones con nombre
 - Aprovecha al máximo la inferencia de TypeScript
-- Los parámetros obligatorios van primero y los opcionales al final; usa un objeto de opciones a partir de tres parámetros opcionales
+- Recibe un valor, o un callback y sus deps, como argumentos posicionales, y todo lo demás en un objeto de opciones al final; un Hook que solo recibe un callback lo recibe dentro de un único objeto de opciones
 - Devuelve un único valor cuando solo hay uno, una tupla `[state, action]` cuando son un par, y un objeto cuando hay más miembros o cuando la forma va a crecer (mediciones del navegador como la altura del teclado o los márgenes del área segura)
 - Aplica el patrón de seguridad para SSR que se describe a continuación
 

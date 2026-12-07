@@ -56,7 +56,10 @@ CLAUDE.md, AGENTS.md, 내부 스킬에서 추출한 **코딩 스타일** 원칙�
 > 📖 [react.dev — Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
 ```ts
-function useDebounce<T>(value: T, delay: number): { value: T };
+function useDebouncedValue<T>(
+  value: T,
+  options: { debounceMs: number }
+): { value: T };
 function useToggle(init: boolean): { value: boolean; toggle: () => void };
 function usePagination(): { page: number; next: () => void; prev: () => void };
 ```
@@ -120,7 +123,7 @@ useEffect(function tick() {
 
 ```ts
 // ✅ 제네릭
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // ✅ 호출자의 함수: 파라미터 타입은 호출자가 명시한 타입을 따름
 function useThrottle<F extends (...args: CallerTypedArgs) => unknown>(
@@ -171,7 +174,7 @@ function useInterval(options: { onTick: () => void; delayMs: number }): void;
 // ✅ 콜백과 deps: useEffect처럼
 function useAsyncEffect(
   effect: () => Promise<void>,
-  deps: DependencyList
+  deps?: DependencyList
 ): void;
 
 // ❌ 이름 없는 두 번째 인자
@@ -212,10 +215,10 @@ function process(value: string | null) {
 /**
  * @description 값의 변경을 지연시킨다.
  * @param value - 디바운스할 값
- * @param delay - 지연 시간 (ms)
+ * @param options.debounceMs - 지연 시간 (ms)
  * @returns 디바운스된 값
  * @example
- * const debouncedQuery = useDebounce(query, 300);
+ * const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
  */
 ```
 

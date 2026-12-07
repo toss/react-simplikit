@@ -16,7 +16,7 @@ debounce(), toggle();
 
 ```typescript
 // Single value - simple transformation
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // Tuple - state + single action
 function useToggle(init = false): [boolean, () => void];
@@ -75,7 +75,7 @@ export function setState(v: any) {
 
 ```typescript
 // ✅ Leverage inference
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // ✅ as const for tuples
 return [value, toggle] as const;
