@@ -8,9 +8,7 @@ The returned `onChange` handler works with both `<input>` and `<textarea>` eleme
 ```ts
 function useInputState(
   initialValue: string | (() => string) = '',
-  transformValue: (nextValue: string, previousValue: string) => string = (
-    nextValue: string
-  ) => nextValue
+  options?: Object
 ): [
   value: string,
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>,
@@ -26,9 +24,19 @@ function useInputState(
 />
 
 <Interface
-  name="transformValue"
-  type="(nextValue: string, previousValue: string) => string"
-  description="A function to transform the input value. The previous state value is available as its second argument. Defaults to an identity function that returns the next input unchanged."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.transformValue',
+      type: '(nextValue: string, previousValue: string) => string',
+      required: false,
+      defaultValue: '(nextValue: string) => nextValue',
+      description:
+        'A function to transform the input value. The previous state value is available as its second argument. Defaults to an identity function that returns the next input unchanged.',
+    },
+  ]"
 />
 
 ### Return Value

@@ -7,9 +7,7 @@
 ```ts
 function useInputState(
   initialValue: string | (() => string) = '',
-  transformValue: (nextValue: string, previousValue: string) => string = (
-    nextValue: string
-  ) => nextValue
+  options?: Object
 ): [
   value: string,
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>,
@@ -25,9 +23,19 @@ function useInputState(
 />
 
 <Interface
-  name="transformValue"
-  type="(nextValue: string, previousValue: string) => string"
-  description="用于转换输入值的函数。第二个参数是更新前的状态值。默认值为原样返回下一个输入值的恒等函数。"
+  name="options"
+  type="Object"
+  description="选项对象。"
+  :nested="[
+    {
+      name: 'options.transformValue',
+      type: '(nextValue: string, previousValue: string) => string',
+      required: false,
+      defaultValue: '(nextValue: string) => nextValue',
+      description:
+        '用于转换输入值的函数。第二个参数是更新前的状态值。默认值为原样返回下一个输入值的恒等函数。',
+    },
+  ]"
 />
 
 ### 返回值

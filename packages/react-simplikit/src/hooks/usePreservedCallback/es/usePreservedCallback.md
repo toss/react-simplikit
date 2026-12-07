@@ -10,16 +10,25 @@ y simplifica la gestión de dependencias cuando pasas callbacks a componentes hi
 function usePreservedCallback<
   Arguments extends any[] = any[],
   ReturnValue = unknown,
->(callback: (...args: any[]) => any): (...args: any[]) => any;
+>(options: Object): (...args: any[]) => any;
 ```
 
 ### Parámetros
 
 <Interface
   required
-  name="callback"
-  type="(...args: any[]) => any"
-  description="La función que quieres preservar. Siempre hace referencia al estado o las props más recientes, incluso cuando el componente vuelve a renderizarse."
+  name="options"
+  type="Object"
+  description="El objeto de opciones."
+  :nested="[
+    {
+      name: 'options.callback',
+      type: '(...args: any[]) => any',
+      required: true,
+      description:
+        'La función que quieres preservar. Siempre hace referencia al estado o las props más recientes, incluso cuando el componente vuelve a renderizarse.',
+    },
+  ]"
 />
 
 ### Valor de retorno
@@ -39,9 +48,11 @@ import { useState } from 'react';
 function Counter() {
   const [count, setCount] = useState(0);
 
-  const handleClick = usePreservedCallback(() => {
-    console.log(`Contador actual: ${count}`);
-    setCount(prev => prev + 1);
+  const handleClick = usePreservedCallback({
+    callback: () => {
+      console.log(`Contador actual: ${count}`);
+      setCount(prev => prev + 1);
+    },
   });
 
   return <button onClick={handleClick}>Haz clic aquí</button>;

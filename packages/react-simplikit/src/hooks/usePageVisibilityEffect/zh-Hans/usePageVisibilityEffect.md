@@ -5,33 +5,31 @@
 ## 接口
 
 ```ts
-function usePageVisibilityEffect(
-  callback: (visibilityState: 'visible' | 'hidden') => void,
-  options?: object
-): void;
+function usePageVisibilityEffect(options: object): void;
 ```
 
 ### 参数
 
 <Interface
   required
-  name="callback"
-  type="(visibilityState: 'visible' | 'hidden') => void"
-  description="当可见性状态变化时被调用的函数。它接收当前的可见性状态（'visible' 或 'hidden'）作为参数。"
-/>
-
-<Interface
   name="options"
   type="object"
-  description="Hook 的可选配置。"
+  description="Hook 的配置。"
   :nested="[
+    {
+      name: 'options.onChange',
+      type: '(visibilityState: \'visible\' | \'hidden\') => void',
+      required: true,
+      description:
+        '当可见性状态变化时被调用的函数。它接收当前的可见性状态（\'visible\' 或 \'hidden\'）作为参数。',
+    },
     {
       name: 'options.immediate',
       type: 'boolean',
       required: false,
       defaultValue: 'false',
       description:
-        '如果为 true，回调会在挂载时立即以当前的可见性状态被调用。',
+        '如果为 true，<code>onChange</code> 会在挂载时立即以当前的可见性状态被调用。',
     },
   ]"
 />
@@ -46,8 +44,10 @@ function usePageVisibilityEffect(
 import { usePageVisibilityEffect } from 'react-simplikit';
 
 function Component() {
-  usePageVisibilityEffect(visibilityState => {
-    console.log(`Document is now ${visibilityState}`);
+  usePageVisibilityEffect({
+    onChange: visibilityState => {
+      console.log(`Document is now ${visibilityState}`);
+    },
   });
 
   return <p>Check the console for visibility changes.</p>;

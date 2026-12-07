@@ -8,10 +8,7 @@ By default, state changes are detected using `Object.is(prev, next)`.
 ## Interface
 
 ```ts
-function usePrevious<T>(
-  state: T,
-  equalityFn?: (prev: T, next: T) => boolean
-): T;
+function usePrevious<T>(state: T, options?: Object): T;
 ```
 
 ### Parameters
@@ -24,9 +21,18 @@ function usePrevious<T>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(prev: T, next: T) => boolean"
-  description="An optional function to determine if two states are equal. By default, it uses <code>Object.is</code> for comparison."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(prev: T, next: T) => boolean',
+      required: false,
+      description:
+        'An optional function to determine if two states are equal. By default, it uses <code>Object.is</code> for comparison.',
+    },
+  ]"
 />
 
 ### Return Value

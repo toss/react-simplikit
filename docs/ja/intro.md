@@ -93,16 +93,16 @@ function Page() {
 function Page() {
   // useIntersectionObserver は交差の検知に必要な最小限の機能だけを提供し、
   // コールバックと交差判定のオプションは外部から注入して受け取ります
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }
