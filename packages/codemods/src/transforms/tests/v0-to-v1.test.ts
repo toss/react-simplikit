@@ -134,6 +134,18 @@ describe('v0-to-v1 — manual review', () => {
     ]);
   });
 
+  it('reports a useInterval options object behind an as assertion without parentheses', () => {
+    const report = vi.fn();
+    const input = `import { useInterval } from 'react-simplikit';\nuseInterval(poll, { delay: 1000 } as IntervalOptions);\n`;
+
+    const output = migrate('as-options.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: useInterval: the options object sits inside parentheses or a type assertion. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+    ]);
+  });
+
   it('reports re-exports of changed APIs, including a local export of an imported name', () => {
     const report = vi.fn();
     const input = readFixture('reexport.input.ts');

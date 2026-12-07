@@ -351,7 +351,7 @@ export default function transform(file: FileInfo, api: API) {
 
     const options = unwrap(delay);
 
-    if (j.ObjectExpression.check(options) && spanOf(options).start !== spanOf(delay).start) {
+    if (j.ObjectExpression.check(options) && options !== delay) {
       report(
         delay,
         'useInterval: the options object sits inside parentheses or a type assertion. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.'
