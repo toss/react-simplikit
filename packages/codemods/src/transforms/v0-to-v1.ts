@@ -200,9 +200,11 @@ export default function transform(file: FileInfo, api: API) {
   // name and no local shadows it.
   function exportedName(path: ASTPath, node: Node) {
     const [first, second, ...rest] = text(node).replace(/\s/g, '').split('.');
-    const exported =
-      second === undefined ? names.get(first) : rest.length === 0 && namespaces.has(first) ? second : undefined;
+    if (second !== undefined && (rest.length > 0 || !namespaces.has(first))) {
+      return undefined;
+    }
 
+    const exported = second ?? names.get(first);
     return exported !== undefined && path.scope.lookup(first)?.isGlobal === true ? exported : undefined;
   }
 
