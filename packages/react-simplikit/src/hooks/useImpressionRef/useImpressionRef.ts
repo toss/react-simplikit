@@ -108,8 +108,8 @@ export function useImpressionRef<Element extends HTMLElement>({
     requestImpressionChange(documentVisible === 'visible');
   });
 
-  return useIntersectionObserver<Element>(
-    entry => {
+  return useIntersectionObserver<Element>({
+    onIntersect: entry => {
       if (document.visibilityState === 'hidden') {
         return;
       }
@@ -120,6 +120,7 @@ export function useImpressionRef<Element extends HTMLElement>({
       isIntersectingRef.current = isIntersecting;
       requestImpressionChange(isIntersecting);
     },
-    { rootMargin, threshold: areaThreshold }
-  );
+    rootMargin,
+    threshold: areaThreshold,
+  });
 }
