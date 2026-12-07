@@ -113,6 +113,12 @@ useEffect(function syncBrowserState() {
 
 Never initialize state with browser API calls (causes hydration mismatch).
 
+### Hook Argument Convention
+
+- **A value**: the value first, everything else in a trailing options object, as in `useDebouncedValue(query, { debounceMs: 300 })`
+- **Only a callback**: one options object, as in `useInterval({ onTick, delayMs: 1000 })`
+- **A callback and deps**: `(callback, deps)`, like `useEffect`, as in `useAsyncEffect(effect, [id])`
+
 ### Hook Return Value Convention
 
 - **Single value**: `useDebounce<T>(value, delay): T`

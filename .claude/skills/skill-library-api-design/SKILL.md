@@ -31,13 +31,23 @@ function usePagination(): { page; nextPage; prevPage };
 
 ### Parameters
 
+A value, or a callback with its deps, is positional. Everything else goes in a trailing options object.
+
 ```typescript
-// Required first, optional last
-function useDebounce<T>(
-  value: T,           // required
-  delay: number,      // required
-  options?: {...}     // optional
-): T
+// A value: the value first, everything else in a trailing options object
+function useDebouncedValue<T>(
+  value: T,
+  options: { debounceMs: number; leading?: boolean }
+): T;
+
+// Only a callback: one options object
+function useInterval(options: { onTick: () => void; delayMs: number }): void;
+
+// A callback and deps: (callback, deps), like useEffect
+function useAsyncEffect(
+  effect: () => Promise<void>,
+  deps?: DependencyList
+): void;
 ```
 
 ### SSR Safety
