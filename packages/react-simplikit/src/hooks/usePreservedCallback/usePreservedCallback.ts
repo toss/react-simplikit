@@ -10,7 +10,8 @@ import type { CallerTypedArgs } from '../../_internal/types.ts';
  *
  * @template {any[]} [Arguments=any[]] - The parameter types of the callback.
  * @template [ReturnValue=unknown] - The return type of the callback.
- * @param {(...args: any[]) => any} callback - The function to preserve.
+ * @param {Object} options - The options object.
+ * @param {(...args: any[]) => any} options.callback - The function to preserve.
  *   It always references the latest state or props, even when the component re-renders.
  *
  * @returns {(...args: any[]) => any} A function with the same signature as the input callback.
@@ -23,17 +24,21 @@ import type { CallerTypedArgs } from '../../_internal/types.ts';
  * function Counter() {
  *   const [count, setCount] = useState(0);
  *
- *   const handleClick = usePreservedCallback(() => {
- *     console.log(`Current count: ${count}`);
- *     setCount(prev => prev + 1);
+ *   const handleClick = usePreservedCallback({
+ *     callback: () => {
+ *       console.log(`Current count: ${count}`);
+ *       setCount(prev => prev + 1);
+ *     },
  *   });
  *
  *   return <button onClick={handleClick}>Click me</button>;
  * }
  */
-export function usePreservedCallback<Arguments extends CallerTypedArgs = CallerTypedArgs, ReturnValue = unknown>(
-  callback: (...args: Arguments) => ReturnValue
-) {
+export function usePreservedCallback<Arguments extends CallerTypedArgs = CallerTypedArgs, ReturnValue = unknown>({
+  callback,
+}: {
+  callback: (...args: Arguments) => ReturnValue;
+}) {
   const callbackRef = useRef(callback);
 
   useEffect(

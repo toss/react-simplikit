@@ -49,8 +49,8 @@ export function useImpressionRef<Element extends HTMLElement>({
   areaThreshold = 0,
   timeThresholdMs = 0,
 }: UseImpressionRefOptions) {
-  const impressionStartHandler = usePreservedCallback(onImpressionStart);
-  const impressionEndHandler = usePreservedCallback(onImpressionEnd);
+  const impressionStartHandler = usePreservedCallback({ callback: onImpressionStart });
+  const impressionEndHandler = usePreservedCallback({ callback: onImpressionEnd });
 
   const isIntersectingRef = useRef(false);
   // The last value handed to the debounced handler, which is not the same as the last one delivered.

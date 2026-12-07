@@ -32,24 +32,26 @@ export function useOutsideClickEffect(container: OneOrMore<HTMLElement | null>, 
   const containers = useRef<HTMLElement[]>([]);
   const isActive = useRef(true);
 
-  const handleDocumentClick = usePreservedCallback(({ target }: MouseEvent | TouchEvent) => {
-    if (!isActive.current) {
-      return;
-    }
+  const handleDocumentClick = usePreservedCallback({
+    callback: ({ target }: MouseEvent | TouchEvent) => {
+      if (!isActive.current) {
+        return;
+      }
 
-    if (target === null) {
-      return;
-    }
+      if (target === null) {
+        return;
+      }
 
-    if (containers.current.length === 0) {
-      return;
-    }
+      if (containers.current.length === 0) {
+        return;
+      }
 
-    if (containers.current.some(x => x.contains(target as Node))) {
-      return;
-    }
+      if (containers.current.some(x => x.contains(target as Node))) {
+        return;
+      }
 
-    callback();
+      callback();
+    },
   });
 
   useEffect(

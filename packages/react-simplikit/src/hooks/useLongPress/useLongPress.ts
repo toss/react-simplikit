@@ -74,9 +74,9 @@ export function useLongPress<E extends HTMLElement = HTMLElement>(
   const initialPositionRef = useRef({ x: 0, y: 0 });
   const lastTouchTimeRef = useRef<number | null>(null);
 
-  const preservedOnLongPress = usePreservedCallback(onLongPress);
-  const preservedOnClick = usePreservedCallback(onClick || (() => {}));
-  const preservedOnLongPressEnd = usePreservedCallback(onLongPressEnd || (() => {}));
+  const preservedOnLongPress = usePreservedCallback({ callback: onLongPress });
+  const preservedOnClick = usePreservedCallback({ callback: onClick || (() => {}) });
+  const preservedOnLongPressEnd = usePreservedCallback({ callback: onLongPressEnd || (() => {}) });
 
   const hasThreshold = moveThreshold?.x !== undefined || moveThreshold?.y !== undefined;
 

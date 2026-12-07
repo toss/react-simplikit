@@ -35,8 +35,10 @@ export function usePageVisibilityEffect(
   callback: (visibilityState: 'visible' | 'hidden') => void,
   options: Options = {}
 ) {
-  const handleVisibilityChange = usePreservedCallback(() => {
-    callback(document.visibilityState);
+  const handleVisibilityChange = usePreservedCallback({
+    callback: () => {
+      callback(document.visibilityState);
+    },
   });
   const immediate = options.immediate ?? false;
 

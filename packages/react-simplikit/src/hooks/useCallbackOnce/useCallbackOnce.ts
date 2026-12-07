@@ -53,12 +53,14 @@ export function useCallbackOnce<F extends (...args: CallerTypedArgs) => void>(ca
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return usePreservedCallback((...args: Parameters<F>) => {
-    if (hasFired.current) {
-      return;
-    }
+  return usePreservedCallback({
+    callback: (...args: Parameters<F>) => {
+      if (hasFired.current) {
+        return;
+      }
 
-    callback(...args);
-    hasFired.current = true;
+      callback(...args);
+      hasFired.current = true;
+    },
   });
 }

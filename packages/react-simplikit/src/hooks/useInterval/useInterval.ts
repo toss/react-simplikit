@@ -40,7 +40,7 @@ type UseIntervalOptions = {
  * }
  */
 export function useInterval({ onTick, delayMs, immediate = false, enabled = true }: UseIntervalOptions) {
-  const preservedCallback = usePreservedCallback(onTick);
+  const preservedCallback = usePreservedCallback({ callback: onTick });
   const immediateCalledRef = useRef(false);
 
   useEffect(
