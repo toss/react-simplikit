@@ -56,6 +56,9 @@ export function useMap<K, V>(initialValue: MapOrEntries<K, V> = new Map()): UseM
 
   const set = useCallback((key: K, value: V) => {
     setMap(prev => {
+      if (prev.has(key) && Object.is(prev.get(key), value)) {
+        return prev;
+      }
       const nextMap = new Map(prev);
       nextMap.set(key, value);
       return nextMap;
@@ -68,6 +71,9 @@ export function useMap<K, V>(initialValue: MapOrEntries<K, V> = new Map()): UseM
 
   const remove = useCallback((key: K) => {
     setMap(prev => {
+      if (!prev.has(key)) {
+        return prev;
+      }
       const nextMap = new Map(prev);
       nextMap.delete(key);
       return nextMap;
