@@ -394,7 +394,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -424,9 +424,9 @@ export { Button } from './Button.tsx';
 También puedes usar estos atajos:
 
 ```bash
-yarn run scaffold Button --t c // Crear un componente
-yarn run scaffold useButton --t h // Crear un Hook
-yarn run scaffold getButton --t u // Crear una utilidad
+yarn run scaffold Button --t c # Crear un componente
+yarn run scaffold useButton --t h # Crear un Hook
+yarn run scaffold getButton --t u # Crear una utilidad
 ```
 
 :::
