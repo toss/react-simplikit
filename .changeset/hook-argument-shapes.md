@@ -35,3 +35,5 @@ useDebouncedState('', { debounceMs: 300 });
 useThrottledState(0, { throttleMs: 100 });
 useConditionalEffect(effect, [page], { condition: isPageChanged });
 ```
+
+`usePageVisibilityEffect`, `useDebouncedState` and `useThrottledState` are new in v1. Their lines above apply only if you used `1.0.0-rc.0`.
