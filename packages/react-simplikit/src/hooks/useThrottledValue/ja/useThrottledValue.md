@@ -14,11 +14,7 @@
 ## インターフェース
 
 ```ts
-function useThrottledValue<T>(
-  value: T,
-  throttleMs: number,
-  options?: ThrottleOptions
-): T;
+function useThrottledValue<T>(value: T, options: Object): T;
 ```
 
 ### パラメータ
@@ -32,16 +28,16 @@ function useThrottledValue<T>(
 
 <Interface
   required
-  name="throttleMs"
-  type="number"
-  description="スロットリングの区間の長さ（ミリ秒単位）。"
-/>
-
-<Interface
   name="options"
-  type="ThrottleOptions"
+  type="Object"
   description="スロットリングの動作を設定するオプション。"
   :nested="[
+    {
+      name: 'options.throttleMs',
+      type: 'number',
+      required: true,
+      description: 'スロットリングの区間の長さ（ミリ秒単位）。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -73,7 +69,7 @@ import { useState } from 'react';
 
 function ScrollProgress() {
   const [scrollY, setScrollY] = useState(0);
-  const throttledScrollY = useThrottledValue(scrollY, 100);
+  const throttledScrollY = useThrottledValue(scrollY, { throttleMs: 100 });
 
   return (
     <div onScroll={e => setScrollY(e.currentTarget.scrollTop)}>

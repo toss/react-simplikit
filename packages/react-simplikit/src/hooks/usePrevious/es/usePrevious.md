@@ -8,10 +8,7 @@ De forma predeterminada, el Hook detecta los cambios de estado mediante `Object.
 ## Interfaz
 
 ```ts
-function usePrevious<T>(
-  state: T,
-  equalityFn?: (prev: T, next: T) => boolean
-): T;
+function usePrevious<T>(state: T, options?: Object): T;
 ```
 
 ### Parámetros
@@ -24,9 +21,18 @@ function usePrevious<T>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(prev: T, next: T) => boolean"
-  description="Una función opcional para determinar si dos estados son iguales. De forma predeterminada, usa <code>Object.is</code> para compararlos."
+  name="options"
+  type="Object"
+  description="El objeto de opciones."
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(prev: T, next: T) => boolean',
+      required: false,
+      description:
+        'Una función opcional para determinar si dos estados son iguales. De forma predeterminada, usa <code>Object.is</code> para compararlos.',
+    },
+  ]"
 />
 
 ### Valor de retorno

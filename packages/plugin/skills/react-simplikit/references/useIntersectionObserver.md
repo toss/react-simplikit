@@ -7,8 +7,7 @@ It uses the `IntersectionObserver` API to execute a callback when the element en
 
 ```ts
 function useIntersectionObserver<Element extends HTMLElement>(
-  callback: (entry: IntersectionObserverEntry) => void,
-  options: IntersectionObserverInit
+  options: Object
 ): (element: Element | null) => void;
 ```
 
@@ -16,17 +15,17 @@ function useIntersectionObserver<Element extends HTMLElement>(
 
 <Interface
   required
-  name="callback"
-  type="(entry: IntersectionObserverEntry) => void"
-  description="A callback function that is executed when the visibility of the element changes. You can check <code>entry.isIntersecting</code> to determine if the element is in view."
-/>
-
-<Interface
-  required
   name="options"
-  type="IntersectionObserverInit"
-  description="Options for the <code>IntersectionObserver</code>."
+  type="Object"
+  description="The options object. Every key except <code>onIntersect</code> is passed to the <code>IntersectionObserver</code>."
   :nested="[
+    {
+      name: 'options.onIntersect',
+      type: '(entry: IntersectionObserverEntry) => void',
+      required: true,
+      description:
+        'A callback function that is executed when the visibility of the element changes. You can check <code>entry.isIntersecting</code> to determine if the element is in view.',
+    },
     {
       name: 'options.root',
       type: 'Element | Document | null',
@@ -55,7 +54,7 @@ function useIntersectionObserver<Element extends HTMLElement>(
 <Interface
   name=""
   type="(element: Element | null) => void"
-  description="A function to set the element. Attach this function to the <code>ref</code> attribute, and the <code>callback</code> will be executed whenever the element's visibility changes."
+  description="A function to set the element. Attach this function to the <code>ref</code> attribute, and <code>onIntersect</code> will be executed whenever the element's visibility changes."
 />
 
 ## Example
@@ -64,16 +63,16 @@ function useIntersectionObserver<Element extends HTMLElement>(
 import { useIntersectionObserver } from 'react-simplikit';
 
 function Component() {
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }

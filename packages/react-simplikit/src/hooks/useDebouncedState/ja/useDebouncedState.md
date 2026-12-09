@@ -11,8 +11,7 @@
 ```ts
 function useDebouncedState<T>(
   initialValue: T,
-  debounceMs: number,
-  options?: DebounceOptions
+  options: Object
 ): [state: T, setState: Dispatch<SetStateAction<T>>];
 ```
 
@@ -27,16 +26,16 @@ function useDebouncedState<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="最後のセッター呼び出しから更新までの待機時間（ミリ秒）。"
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="デバウンス動作の設定オプション。"
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description: '最後のセッター呼び出しから更新までの待機時間（ミリ秒）。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -84,7 +83,7 @@ function useDebouncedState<T>(
 import { useDebouncedState } from 'react-simplikit';
 
 function SearchInput() {
-  const [query, setQuery] = useDebouncedState('', 300);
+  const [query, setQuery] = useDebouncedState('', { debounceMs: 300 });
 
   return (
     <>

@@ -49,8 +49,8 @@ export function useImpressionRef<Element extends HTMLElement>({
   areaThreshold = 0,
   timeThresholdMs = 0,
 }: UseImpressionRefOptions) {
-  const impressionStartHandler = usePreservedCallback(onImpressionStart);
-  const impressionEndHandler = usePreservedCallback(onImpressionEnd);
+  const impressionStartHandler = usePreservedCallback({ callback: onImpressionStart });
+  const impressionEndHandler = usePreservedCallback({ callback: onImpressionEnd });
 
   const isIntersectingRef = useRef(false);
   // The last value handed to the debounced handler, which is not the same as the last one delivered.
@@ -100,16 +100,18 @@ export function useImpressionRef<Element extends HTMLElement>({
     [impressionEndHandler]
   );
 
-  usePageVisibilityEffect(documentVisible => {
-    if (!isIntersectingRef.current) {
-      return;
-    }
+  usePageVisibilityEffect({
+    onChange: documentVisible => {
+      if (!isIntersectingRef.current) {
+        return;
+      }
 
-    requestImpressionChange(documentVisible === 'visible');
+      requestImpressionChange(documentVisible === 'visible');
+    },
   });
 
-  return useIntersectionObserver<Element>(
-    entry => {
+  return useIntersectionObserver<Element>({
+    onIntersect: entry => {
       if (document.visibilityState === 'hidden') {
         return;
       }
@@ -120,6 +122,7 @@ export function useImpressionRef<Element extends HTMLElement>({
       isIntersectingRef.current = isIntersecting;
       requestImpressionChange(isIntersecting);
     },
-    { rootMargin, threshold: areaThreshold }
-  );
+    rootMargin,
+    threshold: areaThreshold,
+  });
 }

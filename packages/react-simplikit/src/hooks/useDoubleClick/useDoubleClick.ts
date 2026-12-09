@@ -48,11 +48,13 @@ export function useDoubleClick<E extends HTMLElement = HTMLElement>({
 }: UseDoubleClickProps<E>) {
   const clickTimeout = useRef<number>(null);
 
-  const clearClickTimeout = usePreservedCallback(() => {
-    if (clickTimeout.current != null) {
-      window.clearTimeout(clickTimeout.current);
-      clickTimeout.current = null;
-    }
+  const clearClickTimeout = usePreservedCallback({
+    callback: () => {
+      if (clickTimeout.current != null) {
+        window.clearTimeout(clickTimeout.current);
+        clickTimeout.current = null;
+      }
+    },
   });
 
   useEffect(() => () => clearClickTimeout(), [clearClickTimeout]);

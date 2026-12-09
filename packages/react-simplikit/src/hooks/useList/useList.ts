@@ -58,40 +58,52 @@ type UseListReturn<T> = [ReadonlyArray<T>, ListActions<T>];
 export function useList<T>(initialValue: readonly T[] = []): UseListReturn<T> {
   const [list, setList] = useState<readonly T[]>(initialValue);
 
-  const push = usePreservedCallback((value: T) => {
-    setList(prev => [...prev, value]);
+  const push = usePreservedCallback({
+    callback: (value: T) => {
+      setList(prev => [...prev, value]);
+    },
   });
 
-  const insertAt = usePreservedCallback((index: number, value: T) => {
-    setList(prev => {
-      const next = [...prev];
-      next.splice(index, 0, value);
-      return next;
-    });
+  const insertAt = usePreservedCallback({
+    callback: (index: number, value: T) => {
+      setList(prev => {
+        const next = [...prev];
+        next.splice(index, 0, value);
+        return next;
+      });
+    },
   });
 
-  const updateAt = usePreservedCallback((index: number, value: T) => {
-    setList(prev => {
-      const next = [...prev];
-      next[index] = value;
-      return next;
-    });
+  const updateAt = usePreservedCallback({
+    callback: (index: number, value: T) => {
+      setList(prev => {
+        const next = [...prev];
+        next[index] = value;
+        return next;
+      });
+    },
   });
 
-  const removeAt = usePreservedCallback((index: number) => {
-    setList(prev => {
-      const next = [...prev];
-      next.splice(index, 1);
-      return next;
-    });
+  const removeAt = usePreservedCallback({
+    callback: (index: number) => {
+      setList(prev => {
+        const next = [...prev];
+        next.splice(index, 1);
+        return next;
+      });
+    },
   });
 
-  const setAll = usePreservedCallback((values: readonly T[]) => {
-    setList(values);
+  const setAll = usePreservedCallback({
+    callback: (values: readonly T[]) => {
+      setList(values);
+    },
   });
 
-  const reset = usePreservedCallback(() => {
-    setList(initialValue);
+  const reset = usePreservedCallback({
+    callback: () => {
+      setList(initialValue);
+    },
   });
 
   const actions = useMemo<ListActions<T>>(

@@ -93,16 +93,16 @@ Por eso usar `react-simplikit` puede aumentar la estabilidad y la fiabilidad de 
 function Page() {
   // useIntersectionObserver ofrece la funcionalidad mínima para detectar la intersección,
   // y recibe el callback y las opciones de intersección por inyección externa
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }

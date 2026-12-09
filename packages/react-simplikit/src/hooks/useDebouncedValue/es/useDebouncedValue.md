@@ -19,11 +19,7 @@ por ejemplo, con `usePreservedReference`.
 ## Interfaz
 
 ```ts
-function useDebouncedValue<T>(
-  value: T,
-  debounceMs: number,
-  options?: DebounceOptions
-): T;
+function useDebouncedValue<T>(value: T, options: Object): T;
 ```
 
 ### Parámetros
@@ -37,16 +33,17 @@ function useDebouncedValue<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="El número de milisegundos de espera desde el último cambio antes de actualizar el valor."
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="Opciones de configuración del comportamiento de debounce."
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description:
+        'El número de milisegundos de espera desde el último cambio antes de actualizar el valor.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -78,7 +75,7 @@ import { useState } from 'react';
 
 function SearchInput() {
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
 
   return (
     <>

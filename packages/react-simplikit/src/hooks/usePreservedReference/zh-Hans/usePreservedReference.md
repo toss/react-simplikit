@@ -7,7 +7,7 @@
 ```ts
 function usePreservedReference<T extends NotNullishValue>(
   value: T,
-  equalityFn?: (a: T, b: T) => boolean
+  options?: Object
 ): T;
 ```
 
@@ -21,9 +21,18 @@ function usePreservedReference<T extends NotNullishValue>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(a: T, b: T) => boolean"
-  description="一个用于判断两个值是否相等的可选函数。默认情况下，它使用 <code>JSON.stringify</code> 进行比较。"
+  name="options"
+  type="Object"
+  description="选项对象。"
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(a: T, b: T) => boolean',
+      required: false,
+      description:
+        '一个用于判断两个值是否相等的可选函数。默认情况下，它使用 <code>JSON.stringify</code> 进行比较。',
+    },
+  ]"
 />
 
 ### 返回值
@@ -56,10 +65,9 @@ import { useState } from 'react';
 function ExampleComponent() {
   const [state, setState] = useState({ key: 'value' });
 
-  const preservedState = usePreservedReference(
-    state,
-    (a, b) => a.key === b.key
-  );
+  const preservedState = usePreservedReference(state, {
+    equalityFn: (a, b) => a.key === b.key,
+  });
 
   return <div>{preservedState.key}</div>;
 }

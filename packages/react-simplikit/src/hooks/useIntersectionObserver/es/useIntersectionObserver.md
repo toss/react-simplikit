@@ -7,8 +7,7 @@ Usa la API `IntersectionObserver` para ejecutar un callback cuando el elemento e
 
 ```ts
 function useIntersectionObserver<Element extends HTMLElement>(
-  callback: (entry: IntersectionObserverEntry) => void,
-  options: IntersectionObserverInit
+  options: Object
 ): (element: Element | null) => void;
 ```
 
@@ -16,17 +15,17 @@ function useIntersectionObserver<Element extends HTMLElement>(
 
 <Interface
   required
-  name="callback"
-  type="(entry: IntersectionObserverEntry) => void"
-  description="Un callback que se ejecuta cuando cambia la visibilidad del elemento. Puedes consultar <code>entry.isIntersecting</code> para determinar si el elemento está dentro del área visible."
-/>
-
-<Interface
-  required
   name="options"
-  type="IntersectionObserverInit"
-  description="Opciones de <code>IntersectionObserver</code>."
+  type="Object"
+  description="El objeto de opciones. Todas las claves excepto <code>onIntersect</code> se pasan a <code>IntersectionObserver</code>."
   :nested="[
+    {
+      name: 'options.onIntersect',
+      type: '(entry: IntersectionObserverEntry) => void',
+      required: true,
+      description:
+        'Un callback que se ejecuta cuando cambia la visibilidad del elemento. Puedes consultar <code>entry.isIntersecting</code> para determinar si el elemento está dentro del área visible.',
+    },
     {
       name: 'options.root',
       type: 'Element | Document | null',
@@ -55,7 +54,7 @@ function useIntersectionObserver<Element extends HTMLElement>(
 <Interface
   name=""
   type="(element: Element | null) => void"
-  description="Una función para establecer el elemento. Asigna esta función al atributo <code>ref</code> para que el <code>callback</code> se ejecute cada vez que cambie la visibilidad del elemento."
+  description="Una función para establecer el elemento. Asigna esta función al atributo <code>ref</code> para que <code>onIntersect</code> se ejecute cada vez que cambie la visibilidad del elemento."
 />
 
 ## Ejemplo
@@ -64,16 +63,16 @@ function useIntersectionObserver<Element extends HTMLElement>(
 import { useIntersectionObserver } from 'react-simplikit';
 
 function Component() {
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('El elemento está dentro del área visible:', entry.target);
       } else {
         console.log('El elemento está fuera del área visible:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>¡Obsérvame!</div>;
 }

@@ -52,7 +52,7 @@ export function useOutsideClickRef({
   // Kept outside the click subscription, so a press that starts while `enabled` is turning true
   // (e.g. a trigger that opens on `pointerdown`) is still remembered when its click arrives.
   const pressStartedInsideRef = useRef(false);
-  const handleOutsideClick = usePreservedCallback(onOutsideClick);
+  const handleOutsideClick = usePreservedCallback({ callback: onOutsideClick });
 
   useEffect(function subscribePointerDown() {
     function handlePointerDown(event: PointerEvent) {

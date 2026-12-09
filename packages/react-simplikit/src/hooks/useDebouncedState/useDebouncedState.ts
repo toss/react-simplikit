@@ -24,8 +24,8 @@ const UPDATER_FORWARDED = Symbol('UPDATER_FORWARDED');
  *
  * @template T - The type of the state value.
  * @param {T} initialValue - The initial state value, used only on the first render.
- * @param {number} debounceMs - The number of milliseconds to wait after the last setter call before updating.
- * @param {DebounceOptions} [options] - Configuration options for debounce behavior.
+ * @param {Object} options - Configuration options for debounce behavior.
+ * @param {number} options.debounceMs - The number of milliseconds to wait after the last setter call before updating.
  * @param {boolean} [options.leading=false] - If `true`, the first setter call after an idle period is applied immediately.
  * @param {boolean} [options.trailing=true] - If `true`, the last value is applied after `debounceMs` milliseconds.
  *
@@ -37,7 +37,7 @@ const UPDATER_FORWARDED = Symbol('UPDATER_FORWARDED');
  * import { useDebouncedState } from 'react-simplikit';
  *
  * function SearchInput() {
- *   const [query, setQuery] = useDebouncedState('', 300);
+ *   const [query, setQuery] = useDebouncedState('', { debounceMs: 300 });
  *
  *   return (
  *     <>
@@ -52,8 +52,7 @@ const UPDATER_FORWARDED = Symbol('UPDATER_FORWARDED');
  */
 export function useDebouncedState<T>(
   initialValue: T,
-  debounceMs: number,
-  { leading = false, trailing = true }: DebounceOptions = {}
+  { debounceMs, leading = false, trailing = true }: DebounceOptions & { debounceMs: number }
 ): [T, Dispatch<SetStateAction<T>>] {
   const [debouncedValue, setDebouncedValue] = useState(() => initialValue);
   const lastForwardedRef = useRef<T | typeof UPDATER_FORWARDED>(initialValue);
