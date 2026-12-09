@@ -12,7 +12,7 @@ type PressTargetProps = {
 };
 
 function PressTarget({ onLongPress, onClick, onLongPressEnd }: PressTargetProps) {
-  const handlers = useLongPress(onLongPress, { delayMs: 500, onClick, onLongPressEnd });
+  const handlers = useLongPress({ onLongPress, delayMs: 500, onClick, onLongPressEnd });
 
   return <button {...handlers}>Press me</button>;
 }
@@ -36,7 +36,7 @@ describe('useLongPress', () => {
 
   it('is safe on server side rendering', () => {
     const onLongPress = vi.fn();
-    renderHookSSR.serverOnly(() => useLongPress(onLongPress));
+    renderHookSSR.serverOnly(() => useLongPress({ onLongPress }));
 
     expect(onLongPress).not.toHaveBeenCalled();
   });
@@ -44,7 +44,7 @@ describe('useLongPress', () => {
   it('should trigger onLongPress after the default delay', async () => {
     const onLongPress = vi.fn();
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress);
+      const longPressHandlers = useLongPress({ onLongPress });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -68,7 +68,7 @@ describe('useLongPress', () => {
   it('should handle press and release without onClick and onLongPressEnd options', async () => {
     const onLongPress = vi.fn();
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress);
+      const longPressHandlers = useLongPress({ onLongPress });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -97,7 +97,7 @@ describe('useLongPress', () => {
   it('should respect custom delay timing', async () => {
     const onLongPress = vi.fn();
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, { delayMs: 1000 });
+      const longPressHandlers = useLongPress({ onLongPress, delayMs: 1000 });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -126,7 +126,7 @@ describe('useLongPress', () => {
     const onClick = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, { onClick });
+      const longPressHandlers = useLongPress({ onLongPress, onClick });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -149,7 +149,7 @@ describe('useLongPress', () => {
     const onLongPressEnd = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, { onLongPressEnd });
+      const longPressHandlers = useLongPress({ onLongPress, onLongPressEnd });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -176,7 +176,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress);
+      const longPressHandlers = useLongPress({ onLongPress });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -201,9 +201,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, {
-        moveThreshold: { x: 10, y: 10 },
-      });
+      const longPressHandlers = useLongPress({ onLongPress, moveThreshold: { x: 10, y: 10 } });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -229,7 +227,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress);
+      const longPressHandlers = useLongPress({ onLongPress });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -255,9 +253,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, {
-        moveThreshold: { x: 10 },
-      });
+      const longPressHandlers = useLongPress({ onLongPress, moveThreshold: { x: 10 } });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -283,9 +279,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, {
-        moveThreshold: { y: 10 },
-      });
+      const longPressHandlers = useLongPress({ onLongPress, moveThreshold: { y: 10 } });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -311,9 +305,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, {
-        moveThreshold: { x: 10, y: 10 },
-      });
+      const longPressHandlers = useLongPress({ onLongPress, moveThreshold: { x: 10, y: 10 } });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -339,7 +331,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress);
+      const longPressHandlers = useLongPress({ onLongPress });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me
@@ -365,9 +357,7 @@ describe('useLongPress', () => {
     const onLongPress = vi.fn();
 
     const TestComponent = () => {
-      const longPressHandlers = useLongPress(onLongPress, {
-        moveThreshold: {},
-      });
+      const longPressHandlers = useLongPress({ onLongPress, moveThreshold: {} });
       return (
         <button data-testid="test-button" {...longPressHandlers}>
           Press me

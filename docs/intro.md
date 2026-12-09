@@ -4,7 +4,7 @@ description: React utility hooks, components and utils for simpler application c
 
 # Introduction to react-simplikit
 
-How can we build React-based applications more safely and reliably? We defined the answer as 'writing React codes in a React-like way' and the answer really began to take shape through `react-simplikit`.
+How can we build React-based applications more safely and reliably? We defined the answer as 'writing React code in a React-like way' and the answer really began to take shape through `react-simplikit`.
 
 `react-simplikit` is a lightweight yet powerful library that provides various useful tools in React environments. It is designed to respect React's design principles while improving the React development experience.
 
@@ -93,16 +93,16 @@ This is why using `react-simplikit` can increase your code's stability and relia
 function Page() {
   // useIntersectionObserver provides minimal functionality for detecting intersection,
   // and receives callback and intersection options through external injection
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }

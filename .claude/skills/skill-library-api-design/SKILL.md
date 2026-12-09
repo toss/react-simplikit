@@ -20,24 +20,44 @@ allowed-tools: Read, Glob, Grep
 
 ```typescript
 // Single value
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
-// Tuple (state + action)
+// Tuple (state + one action)
 function useToggle(init = false): [boolean, () => void];
 
-// Object (3 or more fields)
-function usePagination(): { page; nextPage; prevPage };
+// Tuple with an actions object (state + two or more actions)
+function useBooleanState(
+  init = false
+): [boolean, { setTrue; setFalse; toggle }];
+
+// Object (results that are not state + actions, or a shape expected to grow)
+function useKeyboardHeight(): { keyboardHeight };
 ```
 
 ### Parameters
 
+A value, or a callback with its deps, is positional. Everything else goes in a trailing options object.
+
 ```typescript
-// Required first, optional last
-function useDebounce<T>(
-  value: T,           // required
-  delay: number,      // required
-  options?: {...}     // optional
-): T
+// A value: the value first, everything else in a trailing options object
+function useDebouncedValue<T>(
+  value: T,
+  options: { debounceMs: number; leading?: boolean }
+): T;
+
+// Only a callback: one options object
+function useInterval(options: { onTick: () => void; delayMs: number }): void;
+
+// A callback and deps: (callback, deps), like useEffect, everything else in a trailing options object
+function useAsyncEffect(
+  effect: () => Promise<void>,
+  deps?: DependencyList
+): void;
+function useConditionalEffect<T extends DependencyList>(
+  effect: EffectCallback,
+  deps: T,
+  options: { condition: (prevDeps: T | undefined, currentDeps: T) => boolean }
+): void;
 ```
 
 ### SSR Safety

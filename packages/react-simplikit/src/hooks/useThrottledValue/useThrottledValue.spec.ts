@@ -12,19 +12,19 @@ describe('useThrottledValue', () => {
   });
 
   it('is safe on server side rendering', () => {
-    const result = renderHookSSR.serverOnly(() => useThrottledValue('a', 100));
+    const result = renderHookSSR.serverOnly(() => useThrottledValue('a', { throttleMs: 100 }));
 
     expect(result.current).toBe('a');
   });
 
   it('returns the initial value on first render', () => {
-    const { result } = renderHookSSR(() => useThrottledValue('a', 100));
+    const { result } = renderHookSSR(() => useThrottledValue('a', { throttleMs: 100 }));
 
     expect(result.current).toBe('a');
   });
 
   it('applies the first change immediately and the last change after the trailing delay', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, 100), {
+    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, { throttleMs: 100 }), {
       initialProps: { value: 'a' },
     });
 
@@ -45,7 +45,7 @@ describe('useThrottledValue', () => {
   });
 
   it('updates once per window while the value keeps changing', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, 100), {
+    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, { throttleMs: 100 }), {
       initialProps: { value: 0 },
     });
 
@@ -68,9 +68,12 @@ describe('useThrottledValue', () => {
   });
 
   it('skips the trailing update when trailing is false', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, 100, { trailing: false }), {
-      initialProps: { value: 'a' },
-    });
+    const { result, rerender } = renderHookSSR(
+      ({ value }) => useThrottledValue(value, { throttleMs: 100, trailing: false }),
+      {
+        initialProps: { value: 'a' },
+      }
+    );
 
     rerender({ value: 'b' });
     expect(result.current).toBe('b');
@@ -83,9 +86,12 @@ describe('useThrottledValue', () => {
   });
 
   it('keeps updating once per window when leading is false and the value keeps changing', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, 100, { leading: false }), {
-      initialProps: { value: 0 },
-    });
+    const { result, rerender } = renderHookSSR(
+      ({ value }) => useThrottledValue(value, { throttleMs: 100, leading: false }),
+      {
+        initialProps: { value: 0 },
+      }
+    );
 
     const seen: number[] = [];
     for (let i = 1; i <= 10; i++) {
@@ -100,9 +106,12 @@ describe('useThrottledValue', () => {
   });
 
   it('defers the first change to the end of the window when leading is false', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, 100, { leading: false }), {
-      initialProps: { value: 'a' },
-    });
+    const { result, rerender } = renderHookSSR(
+      ({ value }) => useThrottledValue(value, { throttleMs: 100, leading: false }),
+      {
+        initialProps: { value: 'a' },
+      }
+    );
 
     rerender({ value: 'b' });
     expect(result.current).toBe('a');
@@ -115,7 +124,7 @@ describe('useThrottledValue', () => {
 
   it('never updates when both leading and trailing are false', () => {
     const { result, rerender } = renderHookSSR(
-      ({ value }) => useThrottledValue(value, 100, { leading: false, trailing: false }),
+      ({ value }) => useThrottledValue(value, { throttleMs: 100, leading: false, trailing: false }),
       { initialProps: { value: 'a' } }
     );
 
@@ -127,7 +136,7 @@ describe('useThrottledValue', () => {
   });
 
   it('does not open a window on mount, so a change right after mount is leading', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, 100), {
+    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, { throttleMs: 100 }), {
       initialProps: { value: 'a' },
     });
 
@@ -141,7 +150,7 @@ describe('useThrottledValue', () => {
 
   it('still converges when wait changes while an update is pending', () => {
     const { result, rerender } = renderHookSSR(
-      ({ value, wait }) => useThrottledValue(value, wait, { leading: false }),
+      ({ value, wait }) => useThrottledValue(value, { throttleMs: wait, leading: false }),
       { initialProps: { value: 'a', wait: 100 } }
     );
 
@@ -160,7 +169,7 @@ describe('useThrottledValue', () => {
 
   it('cancels the pending update on unmount', () => {
     const { result, rerender, unmount } = renderHookSSR(
-      ({ value }) => useThrottledValue(value, 100, { leading: false }),
+      ({ value }) => useThrottledValue(value, { throttleMs: 100, leading: false }),
       { initialProps: { value: 'a' } }
     );
 
@@ -177,13 +186,13 @@ describe('useThrottledValue', () => {
     // `leading: false` keeps the mount effect from firing synchronously and masking the
     // buggy initial state with a corrected one before this assertion runs.
     const fn = () => 'result';
-    const { result } = renderHookSSR(() => useThrottledValue(fn, 100, { leading: false }));
+    const { result } = renderHookSSR(() => useThrottledValue(fn, { throttleMs: 100, leading: false }));
 
     expect(result.current).toBe(fn);
   });
 
   it('treats a change right after mount as leading under StrictMode double effects', () => {
-    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 100), {
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, { throttleMs: 100 }), {
       initialProps: { value: 'a' },
       wrapper: StrictMode,
     });

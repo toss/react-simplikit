@@ -11,11 +11,7 @@
 ## 인터페이스
 
 ```ts
-function useDebouncedValue<T>(
-  value: T,
-  debounceMs: number,
-  options?: DebounceOptions
-): T;
+function useDebouncedValue<T>(value: T, options: Object): T;
 ```
 
 ### 파라미터
@@ -29,16 +25,16 @@ function useDebouncedValue<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="마지막 변경 뒤 갱신까지 기다릴 밀리초(ms)예요."
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="디바운스 동작을 설정하는 옵션이에요."
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description: '마지막 변경 뒤 갱신까지 기다릴 밀리초(ms)예요.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -74,7 +70,7 @@ import { useState } from 'react';
 
 function SearchInput() {
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
 
   return (
     <>

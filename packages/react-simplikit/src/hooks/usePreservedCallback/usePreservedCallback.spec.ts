@@ -8,14 +8,14 @@ import { usePreservedCallback } from './usePreservedCallback.ts';
 describe('usePreservedCallback', () => {
   it('is safe on server side rendering', () => {
     const callback = vi.fn();
-    renderHookSSR.serverOnly(() => usePreservedCallback(callback));
+    renderHookSSR.serverOnly(() => usePreservedCallback({ callback }));
 
     expect(callback).not.toHaveBeenCalled();
   });
 
   it('should return the same callback instance initially', async () => {
     const callback = vi.fn();
-    const { result } = await renderHookSSR(() => usePreservedCallback(callback));
+    const { result } = await renderHookSSR(() => usePreservedCallback({ callback }));
 
     const preservedCallback = result.current;
 
@@ -27,7 +27,7 @@ describe('usePreservedCallback', () => {
     const initialCallback = vi.fn();
     const updatedCallback = vi.fn();
 
-    const { result, rerender } = await renderHookSSR(({ callback }) => usePreservedCallback(callback), {
+    const { result, rerender } = await renderHookSSR(({ callback }) => usePreservedCallback({ callback }), {
       initialProps: { callback: initialCallback },
     });
 
@@ -50,7 +50,7 @@ describe('usePreservedCallback', () => {
 
   it('should correctly pass arguments to the callback', async () => {
     const callback = vi.fn((a: number, b: number) => a + b);
-    const { result } = await renderHookSSR(() => usePreservedCallback(callback));
+    const { result } = await renderHookSSR(() => usePreservedCallback({ callback }));
 
     await act(async () => {
       result.current(2, 3);
@@ -59,9 +59,25 @@ describe('usePreservedCallback', () => {
     expect(callback).toHaveBeenCalledWith(2, 3);
     expect(callback).toHaveReturnedWith(5);
   });
+  it('keeps the same function when a new options object is passed every render', async () => {
+    const initialCallback = vi.fn(() => 1);
+    const updatedCallback = vi.fn(() => 2);
+    const { result, rerender } = await renderHookSSR(({ fn }) => usePreservedCallback({ callback: fn }), {
+      initialProps: { fn: initialCallback },
+    });
+
+    const firstInstance = result.current;
+    rerender({ fn: updatedCallback });
+
+    expect(result.current).toBe(firstInstance);
+    expect(result.current()).toBe(2);
+    expect(updatedCallback).toHaveBeenCalledTimes(1);
+    expect(initialCallback).not.toHaveBeenCalled();
+  });
+
   it('should not create a new function instance unnecessarily', async () => {
     const callback = vi.fn();
-    const { result, rerender } = await renderHookSSR(({ callback }) => usePreservedCallback(callback), {
+    const { result, rerender } = await renderHookSSR(({ callback }) => usePreservedCallback({ callback }), {
       initialProps: { callback },
     });
 

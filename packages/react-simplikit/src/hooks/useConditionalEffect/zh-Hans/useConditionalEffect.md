@@ -8,7 +8,7 @@
 function useConditionalEffect<T extends DependencyList>(
   effect: EffectCallback,
   deps: DependencyList,
-  condition: (prevDeps: T | undefined, currentDeps: T) => boolean
+  options: Object
 ): void;
 ```
 
@@ -30,9 +30,18 @@ function useConditionalEffect<T extends DependencyList>(
 
 <Interface
   required
-  name="condition"
-  type="(prevDeps: T | undefined, currentDeps: T) => boolean"
-  description="根据之前和当前的 deps 判断 effect 是否应该运行的函数。<br />- 在初始渲染时，<code>prevDeps</code> 将为 <code>undefined</code>。你的 <code>condition</code> 函数应该处理这种情况。<br />- 如果你希望 effect 在初始渲染时运行，则在 <code>prevDeps</code> 为 <code>undefined</code> 时返回 <code>true</code>。<br />- 如果你不希望 effect 在初始渲染时运行，则在 <code>prevDeps</code> 为 <code>undefined</code> 时返回 <code>false</code>。"
+  name="options"
+  type="Object"
+  description="选项对象。"
+  :nested="[
+    {
+      name: 'options.condition',
+      type: '(prevDeps: T | undefined, currentDeps: T) => boolean',
+      required: true,
+      description:
+        '根据之前和当前的 deps 判断 effect 是否应该运行的函数。<br />- 在初始渲染时，<code>prevDeps</code> 将为 <code>undefined</code>。你的 <code>condition</code> 函数应该处理这种情况。<br />- 如果你希望 effect 在初始渲染时运行，则在 <code>prevDeps</code> 为 <code>undefined</code> 时返回 <code>true</code>。<br />- 如果你不希望 effect 在初始渲染时运行，则在 <code>prevDeps</code> 为 <code>undefined</code> 时返回 <code>false</code>。',
+    },
+  ]"
 />
 
 ### 返回值
@@ -53,9 +62,11 @@ function Component() {
       console.log(`Count increased to ${count}`);
     },
     [count],
-    (prevDeps, currentDeps) => {
-      // Only run when count is defined and has increased
-      return prevDeps && currentDeps[0] > prevDeps[0];
+    {
+      condition: (prevDeps, currentDeps) => {
+        // Only run when count is defined and has increased
+        return prevDeps && currentDeps[0] > prevDeps[0];
+      },
     }
   );
 

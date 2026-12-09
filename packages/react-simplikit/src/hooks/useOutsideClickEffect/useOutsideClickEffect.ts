@@ -11,8 +11,9 @@ type OneOrMore<T> = T | T[];
  * To treat several elements as inside without keeping each of them in state, use [`useOutsideClickRef`](/hooks/useOutsideClickRef), which returns one ref to attach to all of them.
  *
  * @param {HTMLElement | (HTMLElement | null)[] | null} container - A single HTML element, an array of HTML elements or `null` values, or `null`.
- *   `null` entries are ignored. If no HTML elements remain, the callback is not executed.
- * @param {() => void} callback - A function that is executed when clicking outside the specified container(s).
+ *   `null` entries are ignored. If no HTML elements remain, `onOutsideClick` is not executed.
+ * @param {Object} options - The options object.
+ * @param {() => void} options.onOutsideClick - A function that is executed when clicking outside the specified container(s).
  *
  * @example
  * import { useOutsideClickEffect } from 'react-simplikit';
@@ -21,35 +22,42 @@ type OneOrMore<T> = T | T[];
  * function Example() {
  *   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
  *
- *   useOutsideClickEffect(wrapperEl, () => {
- *     console.log('Outside clicked!');
+ *   useOutsideClickEffect(wrapperEl, {
+ *     onOutsideClick: () => {
+ *       console.log('Outside clicked!');
+ *     },
  *   });
  *
  *   return <div ref={setWrapperEl}>Content</div>;
  * }
  */
-export function useOutsideClickEffect(container: OneOrMore<HTMLElement | null>, callback: () => void) {
+export function useOutsideClickEffect(
+  container: OneOrMore<HTMLElement | null>,
+  { onOutsideClick }: { onOutsideClick: () => void }
+) {
   const containers = useRef<HTMLElement[]>([]);
   const isActive = useRef(true);
 
-  const handleDocumentClick = usePreservedCallback(({ target }: MouseEvent | TouchEvent) => {
-    if (!isActive.current) {
-      return;
-    }
+  const handleDocumentClick = usePreservedCallback({
+    callback: ({ target }: MouseEvent | TouchEvent) => {
+      if (!isActive.current) {
+        return;
+      }
 
-    if (target === null) {
-      return;
-    }
+      if (target === null) {
+        return;
+      }
 
-    if (containers.current.length === 0) {
-      return;
-    }
+      if (containers.current.length === 0) {
+        return;
+      }
 
-    if (containers.current.some(x => x.contains(target as Node))) {
-      return;
-    }
+      if (containers.current.some(x => x.contains(target as Node))) {
+        return;
+      }
 
-    callback();
+      onOutsideClick();
+    },
   });
 
   useEffect(

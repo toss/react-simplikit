@@ -8,9 +8,7 @@ El controlador `onChange` que devuelve funciona tanto con elementos `<input>` co
 ```ts
 function useInputState(
   initialValue: string | (() => string) = '',
-  transformValue: (nextValue: string, previousValue: string) => string = (
-    nextValue: string
-  ) => nextValue
+  options?: Object
 ): [
   value: string,
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>,
@@ -26,9 +24,19 @@ function useInputState(
 />
 
 <Interface
-  name="transformValue"
-  type="(nextValue: string, previousValue: string) => string"
-  description="Una función para transformar el valor del campo de entrada. Recibe el valor anterior del estado como segundo argumento. La función predeterminada es una función identidad que devuelve el siguiente valor de entrada sin cambios."
+  name="options"
+  type="Object"
+  description="El objeto de opciones."
+  :nested="[
+    {
+      name: 'options.transformValue',
+      type: '(nextValue: string, previousValue: string) => string',
+      required: false,
+      defaultValue: '(nextValue: string) => nextValue',
+      description:
+        'Una función para transformar el valor del campo de entrada. Recibe el valor anterior del estado como segundo argumento. La función predeterminada es una función identidad que devuelve el siguiente valor de entrada sin cambios.',
+    },
+  ]"
 />
 
 ### Valor de retorno

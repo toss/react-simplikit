@@ -8,16 +8,25 @@
 function usePreservedCallback<
   Arguments extends any[] = any[],
   ReturnValue = unknown,
->(callback: (...args: any[]) => any): (...args: any[]) => any;
+>(options: Object): (...args: any[]) => any;
 ```
 
 ### 파라미터
 
 <Interface
   required
-  name="callback"
-  type="(...args: any[]) => any"
-  description="유지할 함수예요. 컴포넌트가 리렌더링될 때도 항상 최신 상태나 props를 참조해요."
+  name="options"
+  type="Object"
+  description="옵션 객체예요."
+  :nested="[
+    {
+      name: 'options.callback',
+      type: '(...args: any[]) => any',
+      required: true,
+      description:
+        '유지할 함수예요. 컴포넌트가 리렌더링될 때도 항상 최신 상태나 props를 참조해요.',
+    },
+  ]"
 />
 
 ### 반환 값
@@ -37,9 +46,11 @@ import { useState } from 'react';
 function Counter() {
   const [count, setCount] = useState(0);
 
-  const handleClick = usePreservedCallback(() => {
-    console.log(`현재 카운트: ${count}`);
-    setCount(prev => prev + 1);
+  const handleClick = usePreservedCallback({
+    callback: () => {
+      console.log(`현재 카운트: ${count}`);
+      setCount(prev => prev + 1);
+    },
   });
 
   return <button onClick={handleClick}>클릭하세요</button>;

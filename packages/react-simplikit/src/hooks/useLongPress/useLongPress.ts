@@ -9,6 +9,7 @@ const EMULATED_MOUSE_EVENT_WINDOW_MS = 1000;
 type Handler<E extends HTMLElement> = (event: MouseEvent<E> | TouchEvent<E>) => void;
 
 export type UseLongPressOptions<E extends HTMLElement> = {
+  onLongPress: Handler<E>;
   delayMs?: number;
   moveThreshold?: {
     x?: number;
@@ -24,8 +25,8 @@ export type UseLongPressOptions<E extends HTMLElement> = {
  * It handles both mouse and touch events, making it work consistently across desktop and mobile devices.
  *
  * @template {HTMLElement} E - The HTML element type that will use the long press handlers.
- * @param {(event: React.MouseEvent<E> | React.TouchEvent<E>) => void} onLongPress - The callback function to be executed when a long press is detected.
- * @param {UseLongPressOptions} [options] - Configuration options for the long press behavior.
+ * @param {UseLongPressOptions} options - Configuration options for the long press behavior.
+ * @param {(event: React.MouseEvent<E> | React.TouchEvent<E>) => void} options.onLongPress - The callback function to be executed when a long press is detected.
  * @param {number} [options.delayMs=500] - The time in milliseconds before triggering the long press. Defaults to 500ms.
  * @param {Object} [options.moveThreshold] - Maximum movement allowed before canceling a long press.
  * @param {number} [options.moveThreshold.x] - Maximum horizontal movement in pixels.
@@ -48,14 +49,12 @@ export type UseLongPressOptions<E extends HTMLElement> = {
  * function ContextMenu() {
  *   const [menuVisible, setMenuVisible] = useState(false);
  *
- *   const longPressHandlers = useLongPress(
- *     () => setMenuVisible(true),
- *     {
- *       delayMs: 400,
- *       onClick: () => console.log('Normal click'),
- *       onLongPressEnd: () => console.log('Long press completed')
- *     }
- *   );
+ *   const longPressHandlers = useLongPress({
+ *     onLongPress: () => setMenuVisible(true),
+ *     delayMs: 400,
+ *     onClick: () => console.log('Normal click'),
+ *     onLongPressEnd: () => console.log('Long press completed'),
+ *   });
  *
  *   return (
  *     <div>
@@ -65,18 +64,21 @@ export type UseLongPressOptions<E extends HTMLElement> = {
  *   );
  * }
  */
-export function useLongPress<E extends HTMLElement = HTMLElement>(
-  onLongPress: Handler<E>,
-  { delayMs = 500, moveThreshold, onClick, onLongPressEnd }: UseLongPressOptions<E> = {}
-) {
+export function useLongPress<E extends HTMLElement = HTMLElement>({
+  onLongPress,
+  delayMs = 500,
+  moveThreshold,
+  onClick,
+  onLongPressEnd,
+}: UseLongPressOptions<E>) {
   const timeoutRef = useRef<number | null>(null);
   const isLongPressActiveRef = useRef(false);
   const initialPositionRef = useRef({ x: 0, y: 0 });
   const lastTouchTimeRef = useRef<number | null>(null);
 
-  const preservedOnLongPress = usePreservedCallback(onLongPress);
-  const preservedOnClick = usePreservedCallback(onClick || (() => {}));
-  const preservedOnLongPressEnd = usePreservedCallback(onLongPressEnd || (() => {}));
+  const preservedOnLongPress = usePreservedCallback({ callback: onLongPress });
+  const preservedOnClick = usePreservedCallback({ callback: onClick || (() => {}) });
+  const preservedOnLongPressEnd = usePreservedCallback({ callback: onLongPressEnd || (() => {}) });
 
   const hasThreshold = moveThreshold?.x !== undefined || moveThreshold?.y !== undefined;
 

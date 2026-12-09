@@ -8,7 +8,7 @@
 function useConditionalEffect<T extends DependencyList>(
   effect: EffectCallback,
   deps: DependencyList,
-  condition: (prevDeps: T | undefined, currentDeps: T) => boolean
+  options: Object
 ): void;
 ```
 
@@ -30,9 +30,18 @@ function useConditionalEffect<T extends DependencyList>(
 
 <Interface
   required
-  name="condition"
-  type="(prevDeps: T | undefined, currentDeps: T) => boolean"
-  description="이전 의존성과 현재 의존성을 보고 효과를 실행할지 정하는 함수예요. <br /> - 초기 렌더링에서는 <code>prevDeps</code>가 <code>undefined</code>예요. <code>condition</code> 함수는 이 경우를 처리해야 해요. <br /> - 초기 렌더링 시 효과를 실행하려면 <code>prevDeps</code>가 <code>undefined</code>일 때 <code>true</code>를 반환하면 돼요. <br /> - 초기 렌더링 시 효과를 실행하고 싶지 않다면 <code>prevDeps</code>가 <code>undefined</code>일 때 <code>false</code>를 반환하면 돼요."
+  name="options"
+  type="Object"
+  description="옵션 객체예요."
+  :nested="[
+    {
+      name: 'options.condition',
+      type: '(prevDeps: T | undefined, currentDeps: T) => boolean',
+      required: true,
+      description:
+        '이전 의존성과 현재 의존성을 보고 효과를 실행할지 정하는 함수예요. <br /> - 초기 렌더링에서는 <code>prevDeps</code>가 <code>undefined</code>예요. <code>condition</code> 함수는 이 경우를 처리해야 해요. <br /> - 초기 렌더링 시 효과를 실행하려면 <code>prevDeps</code>가 <code>undefined</code>일 때 <code>true</code>를 반환하면 돼요. <br /> - 초기 렌더링 시 효과를 실행하고 싶지 않다면 <code>prevDeps</code>가 <code>undefined</code>일 때 <code>false</code>를 반환하면 돼요.',
+    },
+  ]"
 />
 
 ### 반환 값
@@ -53,9 +62,11 @@ function Component() {
       console.log(`카운트가 ${count}로 증가했어요`);
     },
     [count],
-    (prevDeps, currentDeps) => {
-      // 카운트가 정의되었고 증가했을 때만 실행해요
-      return prevDeps && currentDeps[0] > prevDeps[0];
+    {
+      condition: (prevDeps, currentDeps) => {
+        // 카운트가 정의되었고 증가했을 때만 실행해요
+        return prevDeps && currentDeps[0] > prevDeps[0];
+      },
     }
   );
 

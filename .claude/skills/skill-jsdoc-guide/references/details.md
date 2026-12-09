@@ -53,16 +53,17 @@
  * @template T - The type of the value.
  *
  * @param {T} value - The value to debounce.
- * @param {number} delay - The delay in milliseconds.
+ * @param {Object} options - The options object.
+ * @param {number} options.debounceMs - The delay in milliseconds.
  *
  * @returns {T} The debounced value.
  *
  * @example
- * import { useDebounce } from 'react-simplikit';
+ * import { useDebouncedValue } from 'react-simplikit';
  *
  * function Search() {
  *   const [search, setSearch] = useState('');
- *   const debouncedSearch = useDebounce(search, 300);
+ *   const debouncedSearch = useDebouncedValue(search, { debounceMs: 300 });
  *
  *   useEffect(() => {
  *     fetch(`/api/search?q=${debouncedSearch}`);
@@ -71,7 +72,10 @@
  *   return <input value={search} onChange={e => setSearch(e.target.value)} />;
  * }
  */
-export function useDebounce<T>(value: T, delay: number): T {
+export function useDebouncedValue<T>(
+  value: T,
+  { debounceMs }: { debounceMs: number }
+): T {
   // ...
 }
 ```

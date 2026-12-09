@@ -11,7 +11,7 @@ describe('usePageVisibilityEffect', () => {
   it('calls the callback when visibility changes', async () => {
     const mockCallback = vi.fn();
 
-    await renderHookSSR(() => usePageVisibilityEffect(mockCallback));
+    await renderHookSSR(() => usePageVisibilityEffect({ onChange: mockCallback }));
 
     await act(async () => simulateVisibilityChange('hidden'));
 
@@ -24,7 +24,7 @@ describe('usePageVisibilityEffect', () => {
 
   it('is safe on server side rendering', () => {
     const callback = vi.fn();
-    renderHookSSR.serverOnly(() => usePageVisibilityEffect(callback));
+    renderHookSSR.serverOnly(() => usePageVisibilityEffect({ onChange: callback }));
 
     expect(callback).not.toHaveBeenCalled();
   });
@@ -32,7 +32,7 @@ describe('usePageVisibilityEffect', () => {
   it('should not call the callback on initial render if immediate is false', async () => {
     const mockCallback = vi.fn();
 
-    await renderHookSSR(() => usePageVisibilityEffect(mockCallback, { immediate: false }));
+    await renderHookSSR(() => usePageVisibilityEffect({ onChange: mockCallback, immediate: false }));
 
     expect(mockCallback).not.toHaveBeenCalled();
   });
@@ -42,7 +42,7 @@ describe('usePageVisibilityEffect', () => {
 
     await act(async () => simulateVisibilityChange('visible'));
 
-    await renderHookSSR(() => usePageVisibilityEffect(mockCallback, { immediate: true }));
+    await renderHookSSR(() => usePageVisibilityEffect({ onChange: mockCallback, immediate: true }));
 
     expect(mockCallback).toHaveBeenCalledWith('visible');
   });
@@ -54,8 +54,10 @@ describe('usePageVisibilityEffect', () => {
 
     const { rerender } = await renderHookSSR(
       ({ version }: { version: number }) =>
-        usePageVisibilityEffect(visibilityState => {
-          calls.push([visibilityState, version]);
+        usePageVisibilityEffect({
+          onChange: visibilityState => {
+            calls.push([visibilityState, version]);
+          },
         }),
       { initialProps: { version: 1 } }
     );
@@ -89,7 +91,10 @@ describe('usePageVisibilityEffect', () => {
       }
       const [log, setLog] = useState<Array<'visible' | 'hidden'>>([]);
 
-      usePageVisibilityEffect(visibilityState => setLog(prev => [...prev, visibilityState]), { immediate: true });
+      usePageVisibilityEffect({
+        onChange: visibilityState => setLog(prev => [...prev, visibilityState]),
+        immediate: true,
+      });
 
       return log;
     });
@@ -101,7 +106,7 @@ describe('usePageVisibilityEffect', () => {
   it('should remove the event listener on unmount', async () => {
     const mockCallback = vi.fn();
 
-    const { unmount } = await renderHookSSR(() => usePageVisibilityEffect(mockCallback));
+    const { unmount } = await renderHookSSR(() => usePageVisibilityEffect({ onChange: mockCallback }));
 
     unmount();
 
@@ -110,8 +115,12 @@ describe('usePageVisibilityEffect', () => {
     expect(mockCallback).not.toHaveBeenCalled();
   });
 
-  it('keeps the deprecated useVisibilityEvent as the same function', () => {
-    expect(useVisibilityEvent).toBe(usePageVisibilityEffect);
+  it('keeps the deprecated useVisibilityEvent working with a callback and options', async () => {
+    const mockCallback = vi.fn();
+    await renderHookSSR(() => useVisibilityEvent(mockCallback, { immediate: true }));
+
+    expect(mockCallback).toHaveBeenCalledTimes(1);
+    expect(mockCallback).toHaveBeenCalledWith(document.visibilityState);
   });
 });
 

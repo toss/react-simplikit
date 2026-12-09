@@ -394,7 +394,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -426,9 +426,9 @@ export { Button } from './Button.tsx';
 다음과 같은 단축 옵션도 쓸 수 있어요.
 
 ```bash
-yarn run scaffold Button --t c // 컴포넌트 생성
-yarn run scaffold useButton --t h // 훅 생성
-yarn run scaffold getButton --t u // 유틸 생성
+yarn run scaffold Button --t c # 컴포넌트 생성
+yarn run scaffold useButton --t h # 훅 생성
+yarn run scaffold getButton --t u # 유틸 생성
 ```
 
 :::
@@ -448,7 +448,7 @@ yarn run scaffold getButton --t u // 유틸 생성
 
 - named export만 써요
 - TypeScript 추론을 최대한 활용해요
-- 필수 파라미터를 먼저, 선택 파라미터를 뒤에 둬요. 선택 파라미터가 3개 이상이면 옵션 객체를 써요
+- 값, 또는 콜백과 deps는 위치 인자로 받고, 나머지는 모두 끝의 옵션 객체로 받아요. 콜백만 받는 훅은 콜백을 옵션 객체 하나에 담아 받아요
 - 반환할 값이 하나면 그 값을, 상태와 액션 한 쌍이면 `[state, action]` 튜플을 반환해요. 멤버가 더 많거나 키보드 높이, Safe Area Inset 같은 브라우저 측정값처럼 앞으로 멤버가 늘어날 수 있으면 객체를 반환해요
 - 아래 SSR 안전 패턴을 적용해요
 

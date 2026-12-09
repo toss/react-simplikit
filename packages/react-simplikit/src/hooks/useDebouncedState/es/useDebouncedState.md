@@ -11,8 +11,7 @@ Las actualizaciones pendientes se cancelan cuando el componente se desmonta o cu
 ```ts
 function useDebouncedState<T>(
   initialValue: T,
-  debounceMs: number,
-  options?: DebounceOptions
+  options: Object
 ): [state: T, setState: Dispatch<SetStateAction<T>>];
 ```
 
@@ -27,16 +26,17 @@ function useDebouncedState<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="El tiempo de espera en milisegundos desde tu última llamada a la función de actualización hasta que se actualiza el estado."
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="Opciones de configuración del comportamiento de debounce."
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description:
+        'El tiempo de espera en milisegundos desde tu última llamada a la función de actualización hasta que se actualiza el estado.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -84,7 +84,7 @@ function useDebouncedState<T>(
 import { useDebouncedState } from 'react-simplikit';
 
 function SearchInput() {
-  const [query, setQuery] = useDebouncedState('', 300);
+  const [query, setQuery] = useDebouncedState('', { debounceMs: 300 });
 
   return (
     <>
