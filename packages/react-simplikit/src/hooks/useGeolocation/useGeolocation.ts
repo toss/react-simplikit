@@ -210,25 +210,32 @@ export function useGeolocation(options?: GeolocationOptions) {
     navigator.geolocation.clearWatch(watchIdRef.current);
     watchIdRef.current = null;
     setIsTracking(false);
+    // The watch may be stopped before its first position arrives, and nothing else would clear `loading` then.
+    setState(prev => ({ ...prev, loading: false }));
   }, []);
 
   useEffect(() => {
-    if (options?.mountBehavior === GeolocationMountBehavior.WATCH) {
+    // `startTracking` changes with the position options, so this also restarts a running watch with the new ones.
+    if (options?.mountBehavior === GeolocationMountBehavior.WATCH || watchIdRef.current !== null) {
+      startTracking();
+    } else if (options?.mountBehavior === GeolocationMountBehavior.GET) {
       /* eslint-disable-next-line react-hooks/set-state-in-effect -- `mountBehavior` is an
          explicit opt-in to start geolocation on mount, and the browser API can only be
          reached from an effect. The resulting state update is the requested behavior. */
-      startTracking();
-    } else if (options?.mountBehavior === GeolocationMountBehavior.GET) {
       getCurrentPosition();
     }
+  }, [options?.mountBehavior, getCurrentPosition, startTracking]);
 
+  // Kept apart from the effect above: its dependencies change with the position options, and a cleanup
+  // there would clear a watch started through `startTracking()` without restarting it.
+  useEffect(function clearWatchOnUnmount() {
     return () => {
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
     };
-  }, [options?.mountBehavior, getCurrentPosition, startTracking]);
+  }, []);
 
   return {
     ...state,

@@ -8,10 +8,10 @@ Una colección de utilidades de React ligeras y sin dependencias para crear apli
 
 ## Paquetes
 
-| Paquete                                       | Descripción                                                                                                                   | Versión                                                                                                                   |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [react-simplikit](./packages/react-simplikit) | Hooks, componentes y utilidades de React: estado y lógica, eventos del navegador y web móvil (teclado, área segura, viewport) | [![npm](https://img.shields.io/npm/v/react-simplikit.svg)](https://www.npmjs.com/package/react-simplikit)                 |
-| [react-simplikit-codemod](./packages/codemod) | Codemods que reescriben una base de código para actualizar `react-simplikit`                                                  | [![npm](https://img.shields.io/npm/v/react-simplikit-codemod.svg)](https://www.npmjs.com/package/react-simplikit-codemod) |
+| Paquete                                          | Descripción                                                                                                                   | Versión                                                                                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [react-simplikit](./packages/react-simplikit)    | Hooks, componentes y utilidades de React: estado y lógica, eventos del navegador y web móvil (teclado, área segura, viewport) | [![npm](https://img.shields.io/npm/v/react-simplikit.svg)](https://www.npmjs.com/package/react-simplikit)                     |
+| [@react-simplikit/codemods](./packages/codemods) | Codemods que reescriben una base de código para actualizar `react-simplikit`                                                  | [![npm](https://img.shields.io/npm/v/@react-simplikit/codemods.svg)](https://www.npmjs.com/package/@react-simplikit/codemods) |
 
 ## Características
 
@@ -29,19 +29,22 @@ npm install react-simplikit
 
 ## Inicio rápido
 
-Usa `useDebounce` para llamar a tu función de búsqueda cuando el usuario deje de escribir durante 300 ms. En este ejemplo, `searchAPI` es la función de búsqueda que proporciona tu aplicación.
+Usa `useDebouncedCallback` para llamar a tu función de búsqueda cuando el usuario deje de escribir durante 300 ms. En este ejemplo, `searchAPI` es la función de búsqueda que proporciona tu aplicación.
 
 ```tsx
 import { useState } from 'react';
-import { useDebounce } from 'react-simplikit';
+import { useDebouncedCallback } from 'react-simplikit';
 
 function SearchInput() {
   const [query, setQuery] = useState('');
 
-  const debouncedSearch = useDebounce((value: string) => {
-    // Llamada real a la API
-    searchAPI(value);
-  }, 300);
+  const debouncedSearch = useDebouncedCallback({
+    callback: (value: string) => {
+      // Llamada real a la API
+      searchAPI(value);
+    },
+    debounceMs: 300,
+  });
 
   return (
     <input
@@ -56,7 +59,7 @@ function SearchInput() {
 }
 ```
 
-La función con debounce expone `.cancel()`, y las llamadas pendientes se cancelan automáticamente cuando el componente se desmonta.
+Las llamadas pendientes se cancelan automáticamente cuando el componente se desmonta. Si el valor es igual al último que se pasó a la función de búsqueda, no se vuelve a pasar.
 
 ### Mantener un elemento fijo por encima del teclado en pantalla
 
@@ -97,7 +100,7 @@ Consulta la documentación completa en [react-simplikit.slash.page](https://reac
 ```
 packages/
 ├── react-simplikit/    # la biblioteca
-├── codemod/            # react-simplikit-codemod
+├── codemods/           # @react-simplikit/codemods
 └── plugin/             # skill de agente para asistentes de programación con IA
 ```
 

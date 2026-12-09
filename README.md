@@ -8,10 +8,10 @@ A collection of lightweight, zero-dependency React utilities for building robust
 
 ## Packages
 
-| Package                                       | Description                                                                                                        | Version                                                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| [react-simplikit](./packages/react-simplikit) | React hooks, components and utils: state and logic, browser events, and mobile web (keyboard, safe area, viewport) | [![npm](https://img.shields.io/npm/v/react-simplikit.svg)](https://www.npmjs.com/package/react-simplikit)                 |
-| [react-simplikit-codemod](./packages/codemod) | Codemods that rewrite a codebase for a `react-simplikit` upgrade                                                   | [![npm](https://img.shields.io/npm/v/react-simplikit-codemod.svg)](https://www.npmjs.com/package/react-simplikit-codemod) |
+| Package                                          | Description                                                                                                        | Version                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| [react-simplikit](./packages/react-simplikit)    | React hooks, components and utils: state and logic, browser events, and mobile web (keyboard, safe area, viewport) | [![npm](https://img.shields.io/npm/v/react-simplikit.svg)](https://www.npmjs.com/package/react-simplikit)                     |
+| [@react-simplikit/codemods](./packages/codemods) | Codemods that rewrite a codebase for a `react-simplikit` upgrade                                                   | [![npm](https://img.shields.io/npm/v/@react-simplikit/codemods.svg)](https://www.npmjs.com/package/@react-simplikit/codemods) |
 
 ## Features
 
@@ -29,19 +29,22 @@ npm install react-simplikit
 
 ## Quick Start
 
-Use `useDebounce` to call your search function after the user stops typing for 300 ms. In this example, `searchAPI` is the search function provided by your application.
+Use `useDebouncedCallback` to call your search function after the user stops typing for 300 ms. In this example, `searchAPI` is the search function provided by your application.
 
 ```tsx
 import { useState } from 'react';
-import { useDebounce } from 'react-simplikit';
+import { useDebouncedCallback } from 'react-simplikit';
 
 function SearchInput() {
   const [query, setQuery] = useState('');
 
-  const debouncedSearch = useDebounce((value: string) => {
-    // Actual API call
-    searchAPI(value);
-  }, 300);
+  const debouncedSearch = useDebouncedCallback({
+    callback: (value: string) => {
+      // Actual API call
+      searchAPI(value);
+    },
+    debounceMs: 300,
+  });
 
   return (
     <input
@@ -56,7 +59,7 @@ function SearchInput() {
 }
 ```
 
-The debounced function exposes `.cancel()`, and pending calls are cancelled automatically when the component unmounts.
+Pending calls are cancelled automatically when the component unmounts. A value equal to the last value forwarded to the search function is not forwarded again.
 
 ### Keep a fixed element above the on-screen keyboard
 
@@ -97,7 +100,7 @@ Visit [react-simplikit.slash.page](https://react-simplikit.slash.page) for full 
 ```
 packages/
 ├── react-simplikit/    # the library
-├── codemod/            # react-simplikit-codemod
+├── codemods/           # @react-simplikit/codemods
 └── plugin/             # agent skill for AI coding assistants
 ```
 
