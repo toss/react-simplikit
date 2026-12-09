@@ -330,7 +330,6 @@ yarn changeset
 3. Write a brief summary of your changes.
 
 ::: tip
-The package is in the `0.x` stage. During this phase, most changes should use `patch`.
 If you're unsure about the version type, please discuss with the maintainers.
 :::
 
