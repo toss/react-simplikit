@@ -4,7 +4,7 @@ description: react-simplikit v0에서 v1로 업그레이드하기
 
 # v1로 업그레이드하기
 
-v1에서는 훅 인터페이스를 예측하기 쉽게 정리했어요. 시간 옵션 이름에 단위를 붙이고, 콜백과 지연 시간을 옵션 객체 하나로 받고, 상태 훅은 `[value, actions]`를 반환해요. 대부분 기계적으로 바꿀 수 있는 변경이라 codemod가 대신 고쳐 줘요.
+v1에서는 훅 인터페이스를 예측하기 쉽게 정리했어요. 시간 옵션 이름에 단위를 붙이고, 값, 또는 콜백과 그 deps를 뺀 나머지 인자는 모두 옵션 객체로 받고, 상태 훅은 `[value, actions]`를 반환해요. 대부분 기계적으로 바꿀 수 있는 변경이라 codemod가 대신 고쳐 줘요.
 
 ## 1. codemod 실행하기
 
@@ -18,7 +18,7 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 아직 `@react-simplikit/mobile`을 import하고 있다면 먼저 `npx @react-simplikit/codemods@latest mobile-to-root .` 명령을 실행하세요.
 
-옵션을 변수로 넘기는 경우처럼 안전하게 고칠 수 없는 코드는 그대로 두고, `REP`로 시작하는 줄에 파일과 줄 번호를 함께 보여 줘요. 이 부분을 직접 고친 뒤 업그레이드하세요.
+이름이 바뀐 옵션을 변수로 넘기는 경우처럼 안전하게 고칠 수 없는 코드는 그대로 두고, `REP`로 시작하는 줄에 파일과 줄 번호를 함께 보여 줘요. 이 부분을 직접 고친 뒤 업그레이드하세요. v1은 React 18과 19를 지원해요.
 
 ```sh
 npm install react-simplikit@^1
@@ -26,21 +26,31 @@ npm install react-simplikit@^1
 
 ## 2. codemod가 고치는 것
 
-| 변경                                                                               | v0                                                                      | v1                                                                          |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `useBooleanState`가 `[value, actions]`를 반환                                      | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
-| `useStorageState`가 `[value, actions]`를 반환                                      | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
-| `useCounter`가 `[value, actions]`를 반환                                           | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
-| `useInterval`이 옵션 객체 하나를 받음                                              | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
-| `useTimeout`이 옵션 객체 하나를 받음                                               | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
-| 시간 옵션 이름이 `Ms`로 끝남                                                       | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
-|                                                                                    | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
-|                                                                                    | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
-|                                                                                    | `useLongPress(fn, { delay })`                                           | `useLongPress(fn, { delayMs })`                                             |
-|                                                                                    | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
-| `useDebouncedCallback`, `useThrottledCallback`이 `onChange` 대신 `callback`을 받음 | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
-| 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 바뀜                              | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
-| `useDoubleClick`의 옵션 이름이 바뀜                                                | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
+| 변경                                                                                      | v0                                                                      | v1                                                                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `useBooleanState`가 `[value, actions]`를 반환                                             | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
+| `useStorageState`가 `[value, actions]`를 반환                                             | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
+| `useCounter`가 `[value, actions]`를 반환                                                  | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
+| `useInterval`이 옵션 객체 하나를 받음                                                     | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
+| `useTimeout`이 옵션 객체 하나를 받음                                                      | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
+| `useLongPress`, `useIntersectionObserver`, `usePreservedCallback`이 옵션 객체 하나를 받음 | `useLongPress(open, { delay: 500 })`                                    | `useLongPress({ onLongPress: open, delayMs: 500 })`                         |
+|                                                                                           | `useIntersectionObserver(onIntersect, { threshold })`                   | `useIntersectionObserver({ onIntersect, threshold })`                       |
+|                                                                                           | `usePreservedCallback(submit)`                                          | `usePreservedCallback({ callback: submit })`                                |
+| 값, 또는 콜백과 deps 뒤의 인자가 옵션 객체로 들어감                                       | `useInputState('', trim)`                                               | `useInputState('', { transformValue: trim })`                               |
+|                                                                                           | `usePrevious(user, isSameUser)`                                         | `usePrevious(user, { equalityFn: isSameUser })`                             |
+|                                                                                           | `usePreservedReference(filters, isSame)`                                | `usePreservedReference(filters, { equalityFn: isSame })`                    |
+|                                                                                           | `useOutsideClickEffect(element, close)`                                 | `useOutsideClickEffect(element, { onOutsideClick: close })`                 |
+|                                                                                           | `useDebouncedValue(query, 300)`                                         | `useDebouncedValue(query, { debounceMs: 300 })`                             |
+|                                                                                           | `useThrottledValue(scrollY, 100)`                                       | `useThrottledValue(scrollY, { throttleMs: 100 })`                           |
+|                                                                                           | `useConditionalEffect(effect, deps, isChanged)`                         | `useConditionalEffect(effect, deps, { condition: isChanged })`              |
+| 시간 옵션 이름이 `Ms`로 끝남                                                              | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
+|                                                                                           | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
+|                                                                                           | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
+|                                                                                           | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
+| `useDebouncedCallback`, `useThrottledCallback`이 `onChange` 대신 `callback`을 받음        | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
+| `useDebouncedCallback`, `useThrottledCallback`이 감싸는 함수의 타입을 받음                | `useDebouncedCallback<string>({ onChange: search })`                    | `useDebouncedCallback<(value: string) => void>({ callback: search })`       |
+| 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 바뀜                                     | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
+| `useDoubleClick`의 옵션 이름이 바뀜                                                       | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
 
 ## 3. 직접 확인할 것
 
@@ -70,6 +80,10 @@ npm install react-simplikit@^1
 
 이제 훅이 콜백에 마지막으로 넘긴 값과 같은 값으로 호출해도 건너뛰지 않아요. `setQuery` 같은 상태 setter는 결과가 같지만, 로그나 요청을 보내는 함수처럼 부수 효과가 있는 함수는 같은 값으로 한 번 더 실행돼요. 건너뛰는 동작에 기대고 있었다면 그 함수 안에서 값을 직접 비교하세요.
 
+### `Object.is`로 비교하는 `usePrevious`
+
+`usePrevious`의 기본 비교가 `===`에서 `Object.is`로 바뀌었어요. 이제 `NaN`을 다시 렌더링해도 이전 값을 덮어쓰지 않고, `0`과 `-0` 사이를 오가는 것도 값이 바뀐 것으로 봐요.
+
 ### 옵션이 바뀌면 수동 watch를 다시 시작하는 `useGeolocation`
 
 `startTracking()`으로 시작한 watch는 이제 `enableHighAccuracy`, `maximumAge`, `timeout`이 바뀌면 새 옵션으로 다시 시작해요. `mountBehavior: 'watch'`가 원래 하던 동작과 같아요. 전에는 직접 멈췄다가 다시 시작하기 전까지 시작할 때의 옵션을 계속 썼어요.
@@ -90,5 +104,7 @@ npm install react-simplikit@^1
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
 다만 `useThrottle`의 `edges` 옵션은 2단계 표처럼 바뀌고, 이 변경은 codemod가 대신 해 줘요.
+
+`usePageVisibilityEffect`는 콜백을 옵션 객체의 `onChange`로 받아요. 그래서 `useVisibilityEvent(callback, { immediate: true })`는 `usePageVisibilityEffect({ onChange: callback, immediate: true })`가 돼요.
 
 전체 변경 사항은 [v1.0.0 로드맵](https://github.com/toss/react-simplikit/issues/533)과 [변경 기록](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)에서 볼 수 있어요.

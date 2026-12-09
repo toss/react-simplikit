@@ -4,7 +4,7 @@ description: Upgrade from react-simplikit v0 to v1
 
 # Migrating to v1
 
-v1 makes the hook interfaces predictable: time options carry their unit, callbacks and delays go in one options object, and state hooks return `[value, actions]`. Most of these changes are mechanical, so a codemod rewrites them for you.
+v1 makes the hook interfaces predictable: time options carry their unit, everything but a value or a callback and its deps goes in an options object, and state hooks return `[value, actions]`. Most of these changes are mechanical, so a codemod rewrites them for you.
 
 ## 1. Run the codemod
 
@@ -18,7 +18,7 @@ Add `--dry --print` to see the changes without writing files. The codemod only t
 
 If the project still imports `@react-simplikit/mobile`, run `npx @react-simplikit/codemods@latest mobile-to-root .` first.
 
-Code the codemod cannot rewrite safely, such as options passed as a variable, is left as is and printed on a `REP` line with its file and line. Fix those by hand, then upgrade:
+Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand, then upgrade. v1 supports React 18 and 19:
 
 ```sh
 npm install react-simplikit@^1
@@ -26,21 +26,31 @@ npm install react-simplikit@^1
 
 ## 2. What the codemod rewrites
 
-| Change                                                                                  | v0                                                                      | v1                                                                          |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `useBooleanState` returns `[value, actions]`                                            | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
-| `useStorageState` returns `[value, actions]`                                            | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
-| `useCounter` returns `[value, actions]`                                                 | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
-| `useInterval` takes one options object                                                  | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
-| `useTimeout` takes one options object                                                   | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
-| Time options end in `Ms`                                                                | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
-|                                                                                         | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
-|                                                                                         | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
-|                                                                                         | `useLongPress(fn, { delay })`                                           | `useLongPress(fn, { delayMs })`                                             |
-|                                                                                         | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
-| `useDebouncedCallback` and `useThrottledCallback` take `callback` instead of `onChange` | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
-| `edges` becomes `leading` and `trailing` in the throttle hooks                          | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
-| `useDoubleClick` options are renamed                                                    | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
+| Change                                                                                       | v0                                                                      | v1                                                                          |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `useBooleanState` returns `[value, actions]`                                                 | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
+| `useStorageState` returns `[value, actions]`                                                 | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
+| `useCounter` returns `[value, actions]`                                                      | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
+| `useInterval` takes one options object                                                       | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
+| `useTimeout` takes one options object                                                        | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
+| `useLongPress`, `useIntersectionObserver` and `usePreservedCallback` take one options object | `useLongPress(open, { delay: 500 })`                                    | `useLongPress({ onLongPress: open, delayMs: 500 })`                         |
+|                                                                                              | `useIntersectionObserver(onIntersect, { threshold })`                   | `useIntersectionObserver({ onIntersect, threshold })`                       |
+|                                                                                              | `usePreservedCallback(submit)`                                          | `usePreservedCallback({ callback: submit })`                                |
+| Arguments after a value, or after a callback and its deps, move into an options object       | `useInputState('', trim)`                                               | `useInputState('', { transformValue: trim })`                               |
+|                                                                                              | `usePrevious(user, isSameUser)`                                         | `usePrevious(user, { equalityFn: isSameUser })`                             |
+|                                                                                              | `usePreservedReference(filters, isSame)`                                | `usePreservedReference(filters, { equalityFn: isSame })`                    |
+|                                                                                              | `useOutsideClickEffect(element, close)`                                 | `useOutsideClickEffect(element, { onOutsideClick: close })`                 |
+|                                                                                              | `useDebouncedValue(query, 300)`                                         | `useDebouncedValue(query, { debounceMs: 300 })`                             |
+|                                                                                              | `useThrottledValue(scrollY, 100)`                                       | `useThrottledValue(scrollY, { throttleMs: 100 })`                           |
+|                                                                                              | `useConditionalEffect(effect, deps, isChanged)`                         | `useConditionalEffect(effect, deps, { condition: isChanged })`              |
+| Time options end in `Ms`                                                                     | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
+|                                                                                              | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
+|                                                                                              | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
+|                                                                                              | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
+| `useDebouncedCallback` and `useThrottledCallback` take `callback` instead of `onChange`      | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
+| `useDebouncedCallback` and `useThrottledCallback` take the type of the function they wrap    | `useDebouncedCallback<string>({ onChange: search })`                    | `useDebouncedCallback<(value: string) => void>({ callback: search })`       |
+| `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
+| `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
 
 ## 3. What to check by hand
 
@@ -70,6 +80,10 @@ The callback now runs once right after subscribing. Pass `immediate: false` to k
 
 They no longer skip a call that repeats the value they forwarded last. A state setter such as `setQuery` ends in the same state, but a function with side effects, such as sending a log or a request, now runs again for the same value. If you relied on the skip, compare the value inside that function.
 
+### `usePrevious` compares with `Object.is`
+
+The default comparison of `usePrevious` is now `Object.is` instead of `===`. Rendering `NaN` again no longer overwrites the previous value, and a change between `0` and `-0` now counts as a change.
+
 ### `useGeolocation` restarts a manual watch when options change
 
 A watch started with `startTracking()` now restarts when `enableHighAccuracy`, `maximumAge` or `timeout` changes, as `mountBehavior: 'watch'` already did. Before, it kept the options it started with until you stopped and started it again.
@@ -90,5 +104,7 @@ These still work in v1 and only show a deprecation notice in your editor. Rename
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
 Even so, the `edges` option of `useThrottle` changes as the table in step 2 shows, and the codemod makes that change for you.
+
+`usePageVisibilityEffect` takes the callback as `onChange` in its options object, so `useVisibilityEvent(callback, { immediate: true })` becomes `usePageVisibilityEffect({ onChange: callback, immediate: true })`.
 
 The full list of changes is in the [v1.0.0 roadmap](https://github.com/toss/react-simplikit/issues/533) and the [changelog](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md).

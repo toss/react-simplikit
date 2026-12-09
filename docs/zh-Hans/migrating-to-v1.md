@@ -4,7 +4,7 @@ description: 将 react-simplikit 从 v0 升级到 v1
 
 # 迁移到 v1
 
-v1 让 Hook 的接口更容易预测：时间选项的名称带上单位，回调和延迟放进同一个选项对象，状态 Hook 返回 `[value, actions]`。这些改动大多是机械性的，所以 codemod 会帮你完成改写。
+v1 让 Hook 的接口更容易预测：时间选项的名称带上单位，除了值或回调及其 deps 之外的参数都放进选项对象，状态 Hook 返回 `[value, actions]`。这些改动大多是机械性的，所以 codemod 会帮你完成改写。
 
 ## 1. 运行 codemod
 
@@ -18,7 +18,7 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 如果项目仍在导入 `@react-simplikit/mobile`，请先运行 `npx @react-simplikit/codemods@latest mobile-to-root .`。
 
-无法安全改写的代码（例如通过变量传入的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。手动修复这些代码后，再升级：
+无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。手动修复这些代码后，再升级。v1 支持 React 18 和 19：
 
 ```sh
 npm install react-simplikit@^1
@@ -26,21 +26,31 @@ npm install react-simplikit@^1
 
 ## 2. codemod 会改写的内容
 
-| 改动                                                                           | v0                                                                      | v1                                                                          |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `useBooleanState` 返回 `[value, actions]`                                      | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
-| `useStorageState` 返回 `[value, actions]`                                      | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
-| `useCounter` 返回 `[value, actions]`                                           | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
-| `useInterval` 接收一个选项对象                                                 | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
-| `useTimeout` 接收一个选项对象                                                  | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
-| 时间选项以 `Ms` 结尾                                                           | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
-|                                                                                | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
-|                                                                                | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
-|                                                                                | `useLongPress(fn, { delay })`                                           | `useLongPress(fn, { delayMs })`                                             |
-|                                                                                | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
-| `useDebouncedCallback` 和 `useThrottledCallback` 用 `callback` 取代 `onChange` | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
-| 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                              | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
-| `useDoubleClick` 的选项改名                                                    | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
+| 改动                                                                                 | v0                                                                      | v1                                                                          |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `useBooleanState` 返回 `[value, actions]`                                            | `const [open, setTrue, setFalse, toggle] = useBooleanState()`           | `const [open, { setTrue, setFalse, toggle }] = useBooleanState()`           |
+| `useStorageState` 返回 `[value, actions]`                                            | `const [token, setToken, refresh] = useStorageState('token')`           | `const [token, { setValue: setToken, refresh }] = useStorageState('token')` |
+| `useCounter` 返回 `[value, actions]`                                                 | `const { count, increment } = useCounter(0)`                            | `const [count, { increment }] = useCounter(0)`                              |
+| `useInterval` 接收一个选项对象                                                       | `useInterval(poll, 1000)`                                               | `useInterval({ onTick: poll, delayMs: 1000 })`                              |
+| `useTimeout` 接收一个选项对象                                                        | `useTimeout(close, 3000)`                                               | `useTimeout({ onTimeout: close, delayMs: 3000 })`                           |
+| `useLongPress`、`useIntersectionObserver` 和 `usePreservedCallback` 接收一个选项对象 | `useLongPress(open, { delay: 500 })`                                    | `useLongPress({ onLongPress: open, delayMs: 500 })`                         |
+|                                                                                      | `useIntersectionObserver(onIntersect, { threshold })`                   | `useIntersectionObserver({ onIntersect, threshold })`                       |
+|                                                                                      | `usePreservedCallback(submit)`                                          | `usePreservedCallback({ callback: submit })`                                |
+| 值之后或回调及其 deps 之后的参数移入选项对象                                         | `useInputState('', trim)`                                               | `useInputState('', { transformValue: trim })`                               |
+|                                                                                      | `usePrevious(user, isSameUser)`                                         | `usePrevious(user, { equalityFn: isSameUser })`                             |
+|                                                                                      | `usePreservedReference(filters, isSame)`                                | `usePreservedReference(filters, { equalityFn: isSame })`                    |
+|                                                                                      | `useOutsideClickEffect(element, close)`                                 | `useOutsideClickEffect(element, { onOutsideClick: close })`                 |
+|                                                                                      | `useDebouncedValue(query, 300)`                                         | `useDebouncedValue(query, { debounceMs: 300 })`                             |
+|                                                                                      | `useThrottledValue(scrollY, 100)`                                       | `useThrottledValue(scrollY, { throttleMs: 100 })`                           |
+|                                                                                      | `useConditionalEffect(effect, deps, isChanged)`                         | `useConditionalEffect(effect, deps, { condition: isChanged })`              |
+| 时间选项以 `Ms` 结尾                                                                 | `useDebouncedCallback({ timeThreshold: 300 })`                          | `useDebouncedCallback({ debounceMs: 300 })`                                 |
+|                                                                                      | `useThrottledCallback({ timeThreshold: 300 })`                          | `useThrottledCallback({ throttleMs: 300 })`                                 |
+|                                                                                      | `useImpressionRef({ timeThreshold })`, `<ImpressionArea timeThreshold>` | `useImpressionRef({ timeThresholdMs })`, `<ImpressionArea timeThresholdMs>` |
+|                                                                                      | `useAvoidKeyboard({ transitionDuration })`                              | `useAvoidKeyboard({ transitionDurationMs })`                                |
+| `useDebouncedCallback` 和 `useThrottledCallback` 用 `callback` 取代 `onChange`       | `useDebouncedCallback({ onChange: search })`                            | `useDebouncedCallback({ callback: search })`                                |
+| `useDebouncedCallback` 和 `useThrottledCallback` 的类型参数改为所包装函数的类型      | `useDebouncedCallback<string>({ onChange: search })`                    | `useDebouncedCallback<(value: string) => void>({ callback: search })`       |
+| 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                          | `useThrottle(fn, 100, { leading: true, trailing: false })`                  |
+| `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click, doubleClick, delay })`                         | `useDoubleClick({ onClick, onDoubleClick, delayMs })`                       |
 
 ## 3. 需要手动检查的内容
 
@@ -70,6 +80,10 @@ npm install react-simplikit@^1
 
 现在即使传入的值与 Hook 上一次传给回调的值相同，也不会再跳过调用。像 `setQuery` 这样的状态 setter 结果不变，但发送日志或请求等有副作用的函数，会用相同的值再执行一次。如果你依赖跳过的行为，请在该函数内部自行比较值。
 
+### `usePrevious` 使用 `Object.is` 比较
+
+`usePrevious` 的默认比较从 `===` 改为 `Object.is`。现在再次渲染 `NaN` 不会覆盖上一个值，而 `0` 与 `-0` 之间的切换会被视为变化。
+
 ### `useGeolocation` 会在选项变化时重新开始手动 watch
 
 通过 `startTracking()` 开始的 watch，现在会在 `enableHighAccuracy`、`maximumAge` 或 `timeout` 变化时用新选项重新开始，与 `mountBehavior: 'watch'` 原本的行为一致。以前它会一直使用开始时的选项，直到停止后再重新开始。
@@ -90,5 +104,7 @@ npm install react-simplikit@^1
 | `useThrottle`              | `useThrottledCallback`, `useThrottledState`, `useThrottledValue` |
 
 不过，`useThrottle` 的 `edges` 选项仍会按第 2 步的表格所示改变，这一改动由 codemod 完成。
+
+`usePageVisibilityEffect` 通过选项对象中的 `onChange` 接收回调，所以 `useVisibilityEvent(callback, { immediate: true })` 要改为 `usePageVisibilityEffect({ onChange: callback, immediate: true })`。
 
 完整的改动列表见 [v1.0.0 路线图](https://github.com/toss/react-simplikit/issues/533)和[更新日志](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)。
