@@ -5,7 +5,7 @@
   "fixed": [["react-simplikit", "@react-simplikit/codemods"]],
   "linked": [],
   "access": "public",
-  "baseBranch": "v1-base",
+  "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": ["with-vite", "with-nextjs", "@examples/shared"]
 }
