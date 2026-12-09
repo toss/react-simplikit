@@ -234,6 +234,25 @@ describe('v0-to-v1 — rewrites', () => {
       `import { useInterval } from 'react-simplikit';\r\nuseInterval({\r\n  onTick: poll,\r\n  delayMs: 1000,\r\n});\r\n`
     );
   });
+
+  it('wraps the value type argument in a Flow file', () => {
+    const input = [
+      `// @flow`,
+      `import { useDebouncedCallback } from 'react-simplikit';`,
+      `type Exact = {| id: string |};`,
+      `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 });`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('flow.js', input);
+
+    expect(output).toBe(
+      input.replace(
+        'useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })',
+        'useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })'
+      )
+    );
+  });
 });
 
 describe('v0-to-v1 — manual review', () => {
@@ -500,6 +519,53 @@ describe('v0-to-v1 — manual review', () => {
       'line 1: `import()` is not followed. Migrate the calls made through it by hand.',
     ]);
   });
+
+  it('migrates the return value of a call whose arguments are spread', () => {
+    const report = vi.fn();
+    const input = [
+      `import { subscribeKeyboardHeight, useBooleanState, useCounter, useStorageState } from 'react-simplikit';`,
+      `const [open, show, hide] = useBooleanState(...flags);`,
+      `const [saved, save] = useStorageState(...storage);`,
+      `const { count, increment } = useCounter(...bounds);`,
+      `subscribeKeyboardHeight(...listeners);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('spread-return.ts', input, report);
+
+    expect(output).toBe(
+      [
+        `import { subscribeKeyboardHeight, useBooleanState, useCounter, useStorageState } from 'react-simplikit';`,
+        `const [open, { setTrue: show, setFalse: hide }] = useBooleanState(...flags);`,
+        `const [saved, { setValue: save }] = useStorageState(...storage);`,
+        `const [count, { increment }] = useCounter(...bounds);`,
+        `subscribeKeyboardHeight(...listeners);`,
+        ``,
+      ].join('\n')
+    );
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 5: subscribeKeyboardHeight now calls back right after subscribing. Pass `immediate: false` to keep the v0 behavior.',
+    ]);
+  });
+
+  it('reports a value type argument when the options are not an object literal', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useDebouncedCallback } from 'react-simplikit';`,
+      `useDebouncedCallback<string>(searchOptions);`,
+      `useDebouncedCallback<(value: string) => void>(searchOptions);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('type-argument-options.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: useDebouncedCallback: the options are not an object literal, so they were not migrated. Change onChange to callback, timeThreshold to debounceMs by hand.',
+      'line 2: useDebouncedCallback: the type argument now types the callback. If it types the value, change it to `(value: string) => void` by hand.',
+      'line 3: useDebouncedCallback: the options are not an object literal, so they were not migrated. Change onChange to callback, timeThreshold to debounceMs by hand.',
+    ]);
+  });
 });
 
 describe('v0-to-v1 — what it leaves alone', () => {
@@ -680,5 +746,44 @@ describe('v0-to-v1 — what it leaves alone', () => {
     const output = migrate('catch-var.ts', input);
 
     expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('leaves a v1 actions object that is read through a non-null assertion', () => {
+    const input = [
+      `import { useBooleanState } from 'react-simplikit';`,
+      `const [open, actions] = useBooleanState();`,
+      `actions!.toggle();`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('non-null-actions.ts', input);
+
+    expect(output).toBe(input);
+  });
+
+  it('leaves a v1 actions object that an assignment destructures', () => {
+    const input = [
+      `import { useBooleanState } from 'react-simplikit';`,
+      `let close;`,
+      `const [open, actions] = useBooleanState();`,
+      `({ setFalse: close } = actions);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('assigned-actions.ts', input);
+
+    expect(output).toBe(input);
+  });
+
+  it('leaves the type argument of a call that already passes callback', () => {
+    const input = [
+      `import { useThrottledCallback } from 'react-simplikit';`,
+      `useThrottledCallback<Handler>({ callback: handle, throttleMs: 100 });`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('v1-type-argument.ts', input);
+
+    expect(output).toBe(input);
   });
 });

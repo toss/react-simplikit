@@ -618,22 +618,37 @@ export default function transform(file: FileInfo, api: API) {
 
   function readsActions(path: ASTPath, name: string, keys: string[]) {
     const own = declarationOf(path, name);
-    const sameBinding = (reader: ASTPath) => declarationOf(reader, name) === own;
-    const members = j(path.scope.path)
-      .find(j.MemberExpression, { object: { name } })
-      .filter(member => sameBinding(member) && keys.includes(text(member.node.property).replace(/['"`]/g, '')));
-    const patterns = j(path.scope.path)
-      .find(j.VariableDeclarator, { init: { name } })
-      .filter(
-        declarator =>
-          sameBinding(declarator) &&
-          j.ObjectPattern.check(declarator.node.id) &&
-          declarator.node.id.properties.some(
-            property => 'key' in property && keys.includes(text(property.key).replace(/['"`]/g, ''))
-          )
-      );
+    const isAction = (key: Node) => keys.includes(text(key).replace(/['"`]/g, ''));
 
-    return members.size() + patterns.size() > 0;
+    return j(path.scope.path)
+      .find(j.Identifier, { name })
+      .some(reference => {
+        if (declarationOf(reference, name) !== own) {
+          return false;
+        }
+
+        let read: ASTPath = reference;
+
+        while (TYPE_WRAPPERS.has(read.parent.node.type)) {
+          read = read.parent;
+        }
+
+        const reader: Node = read.parent.node;
+
+        if (j.MemberExpression.check(reader)) {
+          return reader.object === read.node && isAction(reader.property);
+        }
+
+        const pattern =
+          j.VariableDeclarator.check(reader) && reader.init === read.node
+            ? reader.id
+            : j.AssignmentExpression.check(reader) && reader.right === read.node && reader.left;
+
+        return (
+          j.ObjectPattern.check(pattern) &&
+          pattern.properties.some(property => 'key' in property && isAction(property.key))
+        );
+      });
   }
 
   // const [open, setTrue, , toggle] = useBooleanState() → const [open, { setTrue, toggle }] = useBooleanState()
@@ -786,7 +801,11 @@ export default function transform(file: FileInfo, api: API) {
 
     const args = path.node.arguments as Node[];
 
-    if (args.some(arg => arg.type === 'SpreadElement')) {
+    // These three only change what the call returns, and subscribeKeyboardHeight only when it calls back.
+    const readsArguments =
+      !Object.hasOwn(TUPLE_ACTIONS, hook) && hook !== 'useCounter' && hook !== 'subscribeKeyboardHeight';
+
+    if (readsArguments && args.some(arg => arg.type === 'SpreadElement')) {
       report(path.node, `${hook}: spread arguments are not migrated. Update this call by hand.`);
       return;
     }
@@ -806,7 +825,8 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     const argument = args[change.index];
-    const { typeParameters } = path.node;
+    // Flow keeps the type arguments of a call under another name.
+    const typeParameters = path.node.typeParameters ?? path.node.typeArguments;
     const valueType = typeParameters?.params[0];
 
     if (argument !== undefined) {
@@ -814,11 +834,32 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     if (
-      change.valueType === true &&
-      typeParameters != null &&
-      valueType !== undefined &&
-      !j.TSFunctionType.check(valueType)
+      change.valueType !== true ||
+      argument === undefined ||
+      typeParameters == null ||
+      valueType === undefined ||
+      j.TSFunctionType.check(valueType) ||
+      j.FunctionTypeAnnotation.check(valueType)
     ) {
+      return;
+    }
+
+    const options = unwrap(argument);
+
+    if (!j.ObjectExpression.check(options)) {
+      report(
+        typeParameters,
+        `${hook}: the type argument now types the callback. If it types the value, change it to \`(value: ${text(valueType)}) => void\` by hand.`
+      );
+      return;
+    }
+
+    // Only a v0 call passes onChange, and only there does the type argument stand for the value.
+    const passesOnChange = options.properties.some(
+      property => 'key' in property && text(property.key).replace(/['"]/g, '') === 'onChange'
+    );
+
+    if (passesOnChange) {
       replace(spanOf(typeParameters).start, spanOf(typeParameters).end, `<(value: ${text(valueType)}) => void>`);
     }
   });
