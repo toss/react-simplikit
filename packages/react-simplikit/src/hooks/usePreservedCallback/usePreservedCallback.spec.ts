@@ -70,7 +70,7 @@ describe('usePreservedCallback', () => {
     }
 
     function Parent({ value }: { value: number }) {
-      const getValue = usePreservedCallback(() => value);
+      const getValue = usePreservedCallback({ callback: () => value });
       return createElement(Child, { getValue, value });
     }
 
