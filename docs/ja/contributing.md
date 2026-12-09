@@ -394,7 +394,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -424,9 +424,9 @@ export { Button } from './Button.tsx';
 以下のショートカットも使用できます。
 
 ```bash
-yarn run scaffold Button --t c // コンポーネントを作成
-yarn run scaffold useButton --t h // フックを作成
-yarn run scaffold getButton --t u // ユーティリティを作成
+yarn run scaffold Button --t c # コンポーネントを作成
+yarn run scaffold useButton --t h # フックを作成
+yarn run scaffold getButton --t u # ユーティリティを作成
 ```
 
 :::
