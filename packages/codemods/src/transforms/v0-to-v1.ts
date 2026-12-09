@@ -710,7 +710,9 @@ export default function transform(file: FileInfo, api: API) {
         property.computed === true ||
         !j.Identifier.check(property.key) ||
         !j.Identifier.check(property.value) ||
-        !COUNTER_KEYS.has(property.key.name)
+        !COUNTER_KEYS.has(property.key.name) ||
+        // A tuple has one place for count, so a second name for it has nowhere to go.
+        (property.key.name === 'count' && count !== '')
       ) {
         report(property, 'useCounter now returns [count, actions]. Rewrite this destructuring by hand.');
         return;

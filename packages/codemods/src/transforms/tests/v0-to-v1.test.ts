@@ -399,6 +399,23 @@ describe('v0-to-v1 — manual review', () => {
 
     expect(report).not.toHaveBeenCalled();
   });
+
+  it('reports a useCounter destructuring that reads count twice', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useCounter } from 'react-simplikit';`,
+      `const { count, count: total, increment } = useCounter();`,
+      `console.log(count, total);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('double-count.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: useCounter now returns [count, actions]. Rewrite this destructuring by hand.',
+    ]);
+  });
 });
 
 describe('v0-to-v1 — what it leaves alone', () => {
