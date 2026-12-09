@@ -312,6 +312,51 @@ describe('useStorageState', () => {
       expect(result.current[0]).toEqual('hello');
     });
 
+    it('should decode unchanged stored data with the new deserializer after rerender', async () => {
+      const key = 'test-key';
+      const serializer = (value: { theme: string }) => value.theme;
+      const deserializeOriginal = (value: string) => ({ theme: value });
+      const deserializeRenamed = (value: string) => ({ theme: value === 'night' ? 'dark' : value });
+      storage.set(key, 'night');
+
+      const { result, rerender } = await renderHookSSR(
+        ({ deserializer }) => useStorageState(key, { storage, serializer, deserializer }),
+        { initialProps: { deserializer: deserializeOriginal } }
+      );
+      expect(result.current[0]).toEqual({ theme: 'night' });
+
+      rerender({ deserializer: deserializeRenamed });
+      expect(result.current[0]).toEqual({ theme: 'dark' });
+      expect(storage.get(key)).toBe('night');
+
+      const decodedValue = result.current[0];
+      rerender({ deserializer: deserializeRenamed });
+      expect(result.current[0]).toBe(decodedValue);
+    });
+
+    it('should persist new values with the new serializer after rerender', async () => {
+      const key = 'test-key';
+      const serializeOriginal = (value: string) => value;
+      const serializeRenamed = (value: string) => (value === 'night' ? 'dark' : value);
+      const deserializer = (value: string) => value;
+
+      const { result, rerender } = await renderHookSSR(
+        ({ serializer }) => useStorageState(key, { storage, serializer, deserializer }),
+        { initialProps: { serializer: serializeOriginal } }
+      );
+      await act(async () => {
+        result.current[1]('night');
+      });
+      expect(storage.get(key)).toBe('night');
+
+      rerender({ serializer: serializeRenamed });
+      await act(async () => {
+        result.current[1]('night');
+      });
+      expect(storage.get(key)).toBe('dark');
+      expect(result.current[0]).toBe('dark');
+    });
+
     it('should throw error when value is not serializable', async () => {
       await expect(
         async () => await renderHookSSR(() => useStorageState('test-key', { storage, defaultValue: () => 'world' }))
