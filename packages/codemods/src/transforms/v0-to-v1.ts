@@ -81,6 +81,8 @@ const BLOCKS = new Set([
 ]);
 const VAR_BLOCKS = new Set(['Program', 'StaticBlock', 'TSModuleBlock']);
 const NAMESPACE = '*';
+const REEXPORT_MESSAGE =
+  'This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.';
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
 
 type Node = ASTNode & { type: string };
@@ -139,6 +141,10 @@ export default function transform(file: FileInfo, api: API) {
 
   function report(node: Node, message: string) {
     api.report(`line ${lineOf(code, spanOf(node).start)}: ${message}`);
+  }
+
+  function keyName(key: Node) {
+    return j.StringLiteral.check(key) ? key.value : text(key);
   }
 
   function containsComment(node: Node) {
@@ -217,25 +223,20 @@ export default function transform(file: FileInfo, api: API) {
     });
 
     if (reExportsChanged === true) {
-      report(
-        node,
-        'This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.'
-      );
+      report(node, REEXPORT_MESSAGE);
     }
   });
 
-  root
-    .find(j.ExportDefaultDeclaration, { declaration: { type: 'Identifier' } })
+  [...root.find(j.ExportDefaultDeclaration).paths(), ...root.find(j.TSExportAssignment).paths()]
     .filter(path => {
-      const exported = importOf(path, text(path.node.declaration));
+      const value = 'declaration' in path.node ? path.node.declaration : path.node.expression;
+      const exported =
+        j.Identifier.check(value) || j.MemberExpression.check(value) ? exportedName(path, value) : undefined;
 
       return exported === NAMESPACE || CHANGED_EXPORTS.has(exported ?? '');
     })
     .forEach(({ node }) => {
-      report(
-        node,
-        'This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.'
-      );
+      report(node, REEXPORT_MESSAGE);
     });
 
   root
@@ -379,7 +380,7 @@ export default function transform(file: FileInfo, api: API) {
       }
 
       const { key } = property;
-      const name = j.StringLiteral.check(key) ? key.value : text(key);
+      const name = keyName(key);
 
       if (name === 'edges' && change.edges === true) {
         const edgesValue = 'value' in property && unwrap(property.value);
@@ -448,6 +449,15 @@ export default function transform(file: FileInfo, api: API) {
     );
   }
 
+  function prependToOptions(moved: Node, options: Node, entry: string) {
+    const brace = spanOf(options).start;
+    const afterBrace = code.slice(brace + 1);
+    const space = afterBrace.slice(0, afterBrace.length - afterBrace.trimStart().length);
+
+    replace(spanOf(moved).start, spanOf(moved).start, `{${space}${entry}`);
+    replace(spanOf(moved).end, brace + 1, space === '' ? ', ' : ',');
+  }
+
   function wrapInOptions(callback: Node, callbackKey: string, delay: Node | undefined) {
     const { start, end } = spanOf(callback);
 
@@ -480,12 +490,7 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     if (j.ObjectExpression.check(options)) {
-      const brace = spanOf(options).start;
-      const afterBrace = code.slice(brace + 1);
-      const space = afterBrace.slice(0, afterBrace.length - afterBrace.trimStart().length);
-
-      replace(spanOf(callback).start, spanOf(callback).start, `{${space}onTick: `);
-      replace(spanOf(callback).end, brace + 1, space === '' ? ', ' : ',');
+      prependToOptions(callback, options, 'onTick: ');
       renameOptions('useInterval', { index: 1, renames: { delay: 'delayMs' } }, delay);
       return;
     }
@@ -542,12 +547,7 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     if (j.ObjectExpression.check(options)) {
-      const brace = spanOf(options).start;
-      const afterBrace = code.slice(brace + 1);
-      const space = afterBrace.slice(0, afterBrace.length - afterBrace.trimStart().length);
-
-      replace(start, start, `{${space}${entry}`);
-      replace(end, brace + 1, space === '' ? ', ' : ',');
+      prependToOptions(moved, options, entry);
 
       if (renames !== undefined) {
         renameOptions(hook, { index: index + 1, renames }, options);
@@ -737,11 +737,7 @@ export default function transform(file: FileInfo, api: API) {
       const object = options !== undefined && unwrap(options);
       const setsImmediate =
         j.ObjectExpression.check(object) &&
-        object.properties.some(
-          property =>
-            'key' in property &&
-            (j.StringLiteral.check(property.key) ? property.key.value : text(property.key)) === 'immediate'
-        );
+        object.properties.some(property => 'key' in property && keyName(property.key) === 'immediate');
 
       if (!setsImmediate) {
         report(
@@ -818,7 +814,7 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     const passesOnChange = options.properties.some(
-      property => 'key' in property && text(property.key).replace(/['"]/g, '') === 'onChange'
+      property => 'key' in property && keyName(property.key) === 'onChange'
     );
 
     if (passesOnChange) {

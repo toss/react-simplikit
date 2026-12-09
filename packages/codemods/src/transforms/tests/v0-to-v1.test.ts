@@ -383,6 +383,40 @@ describe('v0-to-v1 — manual review', () => {
     ]);
   });
 
+  it('reports a default export of a changed API read from the namespace import', () => {
+    const report = vi.fn();
+    const input = `import * as simplikit from 'react-simplikit';\nexport default simplikit.useTimeout;\n`;
+
+    const output = migrate('default-member.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+    ]);
+  });
+
+  it('does not report a default export of a declaration', () => {
+    const report = vi.fn();
+    const input = `import { useToggle } from 'react-simplikit';\nexport default function App() {\n  return useToggle();\n}\n`;
+
+    const output = migrate('default-declaration.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports an export assignment of a changed API', () => {
+    const report = vi.fn();
+    const input = `import { useTimeout } from 'react-simplikit';\nexport = useTimeout;\n`;
+
+    const output = migrate('export-assignment.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+    ]);
+  });
+
   it('reports re-exports of changed APIs, including a local export of an imported name', () => {
     const report = vi.fn();
     const input = readFixture('reexport.input.ts');
