@@ -77,6 +77,142 @@ describe('v0-to-v1 — rewrites', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it('treats a name declared in a nested block as local only inside that block', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useInterval, useTimeout } from 'react-simplikit';`,
+      `const wait = 1000;`,
+      `{`,
+      `  const useTimeout = schedule;`,
+      `  const pause = 1000;`,
+      `  useTimeout(close, pause);`,
+      `}`,
+      `export function Panel({ ready }: { ready: boolean }) {`,
+      `  if (ready) {`,
+      `    const useTimeout = schedule;`,
+      `    const wait = { delay: 1000 };`,
+      `    const delay = 1000;`,
+      `    useTimeout(close, wait, delay);`,
+      `  }`,
+      `  useTimeout(close, 300);`,
+      `  useInterval(poll, wait);`,
+      `  useInterval(poll, pause);`,
+      `  useInterval(poll, delay);`,
+      `}`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('block-scope.tsx', input, report);
+
+    expect(output).toBe(
+      input
+        .replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })')
+        .replace('useInterval(poll, wait)', 'useInterval({ onTick: poll, delayMs: wait })')
+    );
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 17: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+      'line 18: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+    ]);
+  });
+
+  it('treats a var declared in a nested block as local to the whole function', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `export function Panel(ready: boolean) {`,
+      `  if (ready) {`,
+      `    var useTimeout = schedule;`,
+      `  }`,
+      `  useTimeout(close, 300);`,
+      `}`,
+      `useTimeout(close, 500);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('var-scope.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 500)', 'useTimeout({ onTimeout: close, delayMs: 500 })'));
+  });
+
+  it('treats the name of a function expression as local to its body', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `export const retry = function useTimeout(fn: () => void, ms: number) {`,
+      `  useTimeout(fn, ms - 100);`,
+      `};`,
+      `useTimeout(close, 500);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('function-name.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 500)', 'useTimeout({ onTimeout: close, delayMs: 500 })'));
+  });
+
+  it('follows a require inside a function without touching an outer name it shadows', () => {
+    const input = [
+      `const useTimeout = schedule;`,
+      `function lazy() {`,
+      `  const { useTimeout } = require('react-simplikit');`,
+      `  useTimeout(close, 100);`,
+      `}`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('nested-require.js', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 100)', 'useTimeout({ onTimeout: close, delayMs: 100 })'));
+  });
+
+  it('migrates around a catch that binds no error', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `try {`,
+      `  risky();`,
+      `} catch {`,
+      `  const useTimeout = schedule;`,
+      `  useTimeout(close, 100);`,
+      `  fallback();`,
+      `}`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('bare-catch.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('gives each require its own hook when two functions reuse one local name', () => {
+    const input = [
+      `function first() {`,
+      `  const { useTimeout: schedule } = require('react-simplikit');`,
+      `  schedule(close, 100);`,
+      `}`,
+      `function second() {`,
+      `  const { useInterval: schedule } = require('react-simplikit');`,
+      `  schedule(poll, 1000);`,
+      `}`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('shared-alias.js', input);
+
+    expect(output).toBe(
+      input
+        .replace('schedule(close, 100)', 'schedule({ onTimeout: close, delayMs: 100 })')
+        .replace('schedule(poll, 1000)', 'schedule({ onTick: poll, delayMs: 1000 })')
+    );
+  });
+
+  it('leaves an option named like a built-in object member', () => {
+    const input = `import { useAvoidKeyboard } from 'react-simplikit';\nuseAvoidKeyboard({ constructor: 1, transitionDuration: 300 });\n`;
+
+    const output = migrate('builtin-key.ts', input);
+
+    expect(output).toBe(input.replace('transitionDuration', 'transitionDurationMs'));
+  });
+
   it('reads angle-bracket type assertions in a .ts file', () => {
     const report = vi.fn();
     const expected = readFixture('type-assertion.output.ts');
@@ -180,6 +316,54 @@ describe('v0-to-v1 — manual review', () => {
     ]);
   });
 
+  it('reports a useInterval delay declared with let, since it may be given an options object later', () => {
+    const report = vi.fn();
+    const input = `import { useInterval } from 'react-simplikit';\nlet wait = 1000;\nuseInterval(poll, wait);\n`;
+
+    const output = migrate('let-delay.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 3: useInterval: the second argument may be a delay or an options object. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
+    ]);
+  });
+
+  it('reports a mock that names the package with import()', () => {
+    const report = vi.fn();
+    const input = `vi.mock(import('react-simplikit'), () => ({ useToggle: vi.fn() }));\n`;
+
+    const output = migrate('import-mock.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+    ]);
+  });
+
+  it('reports a mock whose import() is spread over lines', () => {
+    const report = vi.fn();
+    const input = `vi.mock(\n  import(\n    'react-simplikit'\n  ),\n  () => ({ useToggle: vi.fn() })\n);\n`;
+
+    const output = migrate('multiline-mock.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+    ]);
+  });
+
+  it('reports a default export of the namespace import', () => {
+    const report = vi.fn();
+    const input = `import * as simplikit from 'react-simplikit';\nexport default simplikit;\n`;
+
+    const output = migrate('default-namespace.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.',
+    ]);
+  });
+
   it('reports re-exports of changed APIs, including a local export of an imported name', () => {
     const report = vi.fn();
     const input = readFixture('reexport.input.ts');
@@ -222,6 +406,53 @@ describe('v0-to-v1 — what it leaves alone', () => {
     const input = `this is not JavaScript {`;
 
     const output = migrate('other.ts', input);
+
+    expect(output).toBe(input);
+  });
+
+  it('leaves an unchanged hook whose alias a nested require gives to a changed one', () => {
+    const input = [
+      `import { useToggle as flip } from 'react-simplikit';`,
+      `function lazy() {`,
+      `  const { useTimeout: flip } = require('react-simplikit');`,
+      `}`,
+      `flip(close, 100);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('alias-clash.ts', input);
+
+    expect(output).toBe(input);
+  });
+
+  it('does not report an export of a local named like a require inside a function', () => {
+    const report = vi.fn();
+    const input = [
+      `function lazy() {`,
+      `  const simplikit = require('react-simplikit');`,
+      `  return simplikit;`,
+      `}`,
+      `const simplikit = {};`,
+      `export default simplikit;`,
+      `export { simplikit };`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('local-export.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('leaves a v1 actions object that is read through a quoted key', () => {
+    const input = [
+      `import { useBooleanState } from 'react-simplikit';`,
+      `const [open, actions] = useBooleanState();`,
+      `const { 'toggle': flip } = actions;`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('quoted-key.ts', input);
 
     expect(output).toBe(input);
   });

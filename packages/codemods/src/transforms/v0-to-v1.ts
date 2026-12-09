@@ -67,6 +67,17 @@ const CHANGED_EXPORTS = new Set([
 const MOCK_CALLS = new Set(['vi.mock', 'vi.doMock', 'jest.mock', 'jest.doMock']);
 const SPY_CALLS = new Set(['vi.spyOn', 'jest.spyOn']);
 
+const BLOCKS = new Set([
+  'Program',
+  'BlockStatement',
+  'ForStatement',
+  'ForInStatement',
+  'ForOfStatement',
+  'SwitchStatement',
+  'CatchClause',
+  'TSModuleBlock',
+]);
+const NAMESPACE = '*';
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
 
 type Node = ASTNode & { type: string };
@@ -85,8 +96,16 @@ export default function transform(file: FileInfo, api: API) {
 
   const { root, comments } = parseSource(code, file.path);
   const splices: Splice[] = [];
-  const names = new Map<string, string>();
-  const namespaces = new Set<string>();
+  // The identifier each import or `require` declared, with the export it names.
+  const imports = new Map<unknown, string>();
+  // The names of those identifiers. No other name needs a scope lookup.
+  const locals = new Set<string>();
+
+  // ast-types throws when it scans a `catch` that binds nothing, so it gets an empty name. The output is
+  // spliced from the source text, never printed from this tree.
+  root.find(j.CatchClause, { param: null }).forEach(({ node }) => {
+    node.param = j.identifier('');
+  });
 
   function text(node: Node) {
     const { start, end } = spanOf(node);
@@ -124,20 +143,18 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     node.specifiers?.forEach(specifier => {
-      const local = String(specifier.local?.name);
-
-      if (specifier.type === 'ImportSpecifier') {
-        names.set(local, text(specifier.imported));
-      } else {
-        namespaces.add(local);
-      }
+      imports.set(specifier.local, specifier.type === 'ImportSpecifier' ? text(specifier.imported) : NAMESPACE);
+      locals.add(String(specifier.local?.name));
     });
   });
 
   const requireCall = { callee: { name: 'require' }, arguments: [{ value: ROOT_PACKAGE_NAME }] };
 
-  root.find(j.VariableDeclarator, { id: { type: 'Identifier' }, init: requireCall }).forEach(({ node }) => {
-    namespaces.add(text(node.id));
+  root.find(j.VariableDeclarator, { init: requireCall }).forEach(({ node }) => {
+    if (j.Identifier.check(node.id)) {
+      imports.set(node.id, NAMESPACE);
+      locals.add(node.id.name);
+    }
   });
 
   root
@@ -150,10 +167,12 @@ export default function transform(file: FileInfo, api: API) {
     .find(j.VariableDeclarator, { id: { type: 'ObjectPattern' }, init: requireCall })
     .find(j.ObjectProperty, { key: { type: 'Identifier' }, value: { type: 'Identifier' } })
     .forEach(({ node }) => {
-      names.set(text(node.value), text(node.key));
+      imports.set(node.value, text(node.key));
+      locals.add(text(node.value));
     });
 
-  root.find(j.ExportNamedDeclaration).forEach(({ node }) => {
+  root.find(j.ExportNamedDeclaration).forEach(path => {
+    const { node } = path;
     const fromPackage = node.source?.value === ROOT_PACKAGE_NAME;
 
     if (node.source != null && !fromPackage) {
@@ -162,11 +181,10 @@ export default function transform(file: FileInfo, api: API) {
 
     const reExportsChanged = node.specifiers?.some(specifier => {
       const local = text(specifier).split(/\s/)[0];
+      const exported = fromPackage ? local : importOf(path, local);
 
       return (
-        specifier.type === 'ExportNamespaceSpecifier' ||
-        CHANGED_EXPORTS.has(fromPackage ? local : (names.get(local) ?? '')) ||
-        (!fromPackage && namespaces.has(local))
+        specifier.type === 'ExportNamespaceSpecifier' || exported === NAMESPACE || CHANGED_EXPORTS.has(exported ?? '')
       );
     });
 
@@ -180,7 +198,11 @@ export default function transform(file: FileInfo, api: API) {
 
   root
     .find(j.ExportDefaultDeclaration, { declaration: { type: 'Identifier' } })
-    .filter(({ node }) => CHANGED_EXPORTS.has(names.get(text(node.declaration)) ?? ''))
+    .filter(path => {
+      const exported = importOf(path, text(path.node.declaration));
+
+      return exported === NAMESPACE || CHANGED_EXPORTS.has(exported ?? '');
+    })
     .forEach(({ node }) => {
       report(
         node,
@@ -190,12 +212,14 @@ export default function transform(file: FileInfo, api: API) {
 
   root
     .find(j.CallExpression)
-    .filter(({ node }) => {
+    .filter(path => {
+      const { node } = path;
       const callee = text(node.callee);
-      const [target, member] = node.arguments.map(argument => text(argument)).concat('', '');
-      const mocksPackage = MOCK_CALLS.has(callee) && target.slice(1, -1) === ROOT_PACKAGE_NAME;
+      const [target, member] = node.arguments.map(argument => text(argument).replace(/\s/g, '')).concat('', '');
+      const mocksPackage =
+        MOCK_CALLS.has(callee) && target.replace(/^import\((.*)\)$/, '$1').slice(1, -1) === ROOT_PACKAGE_NAME;
       const spiesOnChanged =
-        SPY_CALLS.has(callee) && namespaces.has(target) && CHANGED_EXPORTS.has(member.slice(1, -1));
+        SPY_CALLS.has(callee) && importOf(path, target) === NAMESPACE && CHANGED_EXPORTS.has(member.slice(1, -1));
 
       return mocksPackage || spiesOnChanged;
     })
@@ -213,20 +237,72 @@ export default function transform(file: FileInfo, api: API) {
     );
   });
 
-  if (names.size === 0 && namespaces.size === 0) {
+  if (imports.size === 0) {
     return code;
   }
 
-  // `useCounter`, `simplikit.useCounter` or `<simplikit.ImpressionArea>`, as long as the import binds the
-  // name and no local shadows it.
+  // The export a name stands for where it is read, or NAMESPACE for the whole package.
+  function importOf(path: ASTPath, name: string) {
+    return locals.has(name) ? imports.get(declarationOf(path, name)?.node) : undefined;
+  }
+
+  // `useCounter`, `simplikit.useCounter` or `<simplikit.ImpressionArea>`. A bare `simplikit` gives NAMESPACE,
+  // which no migration is keyed by.
   function exportedName(path: ASTPath, node: Node) {
     const [first, second, ...rest] = text(node).replace(/\s/g, '').split('.');
-    if (second !== undefined && (rest.length > 0 || !namespaces.has(first))) {
-      return undefined;
+    const imported = importOf(path, first);
+
+    if (second === undefined) {
+      return imported;
     }
 
-    const exported = second ?? names.get(first);
-    return exported !== undefined && path.scope.lookup(first)?.isGlobal === true ? exported : undefined;
+    return imported === NAMESPACE && rest.length === 0 ? second : undefined;
+  }
+
+  function isInside(path: ASTPath, block: ASTPath) {
+    for (let current: ASTPath | null = path; current != null; current = current.parent) {
+      if (current.node === block.node) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // The scopes jscodeshift builds put a `const` from a nested block on the enclosing function, so a
+  // declaration only counts when the block it was written in holds the reference.
+  function declarationOf(path: ASTPath, name: string) {
+    for (let scope = path.scope.lookup(name); scope != null; scope = scope.parent?.lookup(name)) {
+      const visible = (scope.getBindings()[name] as ASTPath[])
+        .map(binding => {
+          const { parent } = binding;
+          const isId = 'id' in parent.node && parent.node.id === binding.node;
+
+          if (isId && j.FunctionExpression.check(parent.node)) {
+            return { binding, block: parent };
+          }
+
+          let block: ASTPath = isId ? parent.parent : parent;
+
+          while (!BLOCKS.has(block.node.type) && !j.Function.check(block.node)) {
+            if (j.VariableDeclaration.check(block.node) && block.node.kind === 'var') {
+              return { binding, block: scope.path as ASTPath };
+            }
+
+            block = block.parent;
+          }
+
+          return { binding, block };
+        })
+        .filter(({ block }) => isInside(path, block));
+      const innermost = visible.find(({ block }) => visible.every(other => isInside(block, other.block)));
+
+      if (innermost !== undefined) {
+        return innermost.binding;
+      }
+    }
+
+    return undefined;
   }
 
   // The expression a name was declared with, such as `{ delay: 1000 }` for `const options = { delay: 1000 }`,
@@ -236,7 +312,7 @@ export default function transform(file: FileInfo, api: API) {
       return undefined;
     }
 
-    const declarator = path.scope.lookup(node.name)?.getBindings()[node.name]?.[0]?.parent;
+    const declarator = declarationOf(path, node.name)?.parent;
 
     return j.VariableDeclarator.check(declarator?.node) && declarator.node.init != null
       ? declarator.get('init')
@@ -251,7 +327,8 @@ export default function transform(file: FileInfo, api: API) {
 
     const init = initOf(path, node);
 
-    if (init === undefined || seen.has(init.node)) {
+    // A `let` may be given an options object later.
+    if (init === undefined || seen.has(init.node) || init.parent.parent.node.kind !== 'const') {
       return false;
     }
 
@@ -315,11 +392,11 @@ export default function transform(file: FileInfo, api: API) {
         return;
       }
 
-      const renamed = change.renames[name];
-
-      if (renamed === undefined) {
+      if (!Object.hasOwn(change.renames, name)) {
         return;
       }
+
+      const renamed = change.renames[name];
 
       if (property.type === 'ObjectProperty' && property.shorthand === true) {
         replace(spanOf(property).start, spanOf(property).end, `${renamed}: ${name}`);
@@ -502,7 +579,8 @@ export default function transform(file: FileInfo, api: API) {
   }
 
   function readsActions(path: ASTPath, name: string, keys: string[]) {
-    const sameBinding = (reader: ASTPath) => reader.scope.lookup(name) === path.scope;
+    const own = declarationOf(path, name);
+    const sameBinding = (reader: ASTPath) => declarationOf(reader, name) === own;
     const members = j(path.scope.path)
       .find(j.MemberExpression, { object: { name } })
       .filter(member => sameBinding(member) && keys.includes(text(member.node.property).replace(/['"`]/g, '')));
@@ -512,7 +590,9 @@ export default function transform(file: FileInfo, api: API) {
         declarator =>
           sameBinding(declarator) &&
           j.ObjectPattern.check(declarator.node.id) &&
-          declarator.node.id.properties.some(property => 'key' in property && keys.includes(text(property.key)))
+          declarator.node.id.properties.some(
+            property => 'key' in property && keys.includes(text(property.key).replace(/['"`]/g, ''))
+          )
       );
 
     return members.size() + patterns.size() > 0;
