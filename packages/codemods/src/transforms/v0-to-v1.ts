@@ -769,6 +769,11 @@ export default function transform(file: FileInfo, api: API) {
       return;
     }
 
+    if (readsArguments && args.some(arg => arg.type === 'SequenceExpression')) {
+      report(path.node, `${hook}: comma expression arguments are not migrated. Update this call by hand.`);
+      return;
+    }
+
     const argumentChange = ARGUMENT_CHANGES[hook];
 
     if (argumentChange !== undefined) {

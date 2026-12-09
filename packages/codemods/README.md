@@ -113,7 +113,7 @@ Run it on v0 code. Running it again on its own output changes nothing, but code 
 Each of these prints a `REP` line with the file and line:
 
 - Options it cannot see into: a variable, a spread, or a computed key. With a variable, a value type argument such as `useDebouncedCallback<string>(options)` is reported too
-- Arguments passed as a spread to a hook whose arguments change, such as `useTimeout(...args)`
+- Arguments passed as a spread or a comma expression to a hook whose arguments change, such as `useTimeout(...args)` or `useTimeout((init(), close))`
 - A `useInterval` delay that may be a number or an options object, such as an imported constant or a name declared with `let`
 - A comment or parentheses between the arguments it moves into an options object, or a `useInterval` options object wrapped in parentheses or a type assertion
 - A destructuring or an `edges` value that holds a comment, which a rewrite would drop

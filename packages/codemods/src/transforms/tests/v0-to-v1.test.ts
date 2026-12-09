@@ -548,6 +548,24 @@ describe('v0-to-v1 — manual review', () => {
     ]);
   });
 
+  it('reports a call that passes a comma expression as an argument', () => {
+    const report = vi.fn();
+    const input = [
+      `import { usePrevious, useTimeout } from 'react-simplikit';`,
+      `usePrevious(value, (log(), compare));`,
+      `useTimeout((init(), close));`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('comma-argument.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: usePrevious: comma expression arguments are not migrated. Update this call by hand.',
+      'line 3: useTimeout: comma expression arguments are not migrated. Update this call by hand.',
+    ]);
+  });
+
   it('reports a value type argument when the options are not an object literal', () => {
     const report = vi.fn();
     const input = [
