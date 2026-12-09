@@ -6,7 +6,7 @@ Hooks take a value, or a callback and its deps, as positional arguments, and eve
 
 ```ts
 // before
-useLongPress(openMenu, { delayMs: 500 });
+useLongPress(openMenu, { delay: 500 });
 usePageVisibilityEffect(onVisibilityChange, { immediate: true });
 useIntersectionObserver(onIntersect, { threshold: 0.5 });
 usePreservedCallback(handleSubmit);
