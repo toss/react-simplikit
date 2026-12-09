@@ -64,7 +64,11 @@ const CHANGED_EXPORTS = new Set([
   'ImpressionArea',
 ]);
 
-const MOCK_CALLS = new Set(['vi.mock', 'vi.doMock', 'jest.mock', 'jest.doMock']);
+const MOCK_CALLS = new Set(
+  ['mock', 'doMock', 'setMock', 'createMockFromModule', 'genMockFromModule', 'requireMock', 'importMock'].flatMap(
+    method => [`vi.${method}`, `jest.${method}`]
+  )
+);
 const SPY_CALLS = new Set(['vi.spyOn', 'jest.spyOn']);
 
 const BLOCKS = new Set([
@@ -158,6 +162,8 @@ export default function transform(file: FileInfo, api: API) {
 
   [
     ...root.find(j.ImportDeclaration, { source: { value: MOBILE_PACKAGE_NAME } }).nodes(),
+    ...root.find(j.ExportAllDeclaration, { source: { value: MOBILE_PACKAGE_NAME } }).nodes(),
+    ...root.find(j.ExportNamedDeclaration, { source: { value: MOBILE_PACKAGE_NAME } }).nodes(),
     ...root
       .find(j.CallExpression, { callee: { name: 'require' }, arguments: [{ value: MOBILE_PACKAGE_NAME }] })
       .nodes(),
@@ -189,6 +195,13 @@ export default function transform(file: FileInfo, api: API) {
     .find(j.TSImportEqualsDeclaration, { moduleReference: { expression: { value: ROOT_PACKAGE_NAME } } })
     .forEach(({ node }) => {
       report(node, '`import ... = require()` is not followed. Migrate the calls made through it by hand.');
+    });
+
+  root
+    .find(j.CallExpression, { callee: { type: 'Import' }, arguments: [{ value: ROOT_PACKAGE_NAME }] })
+    .filter(({ parent }) => !(j.CallExpression.check(parent.node) && MOCK_CALLS.has(text(parent.node.callee))))
+    .forEach(({ node }) => {
+      report(node, '`import()` is not followed. Migrate the calls made through it by hand.');
     });
 
   root
@@ -828,6 +841,33 @@ export default function transform(file: FileInfo, api: API) {
         replace(spanOf(attribute.name).start, spanOf(attribute.name).end, 'timeThresholdMs');
       }
     });
+  });
+
+  // `const alias = useTimeout`, `[close].map(useTimeout)` or `styled(ImpressionArea)`: whatever calls or renders the
+  // value is out of reach. A name in a declaration, a key, a type, a JSX tag or an export is not such a read, and the export
+  // is reported above.
+  [...root.find(j.Identifier).paths(), ...root.find(j.MemberExpression).paths()].forEach(path => {
+    const { node } = path;
+    const parent: Node = path.parent.node;
+    const hook = exportedName(path, node);
+    const isNamed =
+      (('key' in parent && parent.key === node) || ('property' in parent && parent.property === node)) &&
+      !('computed' in parent && parent.computed === true);
+
+    if (
+      hook !== undefined &&
+      CHANGED_EXPORTS.has(hook) &&
+      !imports.has(node) &&
+      !node.type.startsWith('JSX') &&
+      !isNamed &&
+      !('callee' in parent && parent.callee === node) &&
+      !/^(Import|Export|TS)/.test(TYPE_WRAPPERS.has(parent.type) ? '' : parent.type)
+    ) {
+      report(
+        node,
+        `${hook} is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.`
+      );
+    }
   });
 
   return applySplices(code, splices);

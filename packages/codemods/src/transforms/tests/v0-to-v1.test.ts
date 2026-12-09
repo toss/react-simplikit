@@ -416,6 +416,90 @@ describe('v0-to-v1 — manual review', () => {
       'line 2: useCounter now returns [count, actions]. Rewrite this destructuring by hand.',
     ]);
   });
+
+  it('asks to run mobile-to-root first when the file re-exports @react-simplikit/mobile', () => {
+    const report = vi.fn();
+    const input = [
+      `export * from '@react-simplikit/mobile';`,
+      `export { useAvoidKeyboard } from '@react-simplikit/mobile';`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('mobile-reexport.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This file still imports @react-simplikit/mobile. Run mobile-to-root first, then run v0-to-v1 again.',
+      'line 2: This file still imports @react-simplikit/mobile. Run mobile-to-root first, then run v0-to-v1 again.',
+    ]);
+  });
+
+  it('reports the jest and vitest calls that swap the package for a mock', () => {
+    const report = vi.fn();
+    const input = [
+      `jest.setMock('react-simplikit', { useCounter: jest.fn() });`,
+      `const automock = jest.createMockFromModule('react-simplikit');`,
+      `const required = jest.requireMock('react-simplikit');`,
+      `const imported = await vi.importMock('react-simplikit');`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('set-mock.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+      'line 2: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+      'line 3: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+      'line 4: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+    ]);
+  });
+
+  it('reports a changed API that is passed around instead of called', () => {
+    const report = vi.fn();
+    const input = [
+      `import * as simplikit from 'react-simplikit';`,
+      `import { ImpressionArea, useCounter, useTimeout } from 'react-simplikit';`,
+      `export const useMyCounter = useCounter;`,
+      `export const hooks = { useCounter };`,
+      `const alias = useTimeout;`,
+      `alias(close, 100);`,
+      `[close].map(useTimeout);`,
+      `module.exports = { useTimeout };`,
+      `const Styled = styled(ImpressionArea);`,
+      `const schedule = simplikit.useTimeout;`,
+      `type Counter = ReturnType<typeof useCounter>;`,
+      `const named = { useTimeout: 1 }.useTimeout;`,
+      `(useTimeout as Schedule)(close, 100);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('value-use.tsx', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 3: useCounter is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 4: useCounter is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 5: useTimeout is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 7: useTimeout is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 8: useTimeout is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 9: ImpressionArea is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 13: useTimeout is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+      'line 10: useTimeout is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.',
+    ]);
+  });
+
+  it('reports a dynamic import of the package', () => {
+    const report = vi.fn();
+    const input = [`const { useTimeout } = await import('react-simplikit');`, `useTimeout(close, 100);`, ``].join('\n');
+
+    const output = migrate('dynamic-import.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: `import()` is not followed. Migrate the calls made through it by hand.',
+    ]);
+  });
 });
 
 describe('v0-to-v1 — what it leaves alone', () => {
