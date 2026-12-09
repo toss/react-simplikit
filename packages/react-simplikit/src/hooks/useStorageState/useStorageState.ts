@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import { SetStateAction, useCallback, useRef, useSyncExternalStore } from 'react';
 
 import { usePreservedReference } from '../usePreservedReference/index.ts';
@@ -131,24 +130,32 @@ export function useStorageState<T>(
 
   const { value: defaultValue } = usePreservedReference({ value: rawDefaultValue });
   const serializedDefaultValue = defaultValue as Serializable<T>;
+  const serializer = 'serializer' in options ? options.serializer : JSON.stringify;
+  const deserializer = 'deserializer' in options ? options.deserializer : JSON.parse;
   const cache = useRef<{
     key: string;
     defaultValue: T | undefined;
+    deserializer: (value: string) => Serializable<T>;
     data: string | null;
     parsed: Serializable<T> | undefined;
   }>({
     key,
     defaultValue,
+    deserializer,
     data: null,
     parsed: serializedDefaultValue,
   });
 
   const getSnapshot = useCallback(() => {
-    const deserializer = 'deserializer' in options ? options.deserializer : JSON.parse;
     const data = storage.get(key);
     const current = cache.current;
 
-    if (data !== current.data || key !== current.key || defaultValue !== current.defaultValue) {
+    if (
+      data !== current.data ||
+      key !== current.key ||
+      defaultValue !== current.defaultValue ||
+      deserializer !== current.deserializer
+    ) {
       try {
         current.parsed = data != null ? deserializer(data) : defaultValue;
       } catch {
@@ -157,10 +164,11 @@ export function useStorageState<T>(
       current.data = data;
       current.key = key;
       current.defaultValue = defaultValue;
+      current.deserializer = deserializer;
     }
 
     return current.parsed;
-  }, [defaultValue, key, storage]);
+  }, [defaultValue, deserializer, key, serializedDefaultValue, storage]);
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
@@ -190,8 +198,6 @@ export function useStorageState<T>(
 
   const setStorageState = useCallback(
     (value: SetStateAction<Serializable<T> | undefined>) => {
-      const serializer = 'serializer' in options ? options.serializer : JSON.stringify;
-
       const nextValue = typeof value === 'function' ? value(getSnapshot()) : value;
 
       if (nextValue == null) {
@@ -201,7 +207,7 @@ export function useStorageState<T>(
       }
       emitListeners();
     },
-    [getSnapshot, key, storage]
+    [getSnapshot, key, serializer, storage]
   );
 
   // Only notifies subscribers so they re-read storage. Writing the snapshot back would persist `defaultValue`.
