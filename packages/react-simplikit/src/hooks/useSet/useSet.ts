@@ -56,6 +56,9 @@ export function useSet<T>(initialValue: SetOrValues<T> = new Set()): UseSetRetur
   const add = usePreservedCallback({
     callback: (value: T) => {
       setSet(prev => {
+        if (prev.has(value)) {
+          return prev;
+        }
         const nextSet = new Set(prev);
         nextSet.add(value);
         return nextSet;
@@ -66,6 +69,9 @@ export function useSet<T>(initialValue: SetOrValues<T> = new Set()): UseSetRetur
   const remove = usePreservedCallback({
     callback: (value: T) => {
       setSet(prev => {
+        if (!prev.has(value)) {
+          return prev;
+        }
         const nextSet = new Set(prev);
         nextSet.delete(value);
         return nextSet;
