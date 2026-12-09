@@ -48,20 +48,40 @@ CLAUDE.md, AGENTS.md, 내부 스킬에서 추출한 **코딩 스타일** 원칙�
 
 > C1과 C7은 React 전반의 베스트 프랙티스가 아니라 프로젝트 컨벤션이라서 제목 옆에 🟡를 붙였어요. C14는 아래 별도 🟡 섹션에 있어요.
 
-#### C1. 항상 객체 반환 🟡
+#### C1. 반환하는 것에 따라 반환값 모양 정하기 🟡
 
-반환값이 하나여도 `{ value }` 형태의 객체로 반환해요. 객체는 순서와 상관없이 필드 이름으로 의미를 전달하고, 필드를 추가해도 breaking change가 생기지 않아요.
+훅이 무엇을 반환하는지에 따라 모양을 정해요. 값 하나는 그대로, 상태와 액션은 튜플로, 그 밖의 결과는 객체로 반환해요.
 
-> 참고: 이 원칙은 **프로젝트 컨벤션**이에요. React 문서는 "Hooks may return arbitrary values"라고 하고, React의 `useState`도 튜플을 반환해요. 이 프로젝트는 확장성을 위해 객체를 선택했어요.
+| 훅이 반환하는 것                              | 모양                                        |
+| --------------------------------------------- | ------------------------------------------- |
+| 값 하나                                       | 값 그대로                                   |
+| 상태와 액션 1개                               | 튜플 `[state, action]`                      |
+| 상태와 액션 2개 이상                          | 튜플 `[state, actions]`, 액션은 객체 하나에 |
+| 그 밖의 결과, 또는 필드가 늘어날 수 있는 결과 | 객체                                        |
+
+> 참고: 튜플은 React의 `useState`를 따른 것이라서, 호출하는 쪽에서 상태와 액션의 이름을 직접 정할 수 있어요. 액션 2개 이상을 객체 하나에 담는 것과, 그 밖의 결과를 객체로 반환해서 필드를 추가해도 breaking change가 생기지 않게 하는 것은 **프로젝트 컨벤션**이에요.
 > 📖 [react.dev — Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
 ```ts
+// ✅ 값 하나
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
+
+// ✅ 상태와 액션 1개
+function useToggle(initialValue?: boolean): [boolean, () => void];
+
+// ✅ 상태와 액션 2개 이상
+function useBooleanState(
+  initialValue?: boolean
+): [boolean, { setTrue: () => void; setFalse: () => void; toggle: () => void }];
+
+// ✅ 그 밖의 결과: 필드가 늘어날 수 있는 객체
+function useKeyboardHeight(): { keyboardHeight: number };
+
+// ❌ 값 하나를 객체로 감싼 경우
 function useDebouncedValue<T>(
   value: T,
   options: { debounceMs: number }
 ): { value: T };
-function useToggle(init: boolean): { value: boolean; toggle: () => void };
-function usePagination(): { page: number; next: () => void; prev: () => void };
 ```
 
 #### C2. SSR-Safe 초기화

@@ -22,11 +22,16 @@ allowed-tools: Read, Glob, Grep
 // Single value
 function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
-// Tuple (state + action)
+// Tuple (state + one action)
 function useToggle(init = false): [boolean, () => void];
 
-// Object (3 or more fields)
-function usePagination(): { page; nextPage; prevPage };
+// Tuple with an actions object (state + two or more actions)
+function useBooleanState(
+  init = false
+): [boolean, { setTrue; setFalse; toggle }];
+
+// Object (results that are not state + actions, or a shape expected to grow)
+function useKeyboardHeight(): { keyboardHeight };
 ```
 
 ### Parameters

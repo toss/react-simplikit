@@ -49,20 +49,40 @@ Coding style principles extracted from CLAUDE.md + AGENTS.md + internal skills.
 
 > C1 and C7 are marked 🟡 inline because they are project conventions rather than React-wide best practices. C14 is listed in its own 🟡 section below.
 
-#### C1. Always Return Objects 🟡
+#### C1. Return Value Shape 🟡
 
-Return objects even for single values — `{ value }` form. Objects are order-independent, self-documenting via named fields, and extensible without breaking changes.
+The shape follows what the hook returns. A single value comes back as is, state with its actions comes back as a tuple, and anything else comes back as an object.
 
-> Note: This is a **project convention**. React docs say "Hooks may return arbitrary values." React's own `useState` returns a tuple. We chose objects for extensibility.
+| The hook returns                   | Shape                                             |
+| ---------------------------------- | ------------------------------------------------- |
+| A single value                     | The value itself                                  |
+| State and one action               | A tuple, `[state, action]`                        |
+| State and two or more actions      | A tuple, `[state, actions]`, actions in an object |
+| Anything else, or a growing result | An object                                         |
+
+> Note: The tuple follows React's `useState`, so callers name the state and the action themselves. Putting two or more actions in one object, and returning other results as objects so a field can be added without a breaking change, is a **project convention**.
 > 📖 [react.dev — Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
 ```ts
+// ✅ A single value
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
+
+// ✅ State and one action
+function useToggle(initialValue?: boolean): [boolean, () => void];
+
+// ✅ State and two or more actions
+function useBooleanState(
+  initialValue?: boolean
+): [boolean, { setTrue: () => void; setFalse: () => void; toggle: () => void }];
+
+// ✅ Anything else: an object that can grow
+function useKeyboardHeight(): { keyboardHeight: number };
+
+// ❌ A single value wrapped in an object
 function useDebouncedValue<T>(
   value: T,
   options: { debounceMs: number }
 ): { value: T };
-function useToggle(init: boolean): { value: boolean; toggle: () => void };
-function usePagination(): { page: number; next: () => void; prev: () => void };
 ```
 
 #### C2. SSR-Safe Initialization
