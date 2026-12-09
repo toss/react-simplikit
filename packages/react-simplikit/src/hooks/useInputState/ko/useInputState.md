@@ -7,9 +7,7 @@
 ```ts
 function useInputState(
   initialValue: string | (() => string) = '',
-  transformValue: (nextValue: string, previousValue: string) => string = (
-    nextValue: string
-  ) => nextValue
+  options?: Object
 ): [
   value: string,
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>,
@@ -25,9 +23,19 @@ function useInputState(
 />
 
 <Interface
-  name="transformValue"
-  type="(nextValue: string, previousValue: string) => string"
-  description="입력 값을 변환하는 함수예요. 이전 상태 값이 두 번째 인자로 전달돼요. 기본값은 새 입력 값을 그대로 반환하는 함수예요."
+  name="options"
+  type="Object"
+  description="옵션 객체예요."
+  :nested="[
+    {
+      name: 'options.transformValue',
+      type: '(nextValue: string, previousValue: string) => string',
+      required: false,
+      defaultValue: '(nextValue: string) => nextValue',
+      description:
+        '입력 값을 변환하는 함수예요. 이전 상태 값이 두 번째 인자로 전달돼요. 기본값은 새 입력 값을 그대로 반환하는 함수예요.',
+    },
+  ]"
 />
 
 ### 반환 값

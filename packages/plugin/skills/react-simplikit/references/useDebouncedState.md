@@ -16,8 +16,7 @@ Pending updates are cancelled when the component unmounts or when `debounceMs`, 
 ```ts
 function useDebouncedState<T>(
   initialValue: T,
-  debounceMs: number,
-  options?: DebounceOptions
+  options: Object
 ): [state: T, setState: Dispatch<SetStateAction<T>>];
 ```
 
@@ -32,16 +31,17 @@ function useDebouncedState<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="The number of milliseconds to wait after the last setter call before updating."
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="Configuration options for debounce behavior."
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description:
+        'The number of milliseconds to wait after the last setter call before updating.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -90,7 +90,7 @@ function useDebouncedState<T>(
 import { useDebouncedState } from 'react-simplikit';
 
 function SearchInput() {
-  const [query, setQuery] = useDebouncedState('', 300);
+  const [query, setQuery] = useDebouncedState('', { debounceMs: 300 });
 
   return (
     <>

@@ -41,14 +41,16 @@ describe('useIntersectionObserver', () => {
   });
 
   const setup = async (callback = vi.fn()) => {
-    const { result } = await renderHookSSR(() => useIntersectionObserver(callback, { root: null, threshold: 0.5 }));
+    const { result } = await renderHookSSR(() =>
+      useIntersectionObserver({ onIntersect: callback, root: null, threshold: 0.5 })
+    );
     const mockElement = document.createElement('div');
     return { result, mockElement };
   };
 
   it('is safe on server side rendering', () => {
     const callback = vi.fn();
-    renderHookSSR.serverOnly(() => useIntersectionObserver(callback, { root: null, threshold: 0.5 }));
+    renderHookSSR.serverOnly(() => useIntersectionObserver({ onIntersect: callback, root: null, threshold: 0.5 }));
 
     expect(callback).not.toHaveBeenCalled();
   });
@@ -122,7 +124,7 @@ describe('useIntersectionObserver', () => {
   it('should recreate the observer when threshold, rootMargin, or root changes', async () => {
     const root = document.createElement('div');
     const { result, rerender } = await renderHookSSR(
-      (props: IntersectionObserverInit) => useIntersectionObserver(vi.fn(), props),
+      (props: IntersectionObserverInit) => useIntersectionObserver({ onIntersect: vi.fn(), ...props }),
       { initialProps: { root: null, rootMargin: '0px', threshold: 0.5 } as IntersectionObserverInit }
     );
     const mockElement = document.createElement('div');
@@ -144,7 +146,7 @@ describe('useIntersectionObserver', () => {
 
   it('should not recreate the observer when a new threshold array has the same values in the same order', async () => {
     const { result, rerender } = await renderHookSSR(
-      (props: IntersectionObserverInit) => useIntersectionObserver(vi.fn(), props),
+      (props: IntersectionObserverInit) => useIntersectionObserver({ onIntersect: vi.fn(), ...props }),
       { initialProps: { threshold: [0, 0.25, 0.5] } as IntersectionObserverInit }
     );
     const mockElement = document.createElement('div');
@@ -164,6 +166,41 @@ describe('useIntersectionObserver', () => {
     expect(IntersectionObserverSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('should keep the observer and call the latest onIntersect when a new callback is passed every render', async () => {
+    const initialCallback = vi.fn();
+    const updatedCallback = vi.fn();
+    const { result, rerender } = await renderHookSSR(
+      ({ onIntersect }) => useIntersectionObserver({ onIntersect, threshold: 0.5 }),
+      { initialProps: { onIntersect: initialCallback } }
+    );
+    const mockElement = document.createElement('div');
+
+    await act(async () => {
+      result.current(mockElement);
+    });
+    rerender({ onIntersect: updatedCallback });
+    expect(IntersectionObserverSpy).toHaveBeenCalledTimes(1);
+
+    const observerCallback = IntersectionObserverSpy.mock.calls[0][0];
+    const mockEntry = { target: mockElement, isIntersecting: true } as unknown as IntersectionObserverEntry;
+    await act(async () => {
+      observerCallback([mockEntry], null as unknown as IntersectionObserver);
+    });
+
+    expect(updatedCallback).toHaveBeenCalledWith(mockEntry);
+    expect(initialCallback).not.toHaveBeenCalled();
+  });
+
+  it('should not pass onIntersect to the IntersectionObserver options', async () => {
+    const { result } = await renderHookSSR(() => useIntersectionObserver({ onIntersect: vi.fn(), threshold: 0.5 }));
+
+    await act(async () => {
+      result.current(document.createElement('div'));
+    });
+
+    expect(IntersectionObserverSpy.mock.calls[0][1]).toEqual({ threshold: 0.5 });
+  });
+
   it.each(['root', 'rootMargin', 'threshold'] as const)(
     'should move a mounted element to the new observer when %s changes',
     option => {
@@ -175,7 +212,7 @@ describe('useIntersectionObserver', () => {
       });
 
       function Component({ options }: { options: IntersectionObserverInit }) {
-        const ref = useIntersectionObserver<HTMLDivElement>(() => {}, options);
+        const ref = useIntersectionObserver<HTMLDivElement>({ onIntersect: () => {}, ...options });
         return createElement('div', { ref });
       }
 

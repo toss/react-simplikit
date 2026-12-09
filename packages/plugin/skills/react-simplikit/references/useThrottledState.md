@@ -17,8 +17,7 @@ Pending updates are cancelled when the component unmounts or when `throttleMs`, 
 ```ts
 function useThrottledState<T>(
   initialValue: T,
-  throttleMs: number,
-  options?: ThrottleOptions
+  options: Object
 ): [state: T, setState: Dispatch<SetStateAction<T>>];
 ```
 
@@ -33,16 +32,16 @@ function useThrottledState<T>(
 
 <Interface
   required
-  name="throttleMs"
-  type="number"
-  description="The length of the throttle window in milliseconds."
-/>
-
-<Interface
   name="options"
-  type="ThrottleOptions"
+  type="Object"
   description="Configuration options for throttle behavior."
   :nested="[
+    {
+      name: 'options.throttleMs',
+      type: 'number',
+      required: true,
+      description: 'The length of the throttle window in milliseconds.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -91,7 +90,7 @@ function useThrottledState<T>(
 import { useThrottledState } from 'react-simplikit';
 
 function ScrollPosition() {
-  const [scrollTop, setScrollTop] = useThrottledState(0, 200);
+  const [scrollTop, setScrollTop] = useThrottledState(0, { throttleMs: 200 });
 
   return (
     <div onScroll={e => setScrollTop(e.currentTarget.scrollTop)}>

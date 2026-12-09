@@ -10,16 +10,25 @@ and simplifies dependency management when passing callbacks to child components 
 function usePreservedCallback<
   Arguments extends any[] = any[],
   ReturnValue = unknown,
->(callback: (...args: any[]) => any): (...args: any[]) => any;
+>(options: Object): (...args: any[]) => any;
 ```
 
 ### Parameters
 
 <Interface
   required
-  name="callback"
-  type="(...args: any[]) => any"
-  description="The function to preserve. It always references the latest state or props, even when the component re-renders."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.callback',
+      type: '(...args: any[]) => any',
+      required: true,
+      description:
+        'The function to preserve. It always references the latest state or props, even when the component re-renders.',
+    },
+  ]"
 />
 
 ### Return Value
@@ -39,9 +48,11 @@ import { useState } from 'react';
 function Counter() {
   const [count, setCount] = useState(0);
 
-  const handleClick = usePreservedCallback(() => {
-    console.log(`Current count: ${count}`);
-    setCount(prev => prev + 1);
+  const handleClick = usePreservedCallback({
+    callback: () => {
+      console.log(`Current count: ${count}`);
+      setCount(prev => prev + 1);
+    },
   });
 
   return <button onClick={handleClick}>Click me</button>;

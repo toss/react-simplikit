@@ -16,21 +16,18 @@ debounce(), toggle();
 
 ```typescript
 // Single value - simple transformation
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // Tuple - state + single action
 function useToggle(init = false): [boolean, () => void];
-function useBoolean(init = false): [boolean, { on; off; toggle }];
 
-// Object - complex state
-function usePagination(): {
-  page: number;
-  nextPage: () => void;
-  prevPage: () => void;
-  goToPage: (page: number) => void;
-  hasNext: boolean;
-  hasPrev: boolean;
-};
+// Tuple with an actions object - state + two or more actions
+function useBooleanState(
+  init = false
+): [boolean, { setTrue; setFalse; toggle }];
+
+// Object - results that are not state + actions, or a shape expected to grow
+function useKeyboardHeight(): { keyboardHeight: number };
 ```
 
 ## Component Design
@@ -75,7 +72,7 @@ export function setState(v: any) {
 
 ```typescript
 // ✅ Leverage inference
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // ✅ as const for tuples
 return [value, toggle] as const;

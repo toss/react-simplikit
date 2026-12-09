@@ -53,40 +53,50 @@ type UseSetReturn<T> = [Omit<Set<T>, 'add' | 'clear' | 'delete'>, SetActions<T>]
 export function useSet<T>(initialValue: SetOrValues<T> = new Set()): UseSetReturn<T> {
   const [set, setSet] = useState(() => new Set(initialValue));
 
-  const add = usePreservedCallback((value: T) => {
-    setSet(prev => {
-      const nextSet = new Set(prev);
-      nextSet.add(value);
-      return nextSet;
-    });
-  });
-
-  const remove = usePreservedCallback((value: T) => {
-    setSet(prev => {
-      const nextSet = new Set(prev);
-      nextSet.delete(value);
-      return nextSet;
-    });
-  });
-
-  const toggle = usePreservedCallback((value: T) => {
-    setSet(prev => {
-      const nextSet = new Set(prev);
-      if (nextSet.has(value)) {
-        nextSet.delete(value);
-      } else {
+  const add = usePreservedCallback({
+    callback: (value: T) => {
+      setSet(prev => {
+        const nextSet = new Set(prev);
         nextSet.add(value);
-      }
-      return nextSet;
-    });
+        return nextSet;
+      });
+    },
   });
 
-  const setAll = usePreservedCallback((values: SetOrValues<T>) => {
-    setSet(() => new Set(values));
+  const remove = usePreservedCallback({
+    callback: (value: T) => {
+      setSet(prev => {
+        const nextSet = new Set(prev);
+        nextSet.delete(value);
+        return nextSet;
+      });
+    },
   });
 
-  const reset = usePreservedCallback(() => {
-    setSet(() => new Set(initialValue));
+  const toggle = usePreservedCallback({
+    callback: (value: T) => {
+      setSet(prev => {
+        const nextSet = new Set(prev);
+        if (nextSet.has(value)) {
+          nextSet.delete(value);
+        } else {
+          nextSet.add(value);
+        }
+        return nextSet;
+      });
+    },
+  });
+
+  const setAll = usePreservedCallback({
+    callback: (values: SetOrValues<T>) => {
+      setSet(() => new Set(values));
+    },
+  });
+
+  const reset = usePreservedCallback({
+    callback: () => {
+      setSet(() => new Set(initialValue));
+    },
   });
 
   const actions = useMemo<SetActions<T>>(

@@ -7,7 +7,7 @@
 ```ts
 function useOutsideClickEffect(
   container: HTMLElement | (HTMLElement | null)[] | null,
-  callback: () => void
+  options: Object
 ): void;
 ```
 
@@ -17,14 +17,22 @@ function useOutsideClickEffect(
   required
   name="container"
   type="HTMLElement | (HTMLElement | null)[] | null"
-  description="단일 HTML 요소, HTML 요소나 <code>null</code>을 담은 배열 또는 <code>null</code>이에요. 배열의 <code>null</code>은 무시돼요. HTML 요소가 하나도 남지 않으면 콜백이 실행되지 않아요."
+  description="단일 HTML 요소, HTML 요소나 <code>null</code>을 담은 배열 또는 <code>null</code>이에요. 배열의 <code>null</code>은 무시돼요. HTML 요소가 하나도 남지 않으면 <code>onOutsideClick</code>이 실행되지 않아요."
 />
 
 <Interface
   required
-  name="callback"
-  type="() => void"
-  description="지정한 컨테이너 외부를 클릭할 때 실행할 함수예요."
+  name="options"
+  type="Object"
+  description="옵션 객체예요."
+  :nested="[
+    {
+      name: 'options.onOutsideClick',
+      type: '() => void',
+      required: true,
+      description: '지정한 컨테이너 외부를 클릭할 때 실행할 함수예요.',
+    },
+  ]"
 />
 
 ### 반환 값
@@ -40,8 +48,10 @@ import { useState } from 'react';
 function Example() {
   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
 
-  useOutsideClickEffect(wrapperEl, () => {
-    console.log('외부 클릭했어요!');
+  useOutsideClickEffect(wrapperEl, {
+    onOutsideClick: () => {
+      console.log('외부 클릭했어요!');
+    },
   });
 
   return <div ref={setWrapperEl}>내용</div>;

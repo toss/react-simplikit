@@ -446,7 +446,7 @@ Scaffold → Implementation → Testing → Documentation → Review → Changes
 
 - Named exports only
 - Maximize TypeScript inference
-- Required parameters first, optional ones last; use an options object once there are three or more optional parameters
+- Take a value, or a callback and its deps, as positional arguments, and everything else in a trailing options object; a hook that takes only a callback takes it inside a single options object
 - Return a single value when there is one, a `[state, action]` tuple for a pair, and an object when there are more members or when the shape is expected to grow (browser measurements such as keyboard height or safe-area insets)
 - Apply the SSR safety pattern below
 

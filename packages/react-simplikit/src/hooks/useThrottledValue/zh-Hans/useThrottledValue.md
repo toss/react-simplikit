@@ -9,11 +9,7 @@
 ## 接口
 
 ```ts
-function useThrottledValue<T>(
-  value: T,
-  throttleMs: number,
-  options?: ThrottleOptions
-): T;
+function useThrottledValue<T>(value: T, options: Object): T;
 ```
 
 ### 参数
@@ -27,16 +23,16 @@ function useThrottledValue<T>(
 
 <Interface
   required
-  name="throttleMs"
-  type="number"
-  description="节流窗口的长度，以毫秒为单位。"
-/>
-
-<Interface
   name="options"
-  type="ThrottleOptions"
+  type="Object"
   description="用于节流行为的配置选项。"
   :nested="[
+    {
+      name: 'options.throttleMs',
+      type: 'number',
+      required: true,
+      description: '节流窗口的长度，以毫秒为单位。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -68,7 +64,7 @@ import { useState } from 'react';
 
 function ScrollProgress() {
   const [scrollY, setScrollY] = useState(0);
-  const throttledScrollY = useThrottledValue(scrollY, 100);
+  const throttledScrollY = useThrottledValue(scrollY, { throttleMs: 100 });
 
   return (
     <div onScroll={e => setScrollY(e.currentTarget.scrollTop)}>

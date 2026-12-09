@@ -38,7 +38,7 @@ type UseTimeoutOptions = {
  * }
  */
 export function useTimeout({ onTimeout, delayMs = 0 }: UseTimeoutOptions) {
-  const preservedCallback = usePreservedCallback(onTimeout);
+  const preservedCallback = usePreservedCallback({ callback: onTimeout });
 
   useEffect(
     function startTimeout() {

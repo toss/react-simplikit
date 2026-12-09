@@ -5,10 +5,7 @@
 ## 接口
 
 ```ts
-function usePrevious<T>(
-  state: T,
-  equalityFn?: (prev: T, next: T) => boolean
-): T;
+function usePrevious<T>(state: T, options?: Object): T;
 ```
 
 ### 参数
@@ -21,9 +18,18 @@ function usePrevious<T>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(prev: T, next: T) => boolean"
-  description="一个用于判断两个状态是否相等的可选函数。默认情况下，它使用 <code>Object.is</code> 进行比较。"
+  name="options"
+  type="Object"
+  description="选项对象。"
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(prev: T, next: T) => boolean',
+      required: false,
+      description:
+        '一个用于判断两个状态是否相等的可选函数。默认情况下，它使用 <code>Object.is</code> 进行比较。',
+    },
+  ]"
 />
 
 ### 返回值

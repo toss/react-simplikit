@@ -7,8 +7,7 @@ Gestiona tanto eventos del ratón como eventos táctiles, lo que permite un func
 
 ```ts
 function useLongPress<E extends HTMLElement>(
-  onLongPress: (event: React.MouseEvent<E> | React.TouchEvent<E>) => void,
-  options?: UseLongPressOptions
+  options: UseLongPressOptions
 ): Object;
 ```
 
@@ -16,16 +15,17 @@ function useLongPress<E extends HTMLElement>(
 
 <Interface
   required
-  name="onLongPress"
-  type="(event: React.MouseEvent<E> | React.TouchEvent<E>) => void"
-  description="El callback que se ejecuta al detectar una pulsación prolongada."
-/>
-
-<Interface
   name="options"
   type="UseLongPressOptions"
   description="Opciones de configuración del comportamiento de la pulsación prolongada."
   :nested="[
+    {
+      name: 'options.onLongPress',
+      type: '(event: React.MouseEvent<E> | React.TouchEvent<E>) => void',
+      required: true,
+      description:
+        'El callback que se ejecuta al detectar una pulsación prolongada.',
+    },
     {
       name: 'options.delayMs',
       type: 'number',
@@ -130,7 +130,8 @@ import { useLongPress } from 'react-simplikit';
 function ContextMenu() {
   const [menuVisible, setMenuVisible] = useState(false);
 
-  const longPressHandlers = useLongPress(() => setMenuVisible(true), {
+  const longPressHandlers = useLongPress({
+    onLongPress: () => setMenuVisible(true),
     delayMs: 400,
     onClick: () => console.log('Clic normal'),
     onLongPressEnd: () => console.log('Pulsación prolongada completada'),
