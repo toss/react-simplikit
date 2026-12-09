@@ -110,7 +110,6 @@ export default function transform(file: FileInfo, api: API) {
   const unscoped: ASTPath[] = [
     ...root.find(j.ClassExpression).paths(),
     ...root.find(j.StaticBlock).find(j.FunctionDeclaration).paths(),
-    ...root.find(j.StaticBlock).find(j.ClassDeclaration).paths(),
   ]
     .map(path => path.get('id'))
     .concat(
@@ -165,10 +164,6 @@ export default function transform(file: FileInfo, api: API) {
   });
 
   root.find(j.ImportDeclaration, { source: { value: ROOT_PACKAGE_NAME } }).forEach(({ node }) => {
-    if (node.importKind === 'type') {
-      return;
-    }
-
     node.specifiers?.forEach(specifier => {
       imports.set(specifier.local, specifier.type === 'ImportSpecifier' ? text(specifier.imported) : NAMESPACE);
       locals.add(String(specifier.local?.name));
@@ -797,8 +792,7 @@ export default function transform(file: FileInfo, api: API) {
       argument === undefined ||
       typeParameters == null ||
       valueType === undefined ||
-      j.TSFunctionType.check(valueType) ||
-      j.FunctionTypeAnnotation.check(valueType)
+      j.TSFunctionType.check(valueType)
     ) {
       return;
     }
