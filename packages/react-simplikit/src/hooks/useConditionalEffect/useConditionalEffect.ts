@@ -30,7 +30,7 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
  *     {
  *       condition: (prevDeps, currentDeps) => {
  *         // Only run when count is defined and has increased
- *         return prevDeps && currentDeps[0] > prevDeps[0];
+ *         return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
  *       },
  *     }
  *   );

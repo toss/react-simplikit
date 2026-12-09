@@ -66,7 +66,7 @@ function Component() {
     {
       condition: (prevDeps, currentDeps) => {
         // count が定義されていて、値が増えた場合にのみ実行します
-        return prevDeps && currentDeps[0] > prevDeps[0];
+        return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }
   );

@@ -66,7 +66,7 @@ function Component() {
     {
       condition: (prevDeps, currentDeps) => {
         // Ejecuta solo cuando count está definido y ha aumentado
-        return prevDeps && currentDeps[0] > prevDeps[0];
+        return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }
   );
