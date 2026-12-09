@@ -334,15 +334,17 @@ export default function transform(file: FileInfo, api: API) {
 
   // Babel's spans leave out parentheses, and the separator edits would drop a comment, so either one is left
   // for a person.
-  function hasPlainSeparator(hook: string, callback: Node, delay: Node) {
+  function hasPlainSeparator(
+    hook: string,
+    callback: Node,
+    delay: Node,
+    fix = `Rewrite the call as ${hook}({ ... }) by hand.`
+  ) {
     if (/^\s*,\s*$/.test(code.slice(spanOf(callback).end, spanOf(delay).start))) {
       return true;
     }
 
-    report(
-      callback,
-      `${hook}: a comment or parentheses sit between the arguments. Move them into the options object by hand.`
-    );
+    report(callback, `${hook}: a comment or parentheses sit between the arguments. ${fix}`);
 
     return false;
   }
@@ -446,6 +448,8 @@ export default function transform(file: FileInfo, api: API) {
 
     const { start, end } = spanOf(moved);
     const entry = j.Identifier.check(moved) && moved.name === key ? '' : `${key}: `;
+    const renamed = Object.entries(renames ?? {}).map(([from, to]) => ` and change ${from} to ${to}`);
+    const fix = `Move ${key} into the options object${renamed.join('')} by hand.`;
 
     if (options === undefined) {
       replace(start, start, `{ ${entry}`);
@@ -453,7 +457,7 @@ export default function transform(file: FileInfo, api: API) {
       return;
     }
 
-    if (!hasPlainSeparator(hook, moved, options)) {
+    if (!hasPlainSeparator(hook, moved, options, fix)) {
       return;
     }
 
@@ -472,12 +476,7 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     if (renames !== undefined) {
-      const changes = Object.entries(renames).map(([from, to]) => `change ${from} to ${to}`);
-
-      report(
-        options,
-        `${hook}: the options are not an object literal, so this call was not migrated. Move ${key} into the options and ${changes.join(', ')} by hand.`
-      );
+      report(options, `${hook}: the options are not an object literal, so this call was not migrated. ${fix}`);
       return;
     }
 

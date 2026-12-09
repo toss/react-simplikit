@@ -132,10 +132,10 @@ describe('v0-to-v1 — manual review', () => {
       "line 25: useThrottle: `edges` is not a plain array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
       'line 26: useThrottle: the options are not an object literal, so they were not migrated. Change edges to leading and trailing by hand.',
       "line 27: useThrottledCallback: `edges` is not a plain array of 'leading' and 'trailing' strings. Replace it with `leading` and `trailing` by hand.",
-      'line 29: useTimeout: a comment or parentheses sit between the arguments. Move them into the options object by hand.',
-      'line 30: useInterval: a comment or parentheses sit between the arguments. Move them into the options object by hand.',
-      'line 31: useInterval: a comment or parentheses sit between the arguments. Move them into the options object by hand.',
-      'line 32: useTimeout: a comment or parentheses sit between the arguments. Move them into the options object by hand.',
+      'line 29: useTimeout: a comment or parentheses sit between the arguments. Rewrite the call as useTimeout({ ... }) by hand.',
+      'line 30: useInterval: a comment or parentheses sit between the arguments. Rewrite the call as useInterval({ ... }) by hand.',
+      'line 31: useInterval: a comment or parentheses sit between the arguments. Rewrite the call as useInterval({ ... }) by hand.',
+      'line 32: useTimeout: a comment or parentheses sit between the arguments. Rewrite the call as useTimeout({ ... }) by hand.',
       'line 34: useCounter: in v1 this rest element no longer holds count. Rewrite this destructuring by hand.',
       'line 35: subscribeKeyboardHeight now calls back right after subscribing. Pass `immediate: false` to keep the v0 behavior.',
       'line 36: useInterval: the options object sits inside parentheses or a type assertion. Rewrite the call as useInterval({ onTick, delayMs, ... }) by hand.',
@@ -165,6 +165,7 @@ describe('v0-to-v1 — manual review', () => {
       `useLongPress(open, pressOptions);`,
       `useLongPress(open, { delay: 800 } as Options);`,
       `useDebouncedValue(query, 300 /* ms */, { leading: true });`,
+      `useLongPress(open /* hold */, { delay: 800 });`,
       ``,
     ].join('\n');
 
@@ -172,9 +173,10 @@ describe('v0-to-v1 — manual review', () => {
 
     expect(output).toBe(input);
     expect(report.mock.calls.map(([message]) => message)).toEqual([
-      'line 2: useLongPress: the options are not an object literal, so this call was not migrated. Move onLongPress into the options and change delay to delayMs by hand.',
-      'line 3: useLongPress: the options are not an object literal, so this call was not migrated. Move onLongPress into the options and change delay to delayMs by hand.',
-      'line 4: useDebouncedValue: a comment or parentheses sit between the arguments. Move them into the options object by hand.',
+      'line 2: useLongPress: the options are not an object literal, so this call was not migrated. Move onLongPress into the options object and change delay to delayMs by hand.',
+      'line 3: useLongPress: the options are not an object literal, so this call was not migrated. Move onLongPress into the options object and change delay to delayMs by hand.',
+      'line 4: useDebouncedValue: a comment or parentheses sit between the arguments. Move debounceMs into the options object by hand.',
+      'line 5: useLongPress: a comment or parentheses sit between the arguments. Move onLongPress into the options object and change delay to delayMs by hand.',
     ]);
   });
 
