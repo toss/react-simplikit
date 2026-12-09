@@ -75,8 +75,11 @@ const BLOCKS = new Set([
   'ForOfStatement',
   'SwitchStatement',
   'CatchClause',
+  'StaticBlock',
   'TSModuleBlock',
 ]);
+// A `var` is declared for the whole function, module, static block or namespace around it.
+const VAR_BLOCKS = new Set(['Program', 'StaticBlock', 'TSModuleBlock']);
 const NAMESPACE = '*';
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
 
@@ -106,6 +109,31 @@ export default function transform(file: FileInfo, api: API) {
   root.find(j.CatchClause, { param: null }).forEach(({ node }) => {
     node.param = j.identifier('');
   });
+
+  // Declarations the scopes jscodeshift builds leave out: the name of a class expression, a TypeScript parameter
+  // property, anything declared in a class static block, and a `var` that reuses the name of a `catch` parameter.
+  // shortcut: a default value inside a destructuring counts as declared too, which only leaves a call alone.
+  const unscoped: ASTPath[] = [
+    ...root.find(j.ClassExpression).paths(),
+    ...root.find(j.StaticBlock).find(j.FunctionDeclaration).paths(),
+    ...root.find(j.StaticBlock).find(j.ClassDeclaration).paths(),
+  ]
+    .map(path => path.get('id'))
+    .concat(
+      root
+        .find(j.TSParameterProperty)
+        .paths()
+        .map(path => path.get('parameter'))
+        .map(parameter => (j.AssignmentPattern.check(parameter.node) ? parameter.get('left') : parameter)),
+      [...root.find(j.StaticBlock).paths(), ...root.find(j.CatchClause).paths()].flatMap(block =>
+        j(block)
+          .find(j.VariableDeclarator)
+          .paths()
+          .map(declarator => declarator.get('id'))
+          .flatMap(id => (j.Identifier.check(id.node) ? [id] : j(id).find(j.Identifier).paths()))
+          .filter(({ node, parent }) => !('key' in parent.node && parent.node.key === node))
+      )
+    );
 
   function text(node: Node) {
     const { start, end } = spanOf(node);
@@ -272,37 +300,34 @@ export default function transform(file: FileInfo, api: API) {
   // The scopes jscodeshift builds put a `const` from a nested block on the enclosing function, so a
   // declaration only counts when the block it was written in holds the reference.
   function declarationOf(path: ASTPath, name: string) {
+    const declared = unscoped.filter(binding => j.Identifier.check(binding.node) && binding.node.name === name);
+
     for (let scope = path.scope.lookup(name); scope != null; scope = scope.parent?.lookup(name)) {
-      const visible = (scope.getBindings()[name] as ASTPath[])
-        .map(binding => {
-          const { parent } = binding;
-          const isId = 'id' in parent.node && parent.node.id === binding.node;
-
-          if (isId && j.FunctionExpression.check(parent.node)) {
-            return { binding, block: parent };
-          }
-
-          let block: ASTPath = isId ? parent.parent : parent;
-
-          while (!BLOCKS.has(block.node.type) && !j.Function.check(block.node)) {
-            if (j.VariableDeclaration.check(block.node) && block.node.kind === 'var') {
-              return { binding, block: scope.path as ASTPath };
-            }
-
-            block = block.parent;
-          }
-
-          return { binding, block };
-        })
-        .filter(({ block }) => isInside(path, block));
-      const innermost = visible.find(({ block }) => visible.every(other => isInside(block, other.block)));
-
-      if (innermost !== undefined) {
-        return innermost.binding;
-      }
+      declared.push(...(scope.getBindings()[name] as ASTPath[]));
     }
 
-    return undefined;
+    const visible = declared
+      .map(binding => {
+        const { parent } = binding;
+        const isId = 'id' in parent.node && parent.node.id === binding.node;
+
+        if (isId && (j.FunctionExpression.check(parent.node) || j.ClassExpression.check(parent.node))) {
+          return { binding, block: parent };
+        }
+
+        let block: ASTPath = isId ? parent.parent : parent;
+        let isVar = false;
+
+        while (!(isVar ? VAR_BLOCKS : BLOCKS).has(block.node.type) && !j.Function.check(block.node)) {
+          isVar ||= j.VariableDeclaration.check(block.node) && block.node.kind === 'var';
+          block = block.parent;
+        }
+
+        return { binding, block };
+      })
+      .filter(({ block }) => isInside(path, block));
+
+    return visible.find(({ block }) => visible.every(other => isInside(block, other.block)))?.binding;
   }
 
   // The expression a name was declared with, such as `{ delay: 1000 }` for `const options = { delay: 1000 }`,

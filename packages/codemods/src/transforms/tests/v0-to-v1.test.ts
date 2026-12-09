@@ -464,4 +464,120 @@ describe('v0-to-v1 — what it leaves alone', () => {
 
     expect(output).toBe(input);
   });
+
+  it('leaves a call to a name declared in a class static block', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `class Panel {`,
+      `  static {`,
+      `    const useTimeout = schedule;`,
+      `    useTimeout(close, 100);`,
+      `  }`,
+      `}`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('static-block.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('leaves a call to a var or a function declared in a class static block', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `class Panel {`,
+      `  static {`,
+      `    if (ready) {`,
+      `      var useTimeout = schedule;`,
+      `    }`,
+      `    useTimeout(close, 100);`,
+      `  }`,
+      `  static {`,
+      `    function useTimeout() {}`,
+      `    useTimeout(close, 200);`,
+      `  }`,
+      `}`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('static-block-var.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('follows the import past a static block that only reads a key of the same name', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `class Panel {`,
+      `  static {`,
+      `    const { useTimeout: schedule } = timers;`,
+      `    useTimeout(close, 300);`,
+      `  }`,
+      `}`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('static-block-key.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('leaves a call to the name of a class expression inside that class', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `export const Timer = class useTimeout {`,
+      `  start() {`,
+      `    useTimeout(close, 100);`,
+      `  }`,
+      `};`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('class-name.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('leaves a call to a TypeScript parameter property', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `export class Panel {`,
+      `  constructor(`,
+      `    public useTimeout: Schedule,`,
+      `    readonly wait = 100`,
+      `  ) {`,
+      `    useTimeout(close, wait);`,
+      `  }`,
+      `}`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('parameter-property.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
+
+  it('leaves a call to a var that reuses the name of a catch parameter', () => {
+    const input = [
+      `import { useTimeout } from 'react-simplikit';`,
+      `export function Panel() {`,
+      `  try {`,
+      `    risky();`,
+      `  } catch (useTimeout) {`,
+      `    var useTimeout = schedule;`,
+      `  }`,
+      `  useTimeout(close, 100);`,
+      `}`,
+      `useTimeout(close, 300);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('catch-var.ts', input);
+
+    expect(output).toBe(input.replace('useTimeout(close, 300)', 'useTimeout({ onTimeout: close, delayMs: 300 })'));
+  });
 });
