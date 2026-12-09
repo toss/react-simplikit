@@ -8,21 +8,21 @@ v1에서는 훅 인터페이스를 예측하기 쉽게 정리했어요. 대부�
 
 ## 1. codemod 실행하기
 
-codemod를 실행하려면 Node.js 22 이상이 필요해요. 추적하지 않는 파일을 포함해 `git status`에 변경 사항이 있으면 codemod가 실행을 멈춰요. 먼저 커밋하거나 `git stash -u`를 실행해 주세요.
+codemod를 실행하려면 Node.js 22 이상이 필요해요. 추적하지 않는 파일을 포함해 `git status`에 변경 사항이 있으면 codemod가 실행을 중단해요. 먼저 커밋하거나 `git stash -u`를 실행해 주세요.
 
-아직 `@react-simplikit/mobile`을 import하고 있다면 `npx @react-simplikit/codemods@latest mobile-to-root .`를 먼저 실행해 주세요. 출력되는 다음 단계를 따른 뒤 결과를 커밋해 주세요.
+아직 `@react-simplikit/mobile`을 import하고 있다면 `npx @react-simplikit/codemods@latest mobile-to-root .`를 먼저 실행해 주세요. 출력되는 안내에 따라 나머지 단계를 진행한 뒤 결과를 커밋해 주세요.
 
-그다음 프로젝트 루트에서 `v0-to-v1`을 실행해 주세요.
+이후 프로젝트 루트에서 `v0-to-v1`을 실행해 주세요.
 
 ```sh
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-`--dry --print`를 함께 전달하면 파일을 수정하지 않고 변경될 내용만 출력해요. codemod는 `react-simplikit`에서 import한 호출만 변환해요.
+`--dry --print`를 함께 전달하면 파일을 수정하지 않고 변경될 내용만 출력해요. codemod는 `react-simplikit`에서 import한 훅의 호출만 변환해요.
 
-이름이 변경된 옵션을 변수로 전달하는 경우처럼 안전하게 변환할 수 없는 코드는 그대로 두고 `REP` 줄에 파일과 줄 번호를 출력해요. 이 코드는 직접 수정해 주세요. namespace import에서 `const { useTimeout } = simplikit`로 훅을 구조 분해하는 경우처럼 알림 없이 변환하지 않는 형태도 있어요. 전체 목록은 [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1)에서 확인할 수 있어요.
+이름이 변경된 옵션을 변수에 담아 전달하는 경우처럼 안전하게 변환할 수 없는 코드는 변경하지 않고 `REP` 줄에 파일과 줄 번호를 출력해요. 이 코드는 직접 수정해 주세요. namespace import에서 `const { useTimeout } = simplikit`로 훅을 구조 분해하는 경우처럼 `REP` 줄을 출력하지 않고 변환에서 제외하는 형태도 있어요. 전체 목록은 [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1)에서 확인할 수 있어요.
 
-codemod는 v0 코드에 한 번만 실행해 주세요. 직접 v1에 맞춘 코드가 다시 변환될 수 있어요.
+codemod는 v0 코드에 한 번만 실행해 주세요. 이미 v1 형태로 직접 수정한 코드가 잘못 변환될 수 있기 때문이에요.
 
 이어서 패키지를 업그레이드해 주세요. v1에는 React 18 또는 19가 필요해요.
 
@@ -47,7 +47,7 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | `useLongPress`와 `useIntersectionObserver`와 `usePreservedCallback`이 옵션 객체 하나를 받음 | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
 |                                                                                             | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
 |                                                                                             | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
-| 값 뒤나 콜백과 deps 뒤에 오는 인자를 옵션 객체로 받음                                       | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
+| 값 뒤나 콜백과 의존성 배열 뒤에 오는 인자를 옵션 객체로 받음                                | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                             | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
 |                                                                                             | `usePreservedReference(filters, isSame)`                                 | `usePreservedReference(filters, { equalityFn: isSame })`                               |
 |                                                                                             | `useOutsideClickEffect(element, close)`                                  | `useOutsideClickEffect(element, { onOutsideClick: close })`                            |
@@ -65,11 +65,11 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 
 ## 3. 직접 확인할 변경
 
-아래 변경은 코드는 그대로인데 동작이 달라져서 codemod로 변환할 수 없어요.
+아래 변경은 코드가 같아도 동작이 달라지므로 codemod로 변환할 수 없어요.
 
 ### 고정된 값으로 시작하는 브라우저 훅
 
-아래 훅은 서버와 클라이언트의 첫 렌더링에서 같은 값을 반환하고 마운트한 뒤에 브라우저 값을 읽어요. 첫 렌더링에서 브라우저 값을 읽던 코드는 이제 아래 값을 받아요.
+아래 훅은 서버와 클라이언트의 첫 렌더링에서 같은 값을 반환하고 마운트된 뒤에 브라우저 값을 읽어요. 첫 렌더링에서 브라우저 값을 읽던 코드는 이제 아래 값을 받아요.
 
 | 훅                   | 첫 렌더링 값                                      |
 | -------------------- | ------------------------------------------------- |
@@ -81,25 +81,25 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 
 ### `useStorageState`의 JSON 값 검사
 
-`serializer`와 `deserializer` 없이 `Date`나 `Map`이나 `NaN`처럼 JSON으로 표현할 수 없는 값을 설정하면 이제 에러가 발생해요. 함수를 담은 객체도 마찬가지예요. 에러에는 문제가 된 값의 경로가 담겨요. 마운트할 때는 저장소에 값이 있어도 `defaultValue`를 같은 방식으로 검사해요.
+`serializer`와 `deserializer` 없이 `Date`나 `Map`이나 `NaN`처럼 JSON으로 표현할 수 없는 값을 설정하면 이제 에러가 발생해요. 함수를 포함한 객체도 마찬가지예요. 에러 메시지에는 문제가 된 값의 경로가 포함돼요. 마운트될 때는 저장소에 값이 있어도 `defaultValue`를 같은 방식으로 검사해요.
 
 이런 값은 `serializer`와 `deserializer`를 함께 전달해 저장해 주세요. 하나만 전달하면 타입 에러가 발생하고 런타임에서는 무시돼요.
 
-상태 타입은 `Serializable<T>`에서 `T`로 변경됐어요. 그래서 `defaultValue: null`을 전달한 `useStorageState<string | null>`의 상태 타입이 `string`에서 `string | null`로 변경돼요.
+상태 타입은 `Serializable<T>`에서 `T`로 변경됐어요. 따라서 `defaultValue: null`을 전달한 `useStorageState<string | null>`의 상태 타입이 `string`에서 `string | null`로 변경돼요.
 
-`refresh`는 이제 저장된 문자열이 그대로여도 값을 다시 역직렬화해요.
+`refresh`는 이제 저장된 문자열이 변경되지 않았더라도 값을 다시 역직렬화해요.
 
 ### 구독 직후 콜백을 실행하는 `subscribeKeyboardHeight`
 
-이제 구독하자마자 콜백을 한 번 실행해요. v0과 같은 동작이 필요하면 `immediate: false`를 전달해 주세요. codemod는 `immediate`를 지정하지 않은 호출마다 `REP` 줄을 출력해요. 새 동작을 사용한다면 호출을 수정하지 않아도 돼요.
+이제 구독 직후 콜백을 한 번 실행해요. v0과 같은 동작이 필요하면 `immediate: false`를 전달해 주세요. codemod는 `immediate`를 지정하지 않은 호출마다 `REP` 줄을 출력해요. 새 동작을 사용한다면 호출을 수정하지 않아도 돼요.
 
 ### 같은 값으로도 다시 실행하는 `useDebouncedCallback`과 `useThrottledCallback`
 
-이제 훅이 마지막으로 콜백에 전달한 값과 같은 값으로 호출해도 실행을 생략하지 않아요. `setQuery` 같은 상태 setter는 결과가 같지만 로그를 남기거나 요청을 보내는 함수는 한 번 더 실행돼요. 생략하는 동작이 필요하면 그 함수 안에서 값을 직접 비교해 주세요.
+이제 훅이 반환한 함수를 마지막으로 콜백에 전달한 값과 같은 값으로 다시 호출해도 콜백 실행을 생략하지 않아요. `setQuery` 같은 상태 setter는 다시 실행돼도 상태가 변하지 않지만 로그를 남기거나 요청을 보내는 함수는 한 번 더 실행돼요. 생략하는 동작이 필요하면 그 함수 안에서 값을 직접 비교해 주세요.
 
 ### `Object.is`로 비교하는 `usePrevious`
 
-기본 비교 방식이 `===`에서 `Object.is`로 변경됐어요. 이제 `NaN`으로 다시 렌더링해도 이전 값을 덮어쓰지 않고 `0`과 `-0`은 서로 다른 값으로 판단해요.
+기본 비교 방식이 `===`에서 `Object.is`로 변경됐어요. 이제 다음 렌더링의 값도 `NaN`이면 이전 값을 덮어쓰지 않고 `0`과 `-0`은 서로 다른 값으로 판단해요.
 
 ### 옵션이 변경되면 watch를 다시 시작하는 `useGeolocation`
 
@@ -107,11 +107,11 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 
 ### effect가 다시 실행되면 노출 시작을 다시 알리는 `useImpressionRef`와 `ImpressionArea`
 
-`<Activity mode="hidden">` 안처럼 상태는 유지한 채 effect만 정리됐다가 다시 실행될 수 있어요. 이때 정리 단계에서 노출 종료를 알렸다면 이제 요소가 다시 보일 때 `onImpressionStart`를 한 번 더 호출해요.
+`<Activity mode="hidden">` 내부처럼 상태는 유지한 채 effect만 정리됐다가 다시 실행될 수 있어요. 이때 정리 단계에서 노출 종료를 알렸다면 이제 요소가 다시 보일 때 `onImpressionStart`를 한 번 더 호출해요.
 
 ## deprecated된 이름
 
-아래 이름은 v1에서도 동작하고 에디터에 deprecated 안내만 표시돼요. 인자도 그대로예요. `useThrottle`의 `edges` 옵션만 변경되는데 이 변경은 codemod가 변환해요. 적절한 시점에 새 이름으로 대체해 주세요.
+아래 이름은 v1에서도 동작하고 에디터에 deprecated 안내만 표시돼요. 인자도 그대로예요. `useThrottle`의 `edges` 옵션만 예외이며 이 옵션은 codemod가 변환해요. 적절한 시점에 새 이름으로 대체해 주세요.
 
 | deprecated                 | 대체할 이름                                                          |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -120,6 +120,6 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | `useDebounce`              | `useDebouncedCallback`<br>`useDebouncedState`<br>`useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`<br>`useThrottledState`<br>`useThrottledValue` |
 
-`usePageVisibilityEffect`와 `useDebouncedCallback`과 `useThrottledCallback`은 콜백을 옵션 객체로 받아요. 예를 들어 `useVisibilityEvent(callback, { immediate: true })`는 `usePageVisibilityEffect({ onChange: callback, immediate: true })`가 되고 `useDebounce(search, 300)`은 `useDebouncedCallback({ callback: search, debounceMs: 300 })`이 돼요.
+`usePageVisibilityEffect`와 `useDebouncedCallback`과 `useThrottledCallback`은 콜백을 옵션 객체의 속성으로 받아요. 예를 들어 `useVisibilityEvent(callback, { immediate: true })`는 `usePageVisibilityEffect({ onChange: callback, immediate: true })`로 대체하고 `useDebounce(search, 300)`은 `useDebouncedCallback({ callback: search, debounceMs: 300 })`으로 대체해요.
 
-전체 변경 사항은 [v1.0.0 로드맵](https://github.com/toss/react-simplikit/issues/533)과 [변경 기록](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)에서 확인할 수 있어요.
+전체 변경 사항은 [v1.0.0 로드맵](https://github.com/toss/react-simplikit/issues/533)과 [CHANGELOG](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)에서 확인할 수 있어요.
