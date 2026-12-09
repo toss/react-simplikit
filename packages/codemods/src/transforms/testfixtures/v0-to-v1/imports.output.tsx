@@ -9,7 +9,7 @@ const simplikitCjs = require('react-simplikit');
 export function Panel() {
   const [visible, { setTrue: show, setFalse: hide }] = useFlag();
   const [count, { increment }] = simplikit.useCounter(0);
-  const press = usePress(onPress, { delayMs: 300 });
+  const press = usePress({ onLongPress: onPress, delayMs: 300 });
   const area = <simplikit.ImpressionArea timeThresholdMs={100} />;
   useInterval(poll, 1000);
   simplikit.useToggle();

@@ -1,4 +1,4 @@
-import { useLongPress, useTimeout } from 'react-simplikit';
+import { useDoubleClick, useTimeout } from 'react-simplikit';
 
-const press = useLongPress(onPress, <Options>{ delayMs: 300 });
+const handleClick = useDoubleClick(<Options>{ onDoubleClick: open, delayMs: 300 });
 useTimeout({ onTimeout: <() => void>close, delayMs: 100 });

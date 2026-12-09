@@ -72,7 +72,7 @@ One import needs a version floor: `SafeAreaInset` is only re-exported from the r
 
 ## `v0-to-v1`
 
-`react-simplikit` v1 changes the shape of several hooks: time options end in `Ms`, the timer hooks take one options object, and the state hooks return `[value, actions]`. This transform rewrites those call sites.
+`react-simplikit` v1 changes the shape of several hooks: time options end in `Ms`, the timer hooks and several others take a callback, comparer or delay in an options object instead of as a positional argument, and the state hooks return `[value, actions]`. This transform rewrites those call sites.
 
 ```shell
 npx @react-simplikit/codemods@latest v0-to-v1 .
@@ -82,24 +82,31 @@ Run `mobile-to-root` first if the project still imports `@react-simplikit/mobile
 
 ### What it changes
 
-| API                                    | v0                                                        | v1                                                         |
-| -------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------- |
-| `useBooleanState`                      | `const [open, setTrue, setFalse, toggle] = ...`           | `const [open, { setTrue, setFalse, toggle }] = ...`        |
-| `useStorageState`                      | `const [token, setToken, refresh] = ...`                  | `const [token, { setValue: setToken, refresh }] = ...`     |
-| `useCounter`                           | `const { count, increment } = ...`                        | `const [count, { increment }] = ...`                       |
-| `useInterval`                          | `useInterval(poll, 1000)`, `useInterval(poll, { delay })` | `useInterval({ onTick: poll, delayMs: 1000 })`             |
-| `useTimeout`                           | `useTimeout(close, 3000)`                                 | `useTimeout({ onTimeout: close, delayMs: 3000 })`          |
-| `useDebouncedCallback`                 | `{ onChange, timeThreshold }`                             | `{ callback, debounceMs }`                                 |
-| `useThrottledCallback`                 | `{ onChange, timeThreshold, edges }`                      | `{ callback, throttleMs, leading, trailing }`              |
-| `useThrottle`                          | `useThrottle(fn, 100, { edges: ['leading'] })`            | `useThrottle(fn, 100, { leading: true, trailing: false })` |
-| `useDoubleClick`                       | `{ click, doubleClick, delay }`                           | `{ onClick, onDoubleClick, delayMs }`                      |
-| `useImpressionRef`, `<ImpressionArea>` | `timeThreshold`                                           | `timeThresholdMs`                                          |
-| `useLongPress`                         | `{ delay }`                                               | `{ delayMs }`                                              |
-| `useAvoidKeyboard`                     | `{ transitionDuration }`                                  | `{ transitionDurationMs }`                                 |
+| API                                      | v0                                                        | v1                                                             |
+| ---------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
+| `useBooleanState`                        | `const [open, setTrue, setFalse, toggle] = ...`           | `const [open, { setTrue, setFalse, toggle }] = ...`            |
+| `useStorageState`                        | `const [token, setToken, refresh] = ...`                  | `const [token, { setValue: setToken, refresh }] = ...`         |
+| `useCounter`                             | `const { count, increment } = ...`                        | `const [count, { increment }] = ...`                           |
+| `useInterval`                            | `useInterval(poll, 1000)`, `useInterval(poll, { delay })` | `useInterval({ onTick: poll, delayMs: 1000 })`                 |
+| `useTimeout`                             | `useTimeout(close, 3000)`                                 | `useTimeout({ onTimeout: close, delayMs: 3000 })`              |
+| `useDebouncedCallback`                   | `{ onChange, timeThreshold }`                             | `{ callback, debounceMs }`                                     |
+| `useThrottledCallback`                   | `{ onChange, timeThreshold, edges }`                      | `{ callback, throttleMs, leading, trailing }`                  |
+| `useThrottle`                            | `useThrottle(fn, 100, { edges: ['leading'] })`            | `useThrottle(fn, 100, { leading: true, trailing: false })`     |
+| `useDoubleClick`                         | `{ click, doubleClick, delay }`                           | `{ onClick, onDoubleClick, delayMs }`                          |
+| `useImpressionRef`, `<ImpressionArea>`   | `timeThreshold`                                           | `timeThresholdMs`                                              |
+| `useLongPress`                           | `useLongPress(open, { delay: 800 })`                      | `useLongPress({ onLongPress: open, delayMs: 800 })`            |
+| `useIntersectionObserver`                | `useIntersectionObserver(onIntersect, { threshold })`     | `useIntersectionObserver({ onIntersect, threshold })`          |
+| `usePreservedCallback`                   | `usePreservedCallback(submit)`                            | `usePreservedCallback({ callback: submit })`                   |
+| `useInputState`                          | `useInputState('', trim)`                                 | `useInputState('', { transformValue: trim })`                  |
+| `usePrevious`, `usePreservedReference`   | `usePrevious(user, isSameUser)`                           | `usePrevious(user, { equalityFn: isSameUser })`                |
+| `useOutsideClickEffect`                  | `useOutsideClickEffect(element, close)`                   | `useOutsideClickEffect(element, { onOutsideClick: close })`    |
+| `useDebouncedValue`, `useThrottledValue` | `useDebouncedValue(query, 300, { leading })`              | `useDebouncedValue(query, { debounceMs: 300, leading })`       |
+| `useConditionalEffect`                   | `useConditionalEffect(effect, deps, isChanged)`           | `useConditionalEffect(effect, deps, { condition: isChanged })` |
+| `useAvoidKeyboard`                       | `{ transitionDuration }`                                  | `{ transitionDurationMs }`                                     |
 
-It also turns the value type of `useDebouncedCallback<string>` into the function type v1 expects, `useDebouncedCallback<(value: string) => void>`. It follows named, aliased and namespace imports and `require('react-simplikit')`, and skips a local name that shadows the import. Like `mobile-to-root`, it edits by offset, so the rest of the file keeps its formatting.
+v0 options passed in a variable are spread into the new object, as in `useIntersectionObserver({ onIntersect, ...options })`. It also turns the value type of `useDebouncedCallback<string>` into the function type v1 expects, `useDebouncedCallback<(value: string) => void>`. It follows named, aliased and namespace imports and `require('react-simplikit')`, and skips a local name that shadows the import. Like `mobile-to-root`, it edits by offset, so the rest of the file keeps its formatting.
 
-Run it on v0 code. Running it again on its own output changes nothing, but code you already moved to v1 by hand can be read as v0: a `useTimeout` options object passed in a variable, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter, and a function type alias in `useDebouncedCallback<Handler>` is wrapped as if it were the v0 value type. These are skipped without a report: `simplikit['useTimeout']`, `simplikit?.useTimeout`, a hook assigned to another name, `React.createElement(ImpressionArea, …)`, and `require` or `import()` inside a function.
+Run it on v0 code. Running it again on its own output changes nothing, but code you already moved to v1 by hand can be read as v0: an options object passed in a variable to `useTimeout` or another hook that now takes its callback, comparer or delay as an option, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter, and a function type alias in `useDebouncedCallback<Handler>` is wrapped as if it were the v0 value type. These are skipped without a report: `simplikit['useTimeout']`, `simplikit?.useTimeout`, a hook assigned to another name, `React.createElement(ImpressionArea, …)`, and `require` or `import()` inside a function.
 
 ### What it reports instead of changing
 
@@ -107,7 +114,7 @@ Each of these prints a `REP` line with the file and line:
 
 - Options it cannot see into: a variable, a spread, or a computed key
 - A `useInterval` delay that may be a number or an options object, such as an imported constant
-- A timer hook call with a comment or parentheses between its arguments, or a `useInterval` options object wrapped in parentheses or a type assertion
+- A comment or parentheses between the arguments it moves into an options object, or a `useInterval` options object wrapped in parentheses or a type assertion
 - A destructuring or an `edges` value that holds a comment, which a rewrite would drop
 - A state hook whose return value is not destructured in place: returned from a custom hook, kept in one variable, typed, destructured with a default or an array rest element, or a `useCounter` rest element without `count`
 - An `edges` value that is not an array of `'leading'` and `'trailing'`, and spread props on `<ImpressionArea>`

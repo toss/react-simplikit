@@ -4,8 +4,8 @@ export function Card({ delay }: { delay: number }) {
   const handleClick = useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 });
   const handleShorthand = useDoubleClick({ onClick() {}, 'onDoubleClick': open, delayMs: delay });
   const handleMigrated = useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 });
-  const longPress = useLongPress(onLongPress, { delayMs: 800, moveThreshold: { x: 10 } });
-  const plainLongPress = useLongPress(onLongPress);
+  const longPress = useLongPress({ onLongPress, delayMs: 800, moveThreshold: { x: 10 } });
+  const plainLongPress = useLongPress({ onLongPress });
   const style = useAvoidKeyboard({ transitionDurationMs: 300 } as const);
   const ref = useImpressionRef<HTMLDivElement>({ onImpressionStart, timeThresholdMs: 1000 });
   const search = useDebouncedCallback({ callback: setQuery, debounceMs: 300, leading: true });

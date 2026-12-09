@@ -16,7 +16,6 @@ const OPTION_CHANGES: Record<string, OptionChange> = {
   useDebouncedCallback: { index: 0, renames: { onChange: 'callback', timeThreshold: 'debounceMs' }, valueType: true },
   useDoubleClick: { index: 0, renames: { click: 'onClick', doubleClick: 'onDoubleClick', delay: 'delayMs' } },
   useImpressionRef: { index: 0, renames: { timeThreshold: 'timeThresholdMs' } },
-  useLongPress: { index: 1, renames: { delay: 'delayMs' } },
   useThrottle: { index: 2, renames: {}, edges: true },
   useThrottledCallback: {
     index: 0,
@@ -24,6 +23,27 @@ const OPTION_CHANGES: Record<string, OptionChange> = {
     edges: true,
     valueType: true,
   },
+};
+
+type ArgumentChange = {
+  // The v0 positional argument that v1 takes as this key of its options object.
+  index: number;
+  key: string;
+  // Keys renamed in the v0 options object that followed it.
+  renames?: Record<string, string>;
+};
+
+const ARGUMENT_CHANGES: Record<string, ArgumentChange> = {
+  useConditionalEffect: { index: 2, key: 'condition' },
+  useDebouncedValue: { index: 1, key: 'debounceMs' },
+  useInputState: { index: 1, key: 'transformValue' },
+  useIntersectionObserver: { index: 0, key: 'onIntersect' },
+  useLongPress: { index: 0, key: 'onLongPress', renames: { delay: 'delayMs' } },
+  useOutsideClickEffect: { index: 1, key: 'onOutsideClick' },
+  usePreservedCallback: { index: 0, key: 'callback' },
+  usePreservedReference: { index: 1, key: 'equalityFn' },
+  usePrevious: { index: 1, key: 'equalityFn' },
+  useThrottledValue: { index: 1, key: 'throttleMs' },
 };
 
 const TUPLE_ACTIONS: Record<string, string[]> = {
@@ -35,6 +55,7 @@ const COUNTER_KEYS = new Set(['count', 'increment', 'decrement', 'reset', 'setCo
 
 const CHANGED_EXPORTS = new Set([
   ...Object.keys(OPTION_CHANGES),
+  ...Object.keys(ARGUMENT_CHANGES),
   ...Object.keys(TUPLE_ACTIONS),
   'useCounter',
   'useInterval',
@@ -320,10 +341,19 @@ export default function transform(file: FileInfo, api: API) {
 
     report(
       callback,
-      `${hook}: a comment or parentheses sit between the arguments. Rewrite the call as ${hook}({ ... }) by hand.`
+      `${hook}: a comment or parentheses sit between the arguments. Move them into the options object by hand.`
     );
 
     return false;
+  }
+
+  // A v0 callback, delay or comparer is never an object literal, nor a name declared as one.
+  function holdsObject(path: ASTPath, node: Node) {
+    const init = initOf(path, unwrap(node));
+
+    return (
+      j.ObjectExpression.check(unwrap(node)) || (init !== undefined && j.ObjectExpression.check(unwrap(init.node)))
+    );
   }
 
   // Leaves the callback where it is, so edits inside it still line up.
@@ -391,20 +421,69 @@ export default function transform(file: FileInfo, api: API) {
       return;
     }
 
-    const callbackInit = initOf(path, unwrap(callback));
-    // v1 takes one options object; a v0 callback is never one.
-    const isOptions =
-      j.ObjectExpression.check(unwrap(callback)) ||
-      (callbackInit !== undefined && j.ObjectExpression.check(unwrap(callbackInit.node)));
-
+    // v1 takes one options object.
     if (
-      (delay === undefined && isOptions) ||
+      (delay === undefined && holdsObject(path, callback)) ||
       (delay !== undefined && !hasPlainSeparator('useTimeout', callback, delay))
     ) {
       return;
     }
 
     wrapInOptions(callback, 'onTimeout', delay);
+  }
+
+  // usePrevious(user, isSameUser)          → usePrevious(user, { equalityFn: isSameUser })
+  // useLongPress(open, { delay: 800 })     → useLongPress({ onLongPress: open, delayMs: 800 })
+  // useDebouncedValue(query, 300, options) → useDebouncedValue(query, { debounceMs: 300, ...options })
+  function moveIntoOptions(path: ASTPath, hook: string, { index, key, renames }: ArgumentChange, args: Node[]) {
+    const moved = args[index];
+    const options = args[index + 1];
+
+    // v1 passes the options object in this place.
+    if (moved === undefined || holdsObject(path, moved)) {
+      return;
+    }
+
+    const { start, end } = spanOf(moved);
+    const entry = j.Identifier.check(moved) && moved.name === key ? '' : `${key}: `;
+
+    if (options === undefined) {
+      replace(start, start, `{ ${entry}`);
+      replace(end, end, ' }');
+      return;
+    }
+
+    if (!hasPlainSeparator(hook, moved, options)) {
+      return;
+    }
+
+    if (j.ObjectExpression.check(options)) {
+      const brace = spanOf(options).start;
+      const afterBrace = code.slice(brace + 1);
+      const space = afterBrace.slice(0, afterBrace.length - afterBrace.trimStart().length);
+
+      replace(start, start, `{${space}${entry}`);
+      replace(end, brace + 1, space === '' ? ', ' : ',');
+
+      if (renames !== undefined) {
+        renameOptions(hook, { index: index + 1, renames }, options);
+      }
+      return;
+    }
+
+    if (renames !== undefined) {
+      const changes = Object.entries(renames).map(([from, to]) => `change ${from} to ${to}`);
+
+      report(
+        options,
+        `${hook}: the options are not an object literal, so this call was not migrated. Move ${key} into the options and ${changes.join(', ')} by hand.`
+      );
+      return;
+    }
+
+    replace(start, start, `{ ${entry}`);
+    replace(end, spanOf(options).start, ', ...');
+    replace(spanOf(options).end, spanOf(options).end, ' }');
   }
 
   function declaratorOf(path: ASTPath, hook: string) {
@@ -590,6 +669,13 @@ export default function transform(file: FileInfo, api: API) {
 
     if (args.some(arg => arg.type === 'SpreadElement')) {
       report(path.node, `${hook}: spread arguments are not migrated. Update this call by hand.`);
+      return;
+    }
+
+    const argumentChange = ARGUMENT_CHANGES[hook];
+
+    if (argumentChange !== undefined) {
+      moveIntoOptions(path, hook, argumentChange, args);
       return;
     }
 
