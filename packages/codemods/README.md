@@ -104,23 +104,24 @@ Run `mobile-to-root` first if the project still imports `@react-simplikit/mobile
 | `useConditionalEffect`                   | `useConditionalEffect(effect, deps, isChanged)`           | `useConditionalEffect(effect, deps, { condition: isChanged })` |
 | `useAvoidKeyboard`                       | `{ transitionDuration }`                                  | `{ transitionDurationMs }`                                     |
 
-For `useIntersectionObserver`, `useDebouncedValue` and `useThrottledValue`, v0 options passed in a variable are spread into the new object, as in `useIntersectionObserver({ onIntersect, ...options })`. It also turns the value type of `useDebouncedCallback<string>` into the function type v1 expects, `useDebouncedCallback<(value: string) => void>`. It follows named, aliased and namespace imports and `require('react-simplikit')`, and skips a local name that shadows the import. Like `mobile-to-root`, it edits by offset, so the rest of the file keeps its formatting.
+For `useIntersectionObserver`, `useDebouncedValue` and `useThrottledValue`, v0 options passed in a variable are spread into the new object, as in `useIntersectionObserver({ onIntersect, ...options })`. It also turns the value type of `useDebouncedCallback<string>` and `useThrottledCallback<string>` into the function type v1 expects, as in `useDebouncedCallback<(value: string) => void>`. It follows named, aliased and namespace imports and `require('react-simplikit')`, and skips a local name that shadows the import. Like `mobile-to-root`, it edits by offset, so the rest of the file keeps its formatting.
 
-Run it on v0 code. Running it again on its own output changes nothing, but code you already moved to v1 by hand can be read as v0: an options object passed in a variable to `useTimeout` or another hook that now takes its callback, comparer or delay as an option, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter, and a function type alias in `useDebouncedCallback<Handler>` is wrapped as if it were the v0 value type. These are skipped without a report: `simplikit['useTimeout']`, `simplikit?.useTimeout`, a hook assigned to another name, `React.createElement(ImpressionArea, …)`, and `require` or `import()` inside a function.
+Run it on v0 code. Running it again on its own output changes nothing, but code you already moved to v1 by hand can be read as v0: an options object passed in a variable to `useTimeout` or another hook that now takes its callback, comparer or delay as an option, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter, and a function type alias in `useDebouncedCallback<Handler>` is wrapped as if it were the v0 value type. These are skipped without a report: `simplikit['useTimeout']`, `simplikit?.useTimeout`, a hook assigned to another name, `React.createElement(ImpressionArea, …)`, a `require` in any form other than `const simplikit = require('react-simplikit')` or `const { useTimeout, useInterval: tick } = require('react-simplikit')`, such as one wrapped in a type assertion, assigned after its declaration or destructured with a default value, a CommonJS export such as `module.exports = simplikit`, and `import()`.
 
 ### What it reports instead of changing
 
 Each of these prints a `REP` line with the file and line:
 
 - Options it cannot see into: a variable, a spread, or a computed key
-- A `useInterval` delay that may be a number or an options object, such as an imported constant
+- Arguments passed as a spread, such as `useTimeout(...args)`
+- A `useInterval` delay that may be a number or an options object, such as an imported constant or a name declared with `let`
 - A comment or parentheses between the arguments it moves into an options object, or a `useInterval` options object wrapped in parentheses or a type assertion
 - A destructuring or an `edges` value that holds a comment, which a rewrite would drop
 - A state hook whose return value is not destructured in place: returned from a custom hook, kept in one variable, typed, destructured with a default or an array rest element, or a `useCounter` rest element without `count`
 - An `edges` value that is not an array of `'leading'` and `'trailing'`, and spread props on `<ImpressionArea>`
 - `vi.mock`/`jest.mock` of `react-simplikit`, and `spyOn` of a changed API, since mocked return values keep the v0 shape
-- A `subscribeKeyboardHeight` call that does not set `immediate`, since v1 calls back right after subscribing
-- A re-export of a changed API, including `export default`, since files importing it from there are not migrated, and `import simplikit = require('react-simplikit')`, which it does not follow
+- A `subscribeKeyboardHeight` call that does not set `immediate` in an object literal, since v1 calls back right after subscribing
+- A re-export of a changed API, including `export default` of an imported name and `export * from 'react-simplikit'`, since files importing it from there are not migrated, and `import simplikit = require('react-simplikit')`, which it does not follow
 - A file that still imports `@react-simplikit/mobile`
 
 Deprecated names still work in v1, so they are not renamed: `useCallbackOncePerRender`, `useVisibilityEvent`, `useDebounce` and `useThrottle`. The `edges` option of `useThrottle` is still migrated.
@@ -130,9 +131,12 @@ Deprecated names still work in v1, so they are not renamed: `useCallbackOncePerR
 These keep the same code but behave differently in v1:
 
 - `useScrollDirection`, `useVisualViewport`, `useNetworkStatus`, `usePageVisibility` and `useSafeAreaInset` return a fixed value on the first render and read the browser after mount.
-- `useStorageState` throws on a value JSON cannot hold unless `serializer` and `deserializer` are passed, and `refresh` no longer writes to storage.
+- `useStorageState` throws on a value JSON cannot hold unless `serializer` and `deserializer` are passed, and `refresh` deserializes the stored value again even when the stored string has not changed.
 - `subscribeKeyboardHeight` calls back right after subscribing. Each call that does not set `immediate` gets a `REP` line; pass `immediate: false` to keep the v0 behavior.
 - `useDebouncedCallback` and `useThrottledCallback` no longer skip a call that repeats the last value.
+- `usePrevious` compares with `Object.is` instead of `===` by default.
+- `useGeolocation` restarts a watch started with `startTracking()` when `enableHighAccuracy`, `maximumAge` or `timeout` changes.
+- `useImpressionRef` and `ImpressionArea` call `onImpressionStart` again when the element is seen after effects were cleaned up and run again, as inside `<Activity mode="hidden">`.
 
 ### After running
 
