@@ -4,7 +4,7 @@ description: Upgrade from react-simplikit v0 to v1
 
 # Migrating to v1
 
-v1 makes the hook interfaces predictable: time options carry their unit, everything but a value or a callback and its deps goes in an options object, and state hooks return `[value, actions]`. Most of these changes are mechanical, so a codemod rewrites them for you.
+v1 makes the hook interfaces predictable. Most of the changes are mechanical, so a codemod rewrites them for you.
 
 ## 1. Run the codemod
 
@@ -18,7 +18,7 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`.
 
-Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand. A few forms, such as a hook destructured from a namespace import, as in `const { useTimeout } = simplikit`, are skipped without a report, and the [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) lists them. Run the codemod once on v0 code: running it again on its own output changes nothing, but it can rewrite code you already moved to v1 by hand, such as those fixes.
+Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand. A few forms, such as a hook destructured from a namespace import, as in `const { useTimeout } = simplikit`, are skipped without a report, and the [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) lists them. Run the codemod once on v0 code, because it can rewrite code you already moved to v1 by hand.
 
 Next, upgrade. v1 requires React 18 or 19:
 
@@ -65,7 +65,7 @@ These changes keep the same code but behave differently, so no codemod can make 
 
 ### Browser hooks start from a fixed value
 
-`useScrollDirection`, `useVisualViewport`, `useNetworkStatus`, `usePageVisibility` and `useSafeAreaInset` return the same value on the first client render as on the server, and the browser value arrives after mount. This fixes a hydration mismatch, but code that read the browser value on the first render now sees the value below.
+`useScrollDirection`, `useVisualViewport`, `useNetworkStatus`, `usePageVisibility` and `useSafeAreaInset` return the same value on the first client render as on the server, and the browser value arrives after mount. Code that read the browser value on the first render now sees the value below.
 
 | Hook                 | First render                                      |
 | -------------------- | ------------------------------------------------- |
@@ -77,7 +77,7 @@ These changes keep the same code but behave differently, so no codemod can make 
 
 ### `useStorageState` checks JSON values
 
-Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path instead of storing a changed value. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` has not written to storage since 0.4.2, and it now deserializes the stored value again even when the stored string has not changed.
+Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed.
 
 ### `subscribeKeyboardHeight` calls back immediately
 
@@ -93,15 +93,15 @@ The default comparison of `usePrevious` is now `Object.is` instead of `===`. Ren
 
 ### `useGeolocation` restarts a manual watch when options change
 
-A watch started with `startTracking()` now restarts when `enableHighAccuracy`, `maximumAge` or `timeout` changes, as `mountBehavior: 'watch'` already did. Before, it kept the options it started with until you stopped and started it again.
+A watch started with `startTracking()` now restarts when `enableHighAccuracy`, `maximumAge` or `timeout` changes, as `mountBehavior: 'watch'` already did.
 
 ### `useImpressionRef` and `ImpressionArea` report a new start after effects run again
 
-When effects are cleaned up and run again while state is kept, as inside `<Activity mode="hidden">`, an end reported during cleanup is now followed by a new `onImpressionStart` once the element is seen again. Before, that start was dropped.
+When effects are cleaned up and run again while state is kept, as inside `<Activity mode="hidden">`, an end reported during cleanup is now followed by a new `onImpressionStart` once the element is seen again.
 
 ## Deprecated names
 
-These still work in v1 and only show a deprecation notice in your editor. Their arguments are unchanged, except the `edges` option of `useThrottle`: it changes as the table in step 2 shows, and the codemod makes that change for you. Replace them when convenient.
+These still work in v1 and only show a deprecation notice in your editor. Their arguments are unchanged, except the `edges` option of `useThrottle`, which the codemod rewrites for you. Replace them when convenient.
 
 | Deprecated                 | Use instead                                                          |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -110,6 +110,6 @@ These still work in v1 and only show a deprecation notice in your editor. Their 
 | `useDebounce`              | `useDebouncedCallback`<br>`useDebouncedState`<br>`useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`<br>`useThrottledState`<br>`useThrottledValue` |
 
-`usePageVisibilityEffect` takes the callback as `onChange` in its options object, so `useVisibilityEvent(callback, { immediate: true })` becomes `usePageVisibilityEffect({ onChange: callback, immediate: true })`. `useDebouncedCallback` and `useThrottledCallback` also take one options object, so `useDebounce(search, 300)` becomes `useDebouncedCallback({ callback: search, debounceMs: 300 })` and `useThrottle(track, 100)` becomes `useThrottledCallback({ callback: track, throttleMs: 100 })`.
+`usePageVisibilityEffect`, `useDebouncedCallback` and `useThrottledCallback` take the callback in an options object. For example, `useVisibilityEvent(callback, { immediate: true })` becomes `usePageVisibilityEffect({ onChange: callback, immediate: true })` and `useDebounce(search, 300)` becomes `useDebouncedCallback({ callback: search, debounceMs: 300 })`.
 
 The full list of changes is in the [v1.0.0 roadmap](https://github.com/toss/react-simplikit/issues/533) and the [changelog](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md).

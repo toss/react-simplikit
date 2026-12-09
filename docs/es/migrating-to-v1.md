@@ -4,7 +4,7 @@ description: Actualizar react-simplikit de v0 a v1
 
 # Migrar a v1
 
-v1 hace que las interfaces de los Hooks sean predecibles: las opciones de tiempo llevan su unidad en el nombre, todo lo que no sea un valor o un callback con sus deps va en un objeto de opciones, y los Hooks de estado devuelven `[value, actions]`. La mayoría de estos cambios son mecánicos, así que un codemod los reescribe por ti.
+v1 hace que las interfaces de los Hooks sean predecibles. La mayoría de estos cambios son mecánicos, así que un codemod los reescribe por ti.
 
 ## 1. Ejecutar el codemod
 
@@ -18,7 +18,7 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 Añade `--dry --print` para ver los cambios sin escribir archivos. El codemod solo modifica las llamadas importadas desde `react-simplikit`.
 
-El código que el codemod no puede reescribir con seguridad, como las opciones con claves renombradas pasadas en una variable, se queda como está y aparece en una línea `REP` con su archivo y su número de línea. Corrígelo a mano. Algunas formas, como un Hook tomado de una importación de espacio de nombres con `const { useTimeout } = simplikit`, se omiten sin aviso, y el [README del codemod](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) las enumera. Ejecuta el codemod una sola vez sobre código de v0: volver a ejecutarlo sobre su propio resultado no cambia nada, pero puede reescribir código que ya pasaste a v1 a mano, como esas correcciones.
+El código que el codemod no puede reescribir con seguridad, como las opciones con claves renombradas pasadas en una variable, se queda como está y aparece en una línea `REP` con su archivo y su número de línea. Corrígelo a mano. Algunas formas, como un Hook tomado de una importación de espacio de nombres con `const { useTimeout } = simplikit`, se omiten sin aviso, y el [README del codemod](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) las enumera. Ejecuta el codemod una sola vez sobre código de v0, porque puede reescribir código que ya pasaste a v1 a mano.
 
 A continuación, actualiza. v1 requiere React 18 o 19:
 
@@ -65,7 +65,7 @@ Con estos cambios el código sigue igual pero se comporta de otra forma, así qu
 
 ### Los Hooks del navegador empiezan con un valor fijo
 
-`useScrollDirection`, `useVisualViewport`, `useNetworkStatus`, `usePageVisibility` y `useSafeAreaInset` devuelven en el primer renderizado del cliente el mismo valor que en el servidor, y el valor del navegador llega después del montaje. Esto corrige un desajuste de hidratación, pero el código que leía el valor del navegador en el primer renderizado ahora recibe el valor de la tabla.
+`useScrollDirection`, `useVisualViewport`, `useNetworkStatus`, `usePageVisibility` y `useSafeAreaInset` devuelven en el primer renderizado del cliente el mismo valor que en el servidor, y el valor del navegador llega después del montaje. El código que leía el valor del navegador en el primer renderizado ahora recibe el valor de la tabla.
 
 | Hook                 | Primer renderizado                                |
 | -------------------- | ------------------------------------------------- |
@@ -77,7 +77,7 @@ Con estos cambios el código sigue igual pero se comporta de otra forma, así qu
 
 ### `useStorageState` valida los valores JSON
 
-Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta en lugar de guardar un valor alterado. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` no escribe en el almacenamiento desde la versión 0.4.2, y ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado.
+Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado.
 
 ### `subscribeKeyboardHeight` ejecuta el callback de inmediato
 
@@ -93,15 +93,15 @@ La comparación predeterminada de `usePrevious` ahora es `Object.is` en lugar de
 
 ### `useGeolocation` reinicia un seguimiento manual cuando cambian las opciones
 
-Un seguimiento iniciado con `startTracking()` ahora se reinicia cuando cambian `enableHighAccuracy`, `maximumAge` o `timeout`, como ya hacía `mountBehavior: 'watch'`. Antes conservaba las opciones con las que empezó hasta que lo detenías y lo volvías a iniciar.
+Un seguimiento iniciado con `startTracking()` ahora se reinicia cuando cambian `enableHighAccuracy`, `maximumAge` o `timeout`, como ya hacía `mountBehavior: 'watch'`.
 
 ### `useImpressionRef` e `ImpressionArea` avisan de un nuevo inicio cuando los efectos se vuelven a ejecutar
 
-Cuando los efectos se limpian y se vuelven a ejecutar sin perder el estado, como dentro de `<Activity mode="hidden">`, si durante la limpieza se avisó del fin, `onImpressionStart` ahora vuelve a llamarse en cuanto el elemento se ve de nuevo. Antes, ese inicio se perdía.
+Cuando los efectos se limpian y se vuelven a ejecutar sin perder el estado, como dentro de `<Activity mode="hidden">`, si durante la limpieza se avisó del fin, `onImpressionStart` ahora vuelve a llamarse en cuanto el elemento se ve de nuevo.
 
 ## Nombres obsoletos
 
-Estos nombres siguen funcionando en v1 y solo muestran un aviso de obsolescencia en tu editor. Sus argumentos no cambian, salvo la opción `edges` de `useThrottle`: cambia como indica la tabla del paso 2, y el codemod hace ese cambio por ti. Cámbialos cuando te venga bien.
+Estos nombres siguen funcionando en v1 y solo muestran un aviso de obsolescencia en tu editor. Sus argumentos no cambian, salvo la opción `edges` de `useThrottle`, que cambia, y el codemod hace ese cambio por ti. Cámbialos cuando te venga bien.
 
 | Obsoleto                   | Usa en su lugar                                                      |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -110,6 +110,6 @@ Estos nombres siguen funcionando en v1 y solo muestran un aviso de obsolescencia
 | `useDebounce`              | `useDebouncedCallback`<br>`useDebouncedState`<br>`useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`<br>`useThrottledState`<br>`useThrottledValue` |
 
-`usePageVisibilityEffect` recibe el callback como `onChange` dentro de su objeto de opciones, así que `useVisibilityEvent(callback, { immediate: true })` pasa a ser `usePageVisibilityEffect({ onChange: callback, immediate: true })`. `useDebouncedCallback` y `useThrottledCallback` también reciben un solo objeto de opciones, así que `useDebounce(search, 300)` pasa a ser `useDebouncedCallback({ callback: search, debounceMs: 300 })` y `useThrottle(track, 100)` pasa a ser `useThrottledCallback({ callback: track, throttleMs: 100 })`.
+`usePageVisibilityEffect`, `useDebouncedCallback` y `useThrottledCallback` reciben el callback en un objeto de opciones. Por ejemplo, `useVisibilityEvent(callback, { immediate: true })` pasa a ser `usePageVisibilityEffect({ onChange: callback, immediate: true })` y `useDebounce(search, 300)` pasa a ser `useDebouncedCallback({ callback: search, debounceMs: 300 })`.
 
 La lista completa de cambios está en la [hoja de ruta de v1.0.0](https://github.com/toss/react-simplikit/issues/533) y en el [registro de cambios](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md).

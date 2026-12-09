@@ -4,7 +4,7 @@ description: 将 react-simplikit 从 v0 升级到 v1
 
 # 迁移到 v1
 
-v1 让 Hook 的接口更容易预测：时间选项的名称带上单位，除了值或回调及其 deps 之外的参数都放进选项对象，状态 Hook 返回 `[value, actions]`。这些改动大多是机械性的，所以 codemod 会帮你完成改写。
+v1 让 Hook 的接口更容易预测。这些改动大多是机械性的，所以 codemod 会帮你完成改写。
 
 ## 1. 运行 codemod
 
@@ -18,7 +18,7 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用。
 
-无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。请手动修复这些代码。少数写法（例如通过 `const { useTimeout } = simplikit` 从命名空间导入中取出 Hook）会被直接跳过而不输出提示，[codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) 列出了这些写法。请只对 v0 代码运行一次 codemod：对它自己的输出再次运行不会产生改动，但你已经手动改为 v1 的代码（例如上面这些手动修复）可能会被再次改写。
+无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。请手动修复这些代码。少数写法（例如通过 `const { useTimeout } = simplikit` 从命名空间导入中取出 Hook）会被直接跳过而不输出提示，[codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) 列出了这些写法。请只对 v0 代码运行一次 codemod，因为你已经手动改为 v1 的代码可能会被再次改写。
 
 接着升级。v1 需要 React 18 或 19：
 
@@ -65,7 +65,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 
 ### 浏览器 Hook 从固定值开始
 
-`useScrollDirection`、`useVisualViewport`、`useNetworkStatus`、`usePageVisibility` 和 `useSafeAreaInset` 在客户端首次渲染时返回与服务端相同的值，浏览器的值在挂载后才会更新。这修复了 hydration 不匹配的问题，但在首次渲染时读取浏览器值的代码，现在会得到下表中的值。
+`useScrollDirection`、`useVisualViewport`、`useNetworkStatus`、`usePageVisibility` 和 `useSafeAreaInset` 在客户端首次渲染时返回与服务端相同的值，浏览器的值在挂载后才会更新。在首次渲染时读取浏览器值的代码，现在会得到下表中的值。
 
 | Hook                 | 首次渲染                                          |
 | -------------------- | ------------------------------------------------- |
@@ -77,7 +77,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 
 ### `useStorageState` 会检查 JSON 值
 
-不传 `serializer` 和 `deserializer` 时，如果设置的值无法用 JSON 表示，例如 `Date`、`Map`、`NaN` 或包含函数的对象，现在会抛出错误并指出该值所在的路径，而不是存入被 JSON 改动过的值。`defaultValue` 也会在挂载时以同样的方式检查，即使存储中已经有值。存储这类值时，请同时传入 `serializer` 和 `deserializer`。两者必须一起传入，只传其中一个会产生类型错误，并在运行时被忽略。状态的类型也从 `Serializable<T>` 改为 `T`，所以传入 `defaultValue: null` 时，`useStorageState<string | null>` 的状态类型从 `string` 变为 `string | null`。`refresh` 从 0.4.2 起就不再写入存储，现在即使存储的字符串没有变化，它也会重新反序列化该值。
+不传 `serializer` 和 `deserializer` 时，如果设置的值无法用 JSON 表示，例如 `Date`、`Map`、`NaN` 或包含函数的对象，现在会抛出错误并指出该值所在的路径。`defaultValue` 也会在挂载时以同样的方式检查，即使存储中已经有值。存储这类值时，请同时传入 `serializer` 和 `deserializer`。两者必须一起传入，只传其中一个会产生类型错误，并在运行时被忽略。状态的类型也从 `Serializable<T>` 改为 `T`，所以传入 `defaultValue: null` 时，`useStorageState<string | null>` 的状态类型从 `string` 变为 `string | null`。现在即使存储的字符串没有变化，`refresh` 也会重新反序列化该值。
 
 ### `subscribeKeyboardHeight` 会立即调用回调
 
@@ -93,15 +93,15 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 
 ### `useGeolocation` 会在选项变化时重新开始手动 watch
 
-通过 `startTracking()` 开始的 watch，现在会在 `enableHighAccuracy`、`maximumAge` 或 `timeout` 变化时用新选项重新开始，与 `mountBehavior: 'watch'` 原本的行为一致。以前它会一直使用开始时的选项，直到停止后再重新开始。
+通过 `startTracking()` 开始的 watch，现在会在 `enableHighAccuracy`、`maximumAge` 或 `timeout` 变化时用新选项重新开始，与 `mountBehavior: 'watch'` 原本的行为一致。
 
 ### `useImpressionRef` 和 `ImpressionArea` 在 effect 重新运行后会再次通知曝光开始
 
-当状态保留、effect 被清理后重新运行时（例如在 `<Activity mode="hidden">` 内），如果清理时通知了曝光结束，现在元素再次可见时会再调用一次 `onImpressionStart`。以前，这次曝光开始会被漏掉。
+当状态保留、effect 被清理后重新运行时（例如在 `<Activity mode="hidden">` 内），如果清理时通知了曝光结束，现在元素再次可见时会再调用一次 `onImpressionStart`。
 
 ## 已弃用的名称
 
-这些名称在 v1 中仍然可用，只会在编辑器中显示弃用提示。它们的参数也没有变化，只有 `useThrottle` 的 `edges` 选项会按第 2 步的表格所示改变，这一改动由 codemod 完成。方便时再替换即可。
+这些名称在 v1 中仍然可用，只会在编辑器中显示弃用提示。它们的参数也没有变化，只有 `useThrottle` 的 `edges` 选项会改变，这一改动由 codemod 完成。方便时再替换即可。
 
 | 已弃用                     | 改用                                                                 |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -110,6 +110,6 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | `useDebounce`              | `useDebouncedCallback`<br>`useDebouncedState`<br>`useDebouncedValue` |
 | `useThrottle`              | `useThrottledCallback`<br>`useThrottledState`<br>`useThrottledValue` |
 
-`usePageVisibilityEffect` 通过选项对象中的 `onChange` 接收回调，所以 `useVisibilityEvent(callback, { immediate: true })` 变为 `usePageVisibilityEffect({ onChange: callback, immediate: true })`。`useDebouncedCallback` 和 `useThrottledCallback` 同样接收一个选项对象，所以 `useDebounce(search, 300)` 变为 `useDebouncedCallback({ callback: search, debounceMs: 300 })`，`useThrottle(track, 100)` 变为 `useThrottledCallback({ callback: track, throttleMs: 100 })`。
+`usePageVisibilityEffect`、`useDebouncedCallback` 和 `useThrottledCallback` 通过选项对象接收回调。例如，`useVisibilityEvent(callback, { immediate: true })` 变为 `usePageVisibilityEffect({ onChange: callback, immediate: true })`，`useDebounce(search, 300)` 变为 `useDebouncedCallback({ callback: search, debounceMs: 300 })`。
 
 完整的改动列表见 [v1.0.0 路线图](https://github.com/toss/react-simplikit/issues/533)和[更新日志](https://github.com/toss/react-simplikit/blob/main/packages/react-simplikit/CHANGELOG.md)。
