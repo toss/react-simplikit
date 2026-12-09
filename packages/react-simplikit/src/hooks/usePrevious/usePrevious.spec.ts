@@ -75,7 +75,7 @@ describe('usePrevious', () => {
 
       return Object.entries(prev).every(([key, value]) => next[key] === value);
     };
-    const { result, rerender } = await renderHookSSR(({ state }) => usePrevious(state, compareObject), {
+    const { result, rerender } = await renderHookSSR(({ state }) => usePrevious(state, { equalityFn: compareObject }), {
       initialProps: { state: { hello: 'world' }, otherState: 1 },
     });
 

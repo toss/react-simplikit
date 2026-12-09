@@ -8,9 +8,7 @@
 ```ts
 function useInputState(
   initialValue: string | (() => string) = '',
-  transformValue: (nextValue: string, previousValue: string) => string = (
-    nextValue: string
-  ) => nextValue
+  options?: Object
 ): [
   value: string,
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>,
@@ -26,9 +24,19 @@ function useInputState(
 />
 
 <Interface
-  name="transformValue"
-  type="(nextValue: string, previousValue: string) => string"
-  description="入力値を変換する関数です。前の状態値を第2引数として受け取ります。デフォルトは次の入力値をそのまま返す恒等関数です。"
+  name="options"
+  type="Object"
+  description="オプションオブジェクト。"
+  :nested="[
+    {
+      name: 'options.transformValue',
+      type: '(nextValue: string, previousValue: string) => string',
+      required: false,
+      defaultValue: '(nextValue: string) => nextValue',
+      description:
+        '入力値を変換する関数です。前の状態値を第2引数として受け取ります。デフォルトは次の入力値をそのまま返す恒等関数です。',
+    },
+  ]"
 />
 
 ### 戻り値

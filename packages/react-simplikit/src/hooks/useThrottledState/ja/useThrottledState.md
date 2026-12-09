@@ -17,8 +17,7 @@
 ```ts
 function useThrottledState<T>(
   initialValue: T,
-  throttleMs: number,
-  options?: ThrottleOptions
+  options: Object
 ): [state: T, setState: Dispatch<SetStateAction<T>>];
 ```
 
@@ -33,16 +32,16 @@ function useThrottledState<T>(
 
 <Interface
   required
-  name="throttleMs"
-  type="number"
-  description="スロットリングの区間の長さ（ミリ秒単位）。"
-/>
-
-<Interface
   name="options"
-  type="ThrottleOptions"
+  type="Object"
   description="スロットリングの動作を設定するオプション。"
   :nested="[
+    {
+      name: 'options.throttleMs',
+      type: 'number',
+      required: true,
+      description: 'スロットリングの区間の長さ（ミリ秒単位）。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -90,7 +89,7 @@ function useThrottledState<T>(
 import { useThrottledState } from 'react-simplikit';
 
 function ScrollPosition() {
-  const [scrollTop, setScrollTop] = useThrottledState(0, 200);
+  const [scrollTop, setScrollTop] = useThrottledState(0, { throttleMs: 200 });
 
   return (
     <div onScroll={e => setScrollTop(e.currentTarget.scrollTop)}>

@@ -9,7 +9,7 @@
 ```ts
 function useOutsideClickEffect(
   container: HTMLElement | (HTMLElement | null)[] | null,
-  callback: () => void
+  options: Object
 ): void;
 ```
 
@@ -19,14 +19,23 @@ function useOutsideClickEffect(
   required
   name="container"
   type="HTMLElement | (HTMLElement | null)[] | null"
-  description="単一の HTML 要素、HTML 要素や <code>null</code> を含む配列、または <code>null</code> です。配列内の <code>null</code> は無視されます。HTML 要素が一つも残らない場合、コールバックは実行されません。"
+  description="単一の HTML 要素、HTML 要素や <code>null</code> を含む配列、または <code>null</code> です。配列内の <code>null</code> は無視されます。HTML 要素が一つも残らない場合、<code>onOutsideClick</code> は実行されません。"
 />
 
 <Interface
   required
-  name="callback"
-  type="() => void"
-  description="指定したコンテナーの外側がクリックされたときに実行する関数です。"
+  name="options"
+  type="Object"
+  description="オプションオブジェクト。"
+  :nested="[
+    {
+      name: 'options.onOutsideClick',
+      type: '() => void',
+      required: true,
+      description:
+        '指定したコンテナーの外側がクリックされたときに実行する関数です。',
+    },
+  ]"
 />
 
 ### 戻り値
@@ -42,8 +51,10 @@ import { useState } from 'react';
 function Example() {
   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
 
-  useOutsideClickEffect(wrapperEl, () => {
-    console.log('Outside clicked!');
+  useOutsideClickEffect(wrapperEl, {
+    onOutsideClick: () => {
+      console.log('Outside clicked!');
+    },
   });
 
   return <div ref={setWrapperEl}>Content</div>;

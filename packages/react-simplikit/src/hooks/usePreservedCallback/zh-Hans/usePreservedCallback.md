@@ -8,16 +8,25 @@
 function usePreservedCallback<
   Arguments extends any[] = any[],
   ReturnValue = unknown,
->(callback: (...args: any[]) => any): (...args: any[]) => any;
+>(options: Object): (...args: any[]) => any;
 ```
 
 ### 参数
 
 <Interface
   required
-  name="callback"
-  type="(...args: any[]) => any"
-  description="要保留的函数。即使在组件重复渲染时，它也始终引用最新的状态或 props。"
+  name="options"
+  type="Object"
+  description="选项对象。"
+  :nested="[
+    {
+      name: 'options.callback',
+      type: '(...args: any[]) => any',
+      required: true,
+      description:
+        '要保留的函数。即使在组件重复渲染时，它也始终引用最新的状态或 props。',
+    },
+  ]"
 />
 
 ### 返回值
@@ -37,9 +46,11 @@ import { useState } from 'react';
 function Counter() {
   const [count, setCount] = useState(0);
 
-  const handleClick = usePreservedCallback(() => {
-    console.log(`Current count: ${count}`);
-    setCount(prev => prev + 1);
+  const handleClick = usePreservedCallback({
+    callback: () => {
+      console.log(`Current count: ${count}`);
+      setCount(prev => prev + 1);
+    },
   });
 
   return <button onClick={handleClick}>Click me</button>;

@@ -12,19 +12,19 @@ describe('useDebouncedValue', () => {
   });
 
   it('is safe on server side rendering', () => {
-    const result = renderHookSSR.serverOnly(() => useDebouncedValue('a', 100));
+    const result = renderHookSSR.serverOnly(() => useDebouncedValue('a', { debounceMs: 100 }));
 
     expect(result.current).toBe('a');
   });
 
   it('returns the initial value on first render', () => {
-    const { result } = renderHookSSR(() => useDebouncedValue('a', 100));
+    const { result } = renderHookSSR(() => useDebouncedValue('a', { debounceMs: 100 }));
 
     expect(result.current).toBe('a');
   });
 
   it('keeps the previous value until wait elapses, then follows the new value', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, 100), {
+    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, { debounceMs: 100 }), {
       initialProps: { value: 'a' },
     });
 
@@ -42,8 +42,25 @@ describe('useDebouncedValue', () => {
     expect(result.current).toBe('b');
   });
 
+  it('does not restart the wait when a new options object is passed on rerender', () => {
+    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, { debounceMs: 100 }), {
+      initialProps: { value: 'a' },
+    });
+
+    rerender({ value: 'b' });
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    rerender({ value: 'b' });
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+
+    expect(result.current).toBe('b');
+  });
+
   it('collapses several changes inside the window into the last one', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, 100), {
+    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, { debounceMs: 100 }), {
       initialProps: { value: 'a' },
     });
 
@@ -64,9 +81,12 @@ describe('useDebouncedValue', () => {
   });
 
   it('applies the first change after an idle period immediately when leading is true', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, 100, { leading: true }), {
-      initialProps: { value: 'a' },
-    });
+    const { result, rerender } = renderHookSSR(
+      ({ value }) => useDebouncedValue(value, { debounceMs: 100, leading: true }),
+      {
+        initialProps: { value: 'a' },
+      }
+    );
 
     // idle for one full window before the sequence under test starts
     act(() => {
@@ -87,7 +107,7 @@ describe('useDebouncedValue', () => {
 
   it('applies only the first change when leading is true and trailing is false', () => {
     const { result, rerender } = renderHookSSR(
-      ({ value }) => useDebouncedValue(value, 100, { leading: true, trailing: false }),
+      ({ value }) => useDebouncedValue(value, { debounceMs: 100, leading: true, trailing: false }),
       { initialProps: { value: 'a' } }
     );
 
@@ -107,7 +127,7 @@ describe('useDebouncedValue', () => {
 
   it('never updates when both leading and trailing are false', () => {
     const { result, rerender } = renderHookSSR(
-      ({ value }) => useDebouncedValue(value, 100, { leading: false, trailing: false }),
+      ({ value }) => useDebouncedValue(value, { debounceMs: 100, leading: false, trailing: false }),
       { initialProps: { value: 'a' } }
     );
 
@@ -119,9 +139,12 @@ describe('useDebouncedValue', () => {
   });
 
   it('does not open a window on mount, so a change right after mount is leading', () => {
-    const { result, rerender } = renderHookSSR(({ value }) => useDebouncedValue(value, 100, { leading: true }), {
-      initialProps: { value: 'a' },
-    });
+    const { result, rerender } = renderHookSSR(
+      ({ value }) => useDebouncedValue(value, { debounceMs: 100, leading: true }),
+      {
+        initialProps: { value: 'a' },
+      }
+    );
 
     act(() => {
       vi.advanceTimersByTime(10);
@@ -135,7 +158,7 @@ describe('useDebouncedValue', () => {
     const seen: string[] = [];
     const { rerender } = renderHookSSR(
       ({ value }) => {
-        const debounced = useDebouncedValue(value, 100);
+        const debounced = useDebouncedValue(value, { debounceMs: 100 });
         seen.push(debounced);
         return debounced;
       },
@@ -155,7 +178,7 @@ describe('useDebouncedValue', () => {
   });
 
   it('still converges when wait changes while an update is pending', () => {
-    const { result, rerender } = renderHookSSR(({ value, wait }) => useDebouncedValue(value, wait), {
+    const { result, rerender } = renderHookSSR(({ value, wait }) => useDebouncedValue(value, { debounceMs: wait }), {
       initialProps: { value: 'a', wait: 100 },
     });
 
@@ -173,7 +196,7 @@ describe('useDebouncedValue', () => {
   });
 
   it('cancels the pending update on unmount', () => {
-    const { result, rerender, unmount } = renderHookSSR(({ value }) => useDebouncedValue(value, 100), {
+    const { result, rerender, unmount } = renderHookSSR(({ value }) => useDebouncedValue(value, { debounceMs: 100 }), {
       initialProps: { value: 'a' },
     });
 
@@ -188,16 +211,19 @@ describe('useDebouncedValue', () => {
 
   it('returns a function value as-is instead of calling it', () => {
     const fn = () => 'result';
-    const { result } = renderHookSSR(() => useDebouncedValue(fn, 100));
+    const { result } = renderHookSSR(() => useDebouncedValue(fn, { debounceMs: 100 }));
 
     expect(result.current).toBe(fn);
   });
 
   it('treats a change right after mount as leading under StrictMode double effects', () => {
-    const { result, rerender } = renderHook(({ value }) => useDebouncedValue(value, 100, { leading: true }), {
-      initialProps: { value: 'a' },
-      wrapper: StrictMode,
-    });
+    const { result, rerender } = renderHook(
+      ({ value }) => useDebouncedValue(value, { debounceMs: 100, leading: true }),
+      {
+        initialProps: { value: 'a' },
+        wrapper: StrictMode,
+      }
+    );
 
     expect(result.current).toBe('a');
 

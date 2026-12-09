@@ -5,10 +5,7 @@
 ## 인터페이스
 
 ```ts
-function usePrevious<T>(
-  state: T,
-  equalityFn?: (prev: T, next: T) => boolean
-): T;
+function usePrevious<T>(state: T, options?: Object): T;
 ```
 
 ### 파라미터
@@ -21,9 +18,18 @@ function usePrevious<T>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(prev: T, next: T) => boolean"
-  description="두 상태가 동일한지를 결정하는 선택적 함수예요. 기본적으로는 <code>Object.is</code>를 사용하여 비교해요."
+  name="options"
+  type="Object"
+  description="옵션 객체예요."
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(prev: T, next: T) => boolean',
+      required: false,
+      description:
+        '두 상태가 같은지 판단하는 선택적 함수예요. 기본적으로는 <code>Object.is</code>로 비교해요.',
+    },
+  ]"
 />
 
 ### 반환 값

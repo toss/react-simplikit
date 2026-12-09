@@ -80,8 +80,10 @@ export function useMap<K, V>(initialValue: MapOrEntries<K, V> = new Map()): UseM
     });
   }, []);
 
-  const reset = usePreservedCallback(() => {
-    setMap(() => new Map(initialValue));
+  const reset = usePreservedCallback({
+    callback: () => {
+      setMap(() => new Map(initialValue));
+    },
   });
 
   const actions = useMemo<MapActions<K, V>>(() => {

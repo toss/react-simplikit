@@ -26,19 +26,19 @@ describe('useDebouncedState', () => {
   });
 
   it('is safe on server side rendering', async () => {
-    const result = renderHookSSR.serverOnly(() => useDebouncedState('a', 100));
+    const result = renderHookSSR.serverOnly(() => useDebouncedState('a', { debounceMs: 100 }));
     const { getValue } = actions(result);
     expect(getValue()).toBe('a');
   });
 
   it('should return the initial value', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100));
+    const { result } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100 }));
     const { getValue } = actions(result);
     expect(getValue()).toBe('a');
   });
 
   it('should update only on the trailing edge by default debounce options', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100));
+    const { result } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -56,7 +56,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should debounce continuous state updates', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100));
+    const { result } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -80,7 +80,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should update on leading and trailing edges when both are enabled', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100, { leading: true, trailing: true }));
+    const { result } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100, leading: true, trailing: true }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -103,7 +103,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should update only on the leading edge when trailing is false', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100, { leading: true, trailing: false }));
+    const { result } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100, leading: true, trailing: false }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -125,7 +125,9 @@ describe('useDebouncedState', () => {
   });
 
   it('should not update when both edges are disabled', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100, { leading: false, trailing: false }));
+    const { result } = renderHookSSR(() =>
+      useDebouncedState('a', { debounceMs: 100, leading: false, trailing: false })
+    );
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -140,7 +142,7 @@ describe('useDebouncedState', () => {
   it('should discard a pending value when returning to the current state', () => {
     const valueLog: string[] = [];
     const { result } = renderHookSSR(() => {
-      const state = useDebouncedState('a', 100);
+      const state = useDebouncedState('a', { debounceMs: 100 });
       valueLog.push(state[0]);
       return state;
     });
@@ -164,7 +166,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should support updater functions followed by direct value updates', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('a', 100));
+    const { result } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue(prev => prev + 'b');
@@ -181,7 +183,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should apply only the last updater function during continuous updates', () => {
-    const { result } = renderHookSSR(() => useDebouncedState('z', 100));
+    const { result } = renderHookSSR(() => useDebouncedState('z', { debounceMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue(prev => prev + 'b');
@@ -197,7 +199,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should apply a direct value after an updater without a render in between', () => {
-    const { result } = renderHookSSR(() => useDebouncedState(0, 100, { leading: true }));
+    const { result } = renderHookSSR(() => useDebouncedState(0, { debounceMs: 100, leading: true }));
     const { getValue, setValue } = actions(result);
 
     act(() => {
@@ -211,7 +213,7 @@ describe('useDebouncedState', () => {
 
   it('should store a function initial value without calling it', () => {
     const fn = vi.fn(() => 'result');
-    const { result } = renderHookSSR(() => useDebouncedState(fn, 100));
+    const { result } = renderHookSSR(() => useDebouncedState(fn, { debounceMs: 100 }));
 
     expect(result.current[0]).toBe(fn);
     expect(fn).not.toHaveBeenCalled();
@@ -220,7 +222,7 @@ describe('useDebouncedState', () => {
   it('should store a function update without calling it', () => {
     const initialFn = () => 'initial';
     const nextFn = vi.fn(() => 'next');
-    const { result } = renderHookSSR(() => useDebouncedState(initialFn, 100));
+    const { result } = renderHookSSR(() => useDebouncedState(initialFn, { debounceMs: 100 }));
 
     const { getValue, setValue } = actions(result);
 
@@ -235,7 +237,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should reset debouncing when debounceMs changes', () => {
-    const { result, rerender } = renderHookSSR(({ debounceMs }) => useDebouncedState('a', debounceMs), {
+    const { result, rerender } = renderHookSSR(({ debounceMs }) => useDebouncedState('a', { debounceMs }), {
       initialProps: { debounceMs: 100 },
     });
     const { getValue, setValue } = actions(result);
@@ -253,7 +255,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should reset debouncing when debounce options changes', () => {
-    const { result, rerender } = renderHookSSR(({ leading }) => useDebouncedState('a', 100, { leading }), {
+    const { result, rerender } = renderHookSSR(({ leading }) => useDebouncedState('a', { debounceMs: 100, leading }), {
       initialProps: { leading: false },
     });
     const { getValue, setValue } = actions(result);
@@ -268,7 +270,7 @@ describe('useDebouncedState', () => {
   });
 
   it('should cancel pending updates on unmount', () => {
-    const { result, unmount } = renderHookSSR(() => useDebouncedState('a', 100));
+    const { result, unmount } = renderHookSSR(() => useDebouncedState('a', { debounceMs: 100 }));
     const { setValue } = actions(result);
 
     setValue('b');

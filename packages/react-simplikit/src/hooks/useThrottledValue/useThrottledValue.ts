@@ -24,8 +24,8 @@ type ThrottleOptions = {
  *
  * @template T - The type of the value.
  * @param {T} value - The value to throttle.
- * @param {number} throttleMs - The length of the throttle window in milliseconds.
- * @param {ThrottleOptions} [options] - Configuration options for throttle behavior.
+ * @param {Object} options - Configuration options for throttle behavior.
+ * @param {number} options.throttleMs - The length of the throttle window in milliseconds.
  * @param {boolean} [options.leading=true] - If `true`, the first change in a window is applied immediately.
  * @param {boolean} [options.trailing=true] - If `true`, the last change in a window is applied `throttleMs` milliseconds after that change.
  *
@@ -37,7 +37,7 @@ type ThrottleOptions = {
  *
  * function ScrollProgress() {
  *   const [scrollY, setScrollY] = useState(0);
- *   const throttledScrollY = useThrottledValue(scrollY, 100);
+ *   const throttledScrollY = useThrottledValue(scrollY, { throttleMs: 100 });
  *
  *   return (
  *     <div onScroll={e => setScrollY(e.currentTarget.scrollTop)}>
@@ -48,8 +48,7 @@ type ThrottleOptions = {
  */
 export function useThrottledValue<T>(
   value: T,
-  throttleMs: number,
-  { leading = true, trailing = true }: ThrottleOptions = {}
+  { throttleMs, leading = true, trailing = true }: ThrottleOptions & { throttleMs: number }
 ): T {
   const [throttledValue, setThrottledValue] = useState(() => value);
   const throttled = useThrottle((next: T) => setThrottledValue(() => next), throttleMs, {

@@ -19,11 +19,7 @@
 ## インターフェース
 
 ```ts
-function useDebouncedValue<T>(
-  value: T,
-  debounceMs: number,
-  options?: DebounceOptions
-): T;
+function useDebouncedValue<T>(value: T, options: Object): T;
 ```
 
 ### パラメータ
@@ -37,16 +33,16 @@ function useDebouncedValue<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="最後の変更から更新まで待機する時間（ミリ秒単位）。"
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="デバウンスの動作を設定するオプション。"
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description: '最後の変更から更新まで待機する時間（ミリ秒単位）。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -78,7 +74,7 @@ import { useState } from 'react';
 
 function SearchInput() {
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
 
   return (
     <>

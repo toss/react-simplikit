@@ -10,16 +10,25 @@
 function usePreservedCallback<
   Arguments extends any[] = any[],
   ReturnValue = unknown,
->(callback: (...args: any[]) => any): (...args: any[]) => any;
+>(options: Object): (...args: any[]) => any;
 ```
 
 ### パラメータ
 
 <Interface
   required
-  name="callback"
-  type="(...args: any[]) => any"
-  description="参照を維持する関数です。コンポーネントが再レンダリングされても、常に最新の状態や props を参照します。"
+  name="options"
+  type="Object"
+  description="オプションオブジェクト。"
+  :nested="[
+    {
+      name: 'options.callback',
+      type: '(...args: any[]) => any',
+      required: true,
+      description:
+        '参照を維持する関数です。コンポーネントが再レンダリングされても、常に最新の状態や props を参照します。',
+    },
+  ]"
 />
 
 ### 戻り値
@@ -39,9 +48,11 @@ import { useState } from 'react';
 function Counter() {
   const [count, setCount] = useState(0);
 
-  const handleClick = usePreservedCallback(() => {
-    console.log(`Current count: ${count}`);
-    setCount(prev => prev + 1);
+  const handleClick = usePreservedCallback({
+    callback: () => {
+      console.log(`Current count: ${count}`);
+      setCount(prev => prev + 1);
+    },
   });
 
   return <button onClick={handleClick}>Click me</button>;

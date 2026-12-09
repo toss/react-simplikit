@@ -9,7 +9,7 @@ This provides more control over when effects run beyond just dependency changes.
 function useConditionalEffect<T extends DependencyList>(
   effect: EffectCallback,
   deps: DependencyList,
-  condition: (prevDeps: T | undefined, currentDeps: T) => boolean
+  options: Object
 ): void;
 ```
 
@@ -31,9 +31,18 @@ function useConditionalEffect<T extends DependencyList>(
 
 <Interface
   required
-  name="condition"
-  type="(prevDeps: T | undefined, currentDeps: T) => boolean"
-  description="Function that determines if the effect should run based on previous and current deps. <br />- On the initial render, <code>prevDeps</code> will be <code>undefined</code>. Your <code>condition</code> function should handle this case. <br />- If you want your effect to run on the initial render, return <code>true</code> when <code>prevDeps</code> is <code>undefined</code>. <br />- If you don't want your effect to run on the initial render, return <code>false</code> when <code>prevDeps</code> is <code>undefined</code>."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.condition',
+      type: '(prevDeps: T | undefined, currentDeps: T) => boolean',
+      required: true,
+      description:
+        'Function that determines if the effect should run based on previous and current deps. <br />- On the initial render, <code>prevDeps</code> will be <code>undefined</code>. Your <code>condition</code> function should handle this case. <br />- If you want your effect to run on the initial render, return <code>true</code> when <code>prevDeps</code> is <code>undefined</code>. <br />- If you don\'t want your effect to run on the initial render, return <code>false</code> when <code>prevDeps</code> is <code>undefined</code>.',
+    },
+  ]"
 />
 
 ### Return Value
@@ -54,9 +63,11 @@ function Component() {
       console.log(`Count increased to ${count}`);
     },
     [count],
-    (prevDeps, currentDeps) => {
-      // Only run when count is defined and has increased
-      return prevDeps && currentDeps[0] > prevDeps[0];
+    {
+      condition: (prevDeps, currentDeps) => {
+        // Only run when count is defined and has increased
+        return prevDeps && currentDeps[0] > prevDeps[0];
+      },
     }
   );
 

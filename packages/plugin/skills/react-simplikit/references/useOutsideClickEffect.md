@@ -9,7 +9,7 @@ To treat several elements as inside without keeping each of them in state, use [
 ```ts
 function useOutsideClickEffect(
   container: HTMLElement | (HTMLElement | null)[] | null,
-  callback: () => void
+  options: Object
 ): void;
 ```
 
@@ -19,14 +19,23 @@ function useOutsideClickEffect(
   required
   name="container"
   type="HTMLElement | (HTMLElement | null)[] | null"
-  description="A single HTML element, an array of HTML elements or <code>null</code> values, or <code>null</code>. <code>null</code> entries are ignored. If no HTML elements remain, the callback is not executed."
+  description="A single HTML element, an array of HTML elements or <code>null</code> values, or <code>null</code>. <code>null</code> entries are ignored. If no HTML elements remain, <code>onOutsideClick</code> is not executed."
 />
 
 <Interface
   required
-  name="callback"
-  type="() => void"
-  description="A function that is executed when clicking outside the specified container(s)."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.onOutsideClick',
+      type: '() => void',
+      required: true,
+      description:
+        'A function that is executed when clicking outside the specified container(s).',
+    },
+  ]"
 />
 
 ### Return Value
@@ -42,8 +51,10 @@ import { useState } from 'react';
 function Example() {
   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
 
-  useOutsideClickEffect(wrapperEl, () => {
-    console.log('Outside clicked!');
+  useOutsideClickEffect(wrapperEl, {
+    onOutsideClick: () => {
+      console.log('Outside clicked!');
+    },
   });
 
   return <div ref={setWrapperEl}>Content</div>;

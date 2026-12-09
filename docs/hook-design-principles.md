@@ -49,17 +49,40 @@ Coding style principles extracted from CLAUDE.md + AGENTS.md + internal skills.
 
 > C1 and C7 are marked 🟡 inline because they are project conventions rather than React-wide best practices. C14 is listed in its own 🟡 section below.
 
-#### C1. Always Return Objects 🟡
+#### C1. Return Value Shape 🟡
 
-Return objects even for single values — `{ value }` form. Objects are order-independent, self-documenting via named fields, and extensible without breaking changes.
+The shape follows what the hook returns. A single value comes back as is, state with its actions comes back as a tuple, and anything else comes back as an object.
 
-> Note: This is a **project convention**. React docs say "Hooks may return arbitrary values." React's own `useState` returns a tuple. We chose objects for extensibility.
+| The hook returns                   | Shape                                             |
+| ---------------------------------- | ------------------------------------------------- |
+| A single value                     | The value itself                                  |
+| State and one action               | A tuple, `[state, action]`                        |
+| State and two or more actions      | A tuple, `[state, actions]`, actions in an object |
+| Anything else, or a growing result | An object                                         |
+
+> Note: The tuple follows React's `useState`, so callers name the state and the action themselves. Putting two or more actions in one object, and returning other results as objects so a field can be added without a breaking change, is a **project convention**.
 > 📖 [react.dev — Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
 ```ts
-function useDebounce<T>(value: T, delay: number): { value: T };
-function useToggle(init: boolean): { value: boolean; toggle: () => void };
-function usePagination(): { page: number; next: () => void; prev: () => void };
+// ✅ A single value
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
+
+// ✅ State and one action
+function useToggle(initialValue?: boolean): [boolean, () => void];
+
+// ✅ State and two or more actions
+function useBooleanState(
+  initialValue?: boolean
+): [boolean, { setTrue: () => void; setFalse: () => void; toggle: () => void }];
+
+// ✅ Anything else: an object that can grow
+function useKeyboardHeight(): { keyboardHeight: number };
+
+// ❌ A single value wrapped in an object
+function useDebouncedValue<T>(
+  value: T,
+  options: { debounceMs: number }
+): { value: T };
 ```
 
 #### C2. SSR-Safe Initialization
@@ -121,7 +144,7 @@ Use generics `<T>`. `any` propagates and defeats the type system, so lint reject
 
 ```ts
 // ✅ Generic
-function useDebounce<T>(value: T, delay: number): T;
+function useDebouncedValue<T>(value: T, options: { debounceMs: number }): T;
 
 // ✅ Caller's function: its parameter types come from the caller's annotations
 function useThrottle<F extends (...args: CallerTypedArgs) => unknown>(
@@ -147,30 +170,44 @@ const controlled = valueProp !== undefined; // ✅ when distinction needed
 if (count) { ... }                         // ❌ fails when count = 0
 ```
 
-#### C7. Object Parameters 🟡
+#### C7. Parameter Shape 🟡
 
-Hook params as object props, not positional args. Order-independent, self-documenting, extensible without breaking changes.
+A value, or a callback with its deps, is a positional argument. Everything else goes in a trailing options object, so every option is named at the call site and a new option never breaks existing calls.
 
-> Note: This is a **project convention**. React's own hooks use positional args (`useState(initialValue)`). We chose objects for extensibility and self-documentation.
+| The hook takes      | Shape                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| A value             | The value first, everything else in a trailing options object                      |
+| Only a callback     | One options object                                                                 |
+| A callback and deps | `(callback, deps)`, like `useEffect`, everything else in a trailing options object |
+
+> Note: Positional values and `(callback, deps)` follow React's own hooks (`useState(initialValue)`, `useEffect(callback, deps)`). Putting every other argument in a named options object is a **project convention**.
 
 ```ts
-// ✅ Object params
-function useDebounce<T>({
-  value,
-  delay,
-  leading,
-}: {
-  value: T;
-  delay: number;
-  leading?: boolean;
-}): { value: T };
-
-// ❌ Positional params
-function useDebounce<T>(
+// ✅ A value: the value first, options after it
+function useDebouncedValue<T>(
   value: T,
-  delay: number,
-  leading?: boolean
-): { value: T };
+  options: { debounceMs: number; leading?: boolean }
+): T;
+
+// ✅ Only a callback: one options object
+function useInterval(options: { onTick: () => void; delayMs: number }): void;
+
+// ✅ A callback and deps: like useEffect, options after them
+function useAsyncEffect(
+  effect: () => Promise<void>,
+  deps?: DependencyList
+): void;
+function useConditionalEffect<T extends DependencyList>(
+  effect: EffectCallback,
+  deps: T,
+  options: { condition: (prevDeps: T | undefined, currentDeps: T) => boolean }
+): void;
+
+// ❌ An unnamed second argument
+function useDebouncedValue<T>(value: T, debounceMs: number): T;
+
+// ❌ A positional callback next to an options object
+function useInterval(onTick: () => void, options: { delayMs: number }): void;
 ```
 
 #### C8. Guard Clauses (Early Return)
@@ -204,10 +241,10 @@ All public APIs must have `@description` + `@param` + `@returns` + `@example`. E
 /**
  * @description Delays value updates until after a specified period of inactivity.
  * @param value - The value to debounce
- * @param delay - Delay in milliseconds
+ * @param options.debounceMs - Delay in milliseconds
  * @returns The debounced value
  * @example
- * const debouncedQuery = useDebounce(query, 300);
+ * const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
  */
 ```
 

@@ -27,8 +27,8 @@ type DebounceOptions = {
  *
  * @template T - The type of the value.
  * @param {T} value - The value to debounce.
- * @param {number} debounceMs - The number of milliseconds to wait after the last change before updating.
- * @param {DebounceOptions} [options] - Configuration options for debounce behavior.
+ * @param {Object} options - Configuration options for debounce behavior.
+ * @param {number} options.debounceMs - The number of milliseconds to wait after the last change before updating.
  * @param {boolean} [options.leading=false] - If `true`, the first change after an idle period is applied immediately.
  * @param {boolean} [options.trailing=true] - If `true`, the last change is applied after `debounceMs` milliseconds.
  *
@@ -40,7 +40,7 @@ type DebounceOptions = {
  *
  * function SearchInput() {
  *   const [query, setQuery] = useState('');
- *   const debouncedQuery = useDebouncedValue(query, 300);
+ *   const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
  *
  *   return (
  *     <>
@@ -55,8 +55,7 @@ type DebounceOptions = {
  */
 export function useDebouncedValue<T>(
   value: T,
-  debounceMs: number,
-  { leading = false, trailing = true }: DebounceOptions = {}
+  { debounceMs, leading = false, trailing = true }: DebounceOptions & { debounceMs: number }
 ): T {
   const [debouncedValue, setDebouncedValue] = useState(() => value);
   const debounced = useDebounce((next: T) => setDebouncedValue(() => next), debounceMs, { leading, trailing });

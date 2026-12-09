@@ -9,7 +9,7 @@
 function useConditionalEffect<T extends DependencyList>(
   effect: EffectCallback,
   deps: DependencyList,
-  condition: (prevDeps: T | undefined, currentDeps: T) => boolean
+  options: Object
 ): void;
 ```
 
@@ -31,9 +31,18 @@ function useConditionalEffect<T extends DependencyList>(
 
 <Interface
   required
-  name="condition"
-  type="(prevDeps: T | undefined, currentDeps: T) => boolean"
-  description="前回と現在の依存配列に基づいて、エフェクトを実行するかどうかを決める関数です。<br />- 初回レンダリングでは、<code>prevDeps</code> は <code>undefined</code> になります。<code>condition</code> 関数では、この場合を扱う必要があります。<br />- 初回レンダリングでエフェクトを実行するには、<code>prevDeps</code> が <code>undefined</code> のときに <code>true</code> を返します。<br />- 初回レンダリングでエフェクトを実行しない場合は、<code>prevDeps</code> が <code>undefined</code> のときに <code>false</code> を返します。"
+  name="options"
+  type="Object"
+  description="オプションオブジェクト。"
+  :nested="[
+    {
+      name: 'options.condition',
+      type: '(prevDeps: T | undefined, currentDeps: T) => boolean',
+      required: true,
+      description:
+        '前回と現在の依存配列に基づいて、エフェクトを実行するかどうかを決める関数です。<br />- 初回レンダリングでは、<code>prevDeps</code> は <code>undefined</code> になります。<code>condition</code> 関数では、この場合を扱う必要があります。<br />- 初回レンダリングでエフェクトを実行するには、<code>prevDeps</code> が <code>undefined</code> のときに <code>true</code> を返します。<br />- 初回レンダリングでエフェクトを実行しない場合は、<code>prevDeps</code> が <code>undefined</code> のときに <code>false</code> を返します。',
+    },
+  ]"
 />
 
 ### 戻り値
@@ -54,9 +63,11 @@ function Component() {
       console.log(`Count increased to ${count}`);
     },
     [count],
-    (prevDeps, currentDeps) => {
-      // count が定義されていて、値が増えた場合にのみ実行します
-      return prevDeps && currentDeps[0] > prevDeps[0];
+    {
+      condition: (prevDeps, currentDeps) => {
+        // count が定義されていて、値が増えた場合にのみ実行します
+        return prevDeps && currentDeps[0] > prevDeps[0];
+      },
     }
   );
 
