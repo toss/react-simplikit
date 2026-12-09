@@ -18,9 +18,9 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`.
 
-Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand. A few forms, such as a hook assigned to another name, are skipped without a report, and the [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) lists them. Run the codemod once on v0 code: running it again on its own output changes nothing, but it can rewrite code you already moved to v1 by hand, such as those fixes.
+Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand. A few forms, such as a hook destructured from a namespace import, as in `const { useTimeout } = simplikit`, are skipped without a report, and the [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) lists them. Run the codemod once on v0 code: running it again on its own output changes nothing, but it can rewrite code you already moved to v1 by hand, such as those fixes.
 
-Next, upgrade. v1 supports React 18 and 19:
+Next, upgrade. v1 requires React 18 or 19:
 
 ```sh
 npm install react-simplikit@1

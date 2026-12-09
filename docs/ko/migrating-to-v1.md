@@ -18,9 +18,9 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 `--dry --print`를 붙이면 파일을 고치지 않고 바뀔 내용만 보여 줘요. codemod는 `react-simplikit`에서 import한 호출만 고쳐요.
 
-이름이 바뀐 옵션을 변수로 넘기는 경우처럼 안전하게 고칠 수 없는 코드는 그대로 두고, `REP`로 시작하는 줄에 파일과 줄 번호를 함께 보여 줘요. 이 부분은 직접 고치세요. 훅을 다른 이름에 할당한 경우 같은 몇 가지 형태는 알림 없이 건너뛰는데, [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1)에 목록이 있어요. codemod는 v0 코드에 한 번만 실행하세요. codemod가 고친 결과에 다시 실행하면 더 바뀌는 것이 없지만, `REP` 줄을 보고 직접 고친 부분처럼 이미 손으로 v1에 맞춘 코드는 codemod가 다시 바꿔 버릴 수 있어요.
+이름이 바뀐 옵션을 변수로 넘기는 경우처럼 안전하게 고칠 수 없는 코드는 그대로 두고, `REP`로 시작하는 줄에 파일과 줄 번호를 함께 보여 줘요. 이 부분은 직접 고치세요. namespace import에서 `const { useTimeout } = simplikit`처럼 훅을 꺼내 쓰는 경우 같은 몇 가지 형태는 알림 없이 건너뛰는데, [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1)에 목록이 있어요. codemod는 v0 코드에 한 번만 실행하세요. codemod가 고친 결과에 다시 실행하면 더 바뀌는 것이 없지만, `REP` 줄을 보고 직접 고친 부분처럼 이미 손으로 v1에 맞춘 코드는 codemod가 다시 바꿔 버릴 수 있어요.
 
-이어서 업그레이드하세요. v1은 React 18과 19를 지원해요.
+이어서 업그레이드하세요. v1에는 React 18이나 19가 필요해요.
 
 ```sh
 npm install react-simplikit@1

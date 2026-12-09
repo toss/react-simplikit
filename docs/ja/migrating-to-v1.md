@@ -18,9 +18,9 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 `--dry --print` を付けると、ファイルを書き換えずに変更内容だけを表示します。codemod は `react-simplikit` から import した呼び出しだけを書き換えます。
 
-名前の変わったオプションを変数で渡している場合など、安全に書き換えられないコードはそのまま残し、ファイルと行番号とともに `REP` で始まる行に表示します。それらは手で直してください。フックを別の名前に代入している場合など、いくつかの書き方は報告なしでスキップされます。一覧は [codemod の README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) にあります。codemod は v0 のコードに対して 1 回だけ実行してください。codemod 自身の出力に対してもう一度実行しても何も変わりませんが、こうして直した箇所など、すでに手で v1 に合わせたコードを書き換えてしまうことがあります。
+名前の変わったオプションを変数で渡している場合など、安全に書き換えられないコードはそのまま残し、ファイルと行番号とともに `REP` で始まる行に表示します。それらは手で直してください。namespace import から `const { useTimeout } = simplikit` のようにフックを取り出している場合など、いくつかの書き方は報告なしでスキップされます。一覧は [codemod の README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) にあります。codemod は v0 のコードに対して 1 回だけ実行してください。codemod 自身の出力に対してもう一度実行しても何も変わりませんが、こうして直した箇所など、すでに手で v1 に合わせたコードを書き換えてしまうことがあります。
 
-続いて、アップグレードしてください。v1 は React 18 と 19 に対応しています。
+続いて、アップグレードしてください。v1 には React 18 または 19 が必要です。
 
 ```sh
 npm install react-simplikit@1

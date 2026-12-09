@@ -18,9 +18,9 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 Añade `--dry --print` para ver los cambios sin escribir archivos. El codemod solo modifica las llamadas importadas desde `react-simplikit`.
 
-El código que el codemod no puede reescribir con seguridad, como las opciones con claves renombradas pasadas en una variable, se queda como está y aparece en una línea `REP` con su archivo y su número de línea. Corrígelo a mano. Algunas formas, como un Hook asignado a otro nombre, se omiten sin aviso, y el [README del codemod](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) las enumera. Ejecuta el codemod una sola vez sobre código de v0: volver a ejecutarlo sobre su propio resultado no cambia nada, pero puede reescribir código que ya pasaste a v1 a mano, como esas correcciones.
+El código que el codemod no puede reescribir con seguridad, como las opciones con claves renombradas pasadas en una variable, se queda como está y aparece en una línea `REP` con su archivo y su número de línea. Corrígelo a mano. Algunas formas, como un Hook tomado de una importación de espacio de nombres con `const { useTimeout } = simplikit`, se omiten sin aviso, y el [README del codemod](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) las enumera. Ejecuta el codemod una sola vez sobre código de v0: volver a ejecutarlo sobre su propio resultado no cambia nada, pero puede reescribir código que ya pasaste a v1 a mano, como esas correcciones.
 
-A continuación, actualiza. v1 es compatible con React 18 y 19:
+A continuación, actualiza. v1 requiere React 18 o 19:
 
 ```sh
 npm install react-simplikit@1

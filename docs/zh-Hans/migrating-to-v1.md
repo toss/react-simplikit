@@ -18,9 +18,9 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用。
 
-无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。请手动修复这些代码。少数写法（例如把 Hook 赋值给另一个名称）会被直接跳过而不输出提示，[codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) 列出了这些写法。请只对 v0 代码运行一次 codemod：对它自己的输出再次运行不会产生改动，但你已经手动改为 v1 的代码（例如上面这些手动修复）可能会被再次改写。
+无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。请手动修复这些代码。少数写法（例如通过 `const { useTimeout } = simplikit` 从命名空间导入中取出 Hook）会被直接跳过而不输出提示，[codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) 列出了这些写法。请只对 v0 代码运行一次 codemod：对它自己的输出再次运行不会产生改动，但你已经手动改为 v1 的代码（例如上面这些手动修复）可能会被再次改写。
 
-接着升级。v1 支持 React 18 和 19：
+接着升级。v1 需要 React 18 或 19：
 
 ```sh
 npm install react-simplikit@1
