@@ -22,7 +22,7 @@ export const TRANSFORMER_INQUIRER_CHOICES = [
       'Act on every REP line above by hand.',
       'Upgrade react-simplikit to ^1 with your package manager.',
       'Run your formatter and your type checker: in TypeScript it flags most calls left in their v0 shape.',
-      'Check the behavior changes no codemod can make: https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1',
+      'Check the behavior changes no codemod can make: https://react-simplikit.slash.page/migrating-to-v1',
     ],
   },
 ];
