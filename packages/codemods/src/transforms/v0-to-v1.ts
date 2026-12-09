@@ -7,7 +7,6 @@ type OptionChange = {
   index: number;
   renames: Record<string, string>;
   edges?: true;
-  // v0 typed the forwarded value, `useDebouncedCallback<string>`; v1 types the function.
   valueType?: true;
 };
 
@@ -26,10 +25,8 @@ const OPTION_CHANGES: Record<string, OptionChange> = {
 };
 
 type ArgumentChange = {
-  // The v0 positional argument that v1 takes as this key of its options object.
   index: number;
   key: string;
-  // Keys renamed in the v0 options object that followed it.
   renames?: Record<string, string>;
 };
 
@@ -82,14 +79,12 @@ const BLOCKS = new Set([
   'StaticBlock',
   'TSModuleBlock',
 ]);
-// A `var` is declared for the whole function, module, static block or namespace around it.
 const VAR_BLOCKS = new Set(['Program', 'StaticBlock', 'TSModuleBlock']);
 const NAMESPACE = '*';
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
 
 type Node = ASTNode & { type: string };
 
-// `value as Options` and `<Options>value` still pass the object literal underneath.
 function unwrap(node: Node): Node {
   return TYPE_WRAPPERS.has(node.type) ? unwrap((node as Node & { expression: Node }).expression) : node;
 }
@@ -103,20 +98,13 @@ export default function transform(file: FileInfo, api: API) {
 
   const { root, comments } = parseSource(code, file.path);
   const splices: Splice[] = [];
-  // The identifier each import or `require` declared, with the export it names.
   const imports = new Map<unknown, string>();
-  // The names of those identifiers. No other name needs a scope lookup.
   const locals = new Set<string>();
 
-  // ast-types throws when it scans a `catch` that binds nothing, so it gets an empty name. The output is
-  // spliced from the source text, never printed from this tree.
   root.find(j.CatchClause, { param: null }).forEach(({ node }) => {
     node.param = j.identifier('');
   });
 
-  // Declarations the scopes jscodeshift builds leave out: the name of a class expression, a TypeScript parameter
-  // property, anything declared in a class static block, and a `var` that reuses the name of a `catch` parameter.
-  // shortcut: a default value inside a destructuring counts as declared too, which only leaves a call alone.
   const unscoped: ASTPath[] = [
     ...root.find(j.ClassExpression).paths(),
     ...root.find(j.StaticBlock).find(j.FunctionDeclaration).paths(),
@@ -153,7 +141,6 @@ export default function transform(file: FileInfo, api: API) {
     api.report(`line ${lineOf(code, spanOf(node).start)}: ${message}`);
   }
 
-  // A node rebuilt from new text would drop the comments inside it, such as an `// eslint-disable-next-line`.
   function containsComment(node: Node) {
     const { start, end } = spanOf(node);
 
@@ -282,13 +269,10 @@ export default function transform(file: FileInfo, api: API) {
     return code;
   }
 
-  // The export a name stands for where it is read, or NAMESPACE for the whole package.
   function importOf(path: ASTPath, name: string) {
     return locals.has(name) ? imports.get(declarationOf(path, name)?.node) : undefined;
   }
 
-  // `useCounter`, `simplikit.useCounter` or `<simplikit.ImpressionArea>`. A bare `simplikit` gives NAMESPACE,
-  // which no migration is keyed by.
   function exportedName(path: ASTPath, node: Node) {
     const [first, second, ...rest] = text(node).replace(/\s/g, '').split('.');
     const imported = importOf(path, first);
@@ -310,8 +294,6 @@ export default function transform(file: FileInfo, api: API) {
     return false;
   }
 
-  // The scopes jscodeshift builds put a `const` from a nested block on the enclosing function, so a
-  // declaration only counts when the block it was written in holds the reference.
   function declarationOf(path: ASTPath, name: string) {
     const declared = unscoped.filter(binding => j.Identifier.check(binding.node) && binding.node.name === name);
 
@@ -343,8 +325,6 @@ export default function transform(file: FileInfo, api: API) {
     return visible.find(({ block }) => visible.every(other => isInside(block, other.block)))?.binding;
   }
 
-  // The expression a name was declared with, such as `{ delay: 1000 }` for `const options = { delay: 1000 }`,
-  // with the path it sits on, so a name inside it is looked up where it was written.
   function initOf(path: ASTPath, node: Node): ASTPath<Node> | undefined {
     if (!j.Identifier.check(node)) {
       return undefined;
@@ -357,7 +337,6 @@ export default function transform(file: FileInfo, api: API) {
       : undefined;
   }
 
-  // v0's useInterval took a number or an options object, so anything that cannot hold an object is a delay.
   function isNumber(path: ASTPath, node: Node, seen = new Set<Node>()): boolean {
     if (['NumericLiteral', 'UnaryExpression', 'BinaryExpression'].includes(node.type)) {
       return true;
@@ -365,7 +344,6 @@ export default function transform(file: FileInfo, api: API) {
 
     const init = initOf(path, node);
 
-    // A `let` may be given an options object later.
     if (init === undefined || seen.has(init.node) || init.parent.parent.node.kind !== 'const') {
       return false;
     }
@@ -447,8 +425,6 @@ export default function transform(file: FileInfo, api: API) {
     });
   }
 
-  // Babel's spans leave out parentheses, and the separator edits would drop a comment, so either one is left
-  // for a person.
   function hasPlainSeparator(
     hook: string,
     callback: Node,
@@ -464,7 +440,6 @@ export default function transform(file: FileInfo, api: API) {
     return false;
   }
 
-  // A v0 callback, delay or comparer is never an object literal, nor a name declared as one.
   function holdsObject(path: ASTPath, node: Node) {
     const init = initOf(path, unwrap(node));
 
@@ -473,7 +448,6 @@ export default function transform(file: FileInfo, api: API) {
     );
   }
 
-  // Leaves the callback where it is, so edits inside it still line up.
   function wrapInOptions(callback: Node, callbackKey: string, delay: Node | undefined) {
     const { start, end } = spanOf(callback);
 
@@ -488,12 +462,9 @@ export default function transform(file: FileInfo, api: API) {
     replace(spanOf(delay).end, spanOf(delay).end, ' }');
   }
 
-  // useInterval(fn, 1000)               → useInterval({ onTick: fn, delayMs: 1000 })
-  // useInterval(fn, { delay: 1000, … }) → useInterval({ onTick: fn, delayMs: 1000, … })
   function migrateInterval(path: ASTPath, args: Node[]) {
     const [callback, delay] = args;
 
-    // v1 takes one options object.
     if (callback === undefined || delay === undefined || !hasPlainSeparator('useInterval', callback, delay)) {
       return;
     }
@@ -530,7 +501,6 @@ export default function transform(file: FileInfo, api: API) {
     wrapInOptions(callback, 'onTick', delay);
   }
 
-  // useTimeout(fn, 1000) → useTimeout({ onTimeout: fn, delayMs: 1000 })
   function migrateTimeout(path: ASTPath, args: Node[]) {
     const [callback, delay] = args;
 
@@ -538,7 +508,6 @@ export default function transform(file: FileInfo, api: API) {
       return;
     }
 
-    // v1 takes one options object.
     if (
       (delay === undefined && holdsObject(path, callback)) ||
       (delay !== undefined && !hasPlainSeparator('useTimeout', callback, delay))
@@ -549,14 +518,10 @@ export default function transform(file: FileInfo, api: API) {
     wrapInOptions(callback, 'onTimeout', delay);
   }
 
-  // usePrevious(user, isSameUser)          → usePrevious(user, { equalityFn: isSameUser })
-  // useLongPress(open, { delay: 800 })     → useLongPress({ onLongPress: open, delayMs: 800 })
-  // useDebouncedValue(query, 300, options) → useDebouncedValue(query, { debounceMs: 300, ...options })
   function moveIntoOptions(path: ASTPath, hook: string, { index, key, renames }: ArgumentChange, args: Node[]) {
     const moved = args[index];
     const options = args[index + 1];
 
-    // v1 passes the options object in this place.
     if (moved === undefined || holdsObject(path, moved)) {
       return;
     }
@@ -651,7 +616,6 @@ export default function transform(file: FileInfo, api: API) {
       });
   }
 
-  // const [open, setTrue, , toggle] = useBooleanState() → const [open, { setTrue, toggle }] = useBooleanState()
   function migrateTuple(path: ASTPath, hook: string) {
     const id = declaratorOf(path, hook);
     const keys = TUPLE_ACTIONS[hook];
@@ -668,8 +632,6 @@ export default function transform(file: FileInfo, api: API) {
     const [value, ...actions] = id.elements;
     const [first] = actions;
 
-    // `[value]` and `[value, { ... }]` read the same in v1. `[value, actions]` is v1 only when this scope reads an
-    // action off that binding, as in `actions.toggle()` or `const { toggle } = actions`; a v0 setter has no such key.
     if (
       first === undefined ||
       (actions.length === 1 &&
@@ -703,7 +665,6 @@ export default function transform(file: FileInfo, api: API) {
     replace(spanOf(id).start, spanOf(id).end, `[${value === null ? '' : text(value)}, { ${properties.join(', ')} }]`);
   }
 
-  // const { count, increment } = useCounter() → const [count, { increment }] = useCounter()
   function migrateCounter(path: ASTPath) {
     const id = declaratorOf(path, 'useCounter');
 
@@ -739,7 +700,6 @@ export default function transform(file: FileInfo, api: API) {
         !j.Identifier.check(property.key) ||
         !j.Identifier.check(property.value) ||
         !COUNTER_KEYS.has(property.key.name) ||
-        // A tuple has one place for count, so a second name for it has nowhere to go.
         (property.key.name === 'count' && count !== '')
       ) {
         report(property, 'useCounter now returns [count, actions]. Rewrite this destructuring by hand.');
@@ -801,7 +761,6 @@ export default function transform(file: FileInfo, api: API) {
 
     const args = path.node.arguments as Node[];
 
-    // These three only change what the call returns, and subscribeKeyboardHeight only when it calls back.
     const readsArguments =
       !Object.hasOwn(TUPLE_ACTIONS, hook) && hook !== 'useCounter' && hook !== 'subscribeKeyboardHeight';
 
@@ -825,7 +784,6 @@ export default function transform(file: FileInfo, api: API) {
     }
 
     const argument = args[change.index];
-    // Flow keeps the type arguments of a call under another name.
     const typeParameters = path.node.typeParameters ?? path.node.typeArguments;
     const valueType = typeParameters?.params[0];
 
@@ -854,7 +812,6 @@ export default function transform(file: FileInfo, api: API) {
       return;
     }
 
-    // Only a v0 call passes onChange, and only there does the type argument stand for the value.
     const passesOnChange = options.properties.some(
       property => 'key' in property && text(property.key).replace(/['"]/g, '') === 'onChange'
     );
@@ -884,9 +841,6 @@ export default function transform(file: FileInfo, api: API) {
     });
   });
 
-  // `const alias = useTimeout`, `[close].map(useTimeout)` or `styled(ImpressionArea)`: whatever calls or renders the
-  // value is out of reach. A name in a declaration, a key, a type, a JSX tag or an export is not such a read, and the export
-  // is reported above.
   [...root.find(j.Identifier).paths(), ...root.find(j.MemberExpression).paths()].forEach(path => {
     const { node } = path;
     const parent: Node = path.parent.node;
