@@ -394,7 +394,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -424,9 +424,9 @@ export { Button } from './Button.tsx';
 你也可以使用这些简写：
 
 ```bash
-yarn run scaffold Button --t c // 创建组件
-yarn run scaffold useButton --t h // 创建 Hook
-yarn run scaffold getButton --t u // 创建工具函数
+yarn run scaffold Button --t c # 创建组件
+yarn run scaffold useButton --t h # 创建 Hook
+yarn run scaffold getButton --t u # 创建工具函数
 ```
 
 :::

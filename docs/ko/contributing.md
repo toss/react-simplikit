@@ -394,7 +394,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -426,9 +426,9 @@ export { Button } from './Button.tsx';
 다음과 같은 단축 옵션도 쓸 수 있어요.
 
 ```bash
-yarn run scaffold Button --t c // 컴포넌트 생성
-yarn run scaffold useButton --t h // 훅 생성
-yarn run scaffold getButton --t u // 유틸 생성
+yarn run scaffold Button --t c # 컴포넌트 생성
+yarn run scaffold useButton --t h # 훅 생성
+yarn run scaffold getButton --t u # 유틸 생성
 ```
 
 :::
