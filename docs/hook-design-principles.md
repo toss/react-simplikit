@@ -154,11 +154,11 @@ if (count) { ... }                         // ❌ fails when count = 0
 
 A value, or a callback with its deps, is a positional argument. Everything else goes in a trailing options object, so every option is named at the call site and a new option never breaks existing calls.
 
-| The hook takes      | Shape                                                         |
-| ------------------- | ------------------------------------------------------------- |
-| A value             | The value first, everything else in a trailing options object |
-| Only a callback     | One options object                                            |
-| A callback and deps | `(callback, deps)`, like `useEffect`                          |
+| The hook takes      | Shape                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| A value             | The value first, everything else in a trailing options object                      |
+| Only a callback     | One options object                                                                 |
+| A callback and deps | `(callback, deps)`, like `useEffect`, everything else in a trailing options object |
 
 > Note: Positional values and `(callback, deps)` follow React's own hooks (`useState(initialValue)`, `useEffect(callback, deps)`). Putting every other argument in a named options object is a **project convention**.
 
@@ -172,10 +172,15 @@ function useDebouncedValue<T>(
 // ✅ Only a callback: one options object
 function useInterval(options: { onTick: () => void; delayMs: number }): void;
 
-// ✅ A callback and deps: like useEffect
+// ✅ A callback and deps: like useEffect, options after them
 function useAsyncEffect(
   effect: () => Promise<void>,
   deps?: DependencyList
+): void;
+function useConditionalEffect<T extends DependencyList>(
+  effect: EffectCallback,
+  deps: T,
+  options: { condition: (prevDeps: T | undefined, currentDeps: T) => boolean }
 ): void;
 
 // ❌ An unnamed second argument

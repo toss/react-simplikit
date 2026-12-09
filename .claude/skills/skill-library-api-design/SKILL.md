@@ -43,10 +43,15 @@ function useDebouncedValue<T>(
 // Only a callback: one options object
 function useInterval(options: { onTick: () => void; delayMs: number }): void;
 
-// A callback and deps: (callback, deps), like useEffect
+// A callback and deps: (callback, deps), like useEffect, everything else in a trailing options object
 function useAsyncEffect(
   effect: () => Promise<void>,
   deps?: DependencyList
+): void;
+function useConditionalEffect<T extends DependencyList>(
+  effect: EffectCallback,
+  deps: T,
+  options: { condition: (prevDeps: T | undefined, currentDeps: T) => boolean }
 ): void;
 ```
 
