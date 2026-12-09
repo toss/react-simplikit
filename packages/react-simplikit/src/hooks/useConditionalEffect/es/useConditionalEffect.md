@@ -58,6 +58,7 @@ import { useState } from 'react';
 function Component() {
   const [count, setCount] = useState(0);
 
+  // Ejecuta el efecto solo cuando count aumenta
   useConditionalEffect(
     () => {
       console.log(`El contador aumentó a ${count}`);
@@ -65,6 +66,7 @@ function Component() {
     [count],
     {
       condition: (prevDeps, currentDeps) => {
+        // Ejecuta solo cuando count está definido y ha aumentado
         return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }
