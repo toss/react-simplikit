@@ -52,11 +52,11 @@ function useConditionalEffect<T extends DependencyList>(
 
 ```tsx
 import { useConditionalEffect } from 'react-simplikit';
+import { useState } from 'react';
 
 function Component() {
   const [count, setCount] = useState(0);
 
-  // 카운트가 증가할 때만 효과를 실행해요
   useConditionalEffect(
     () => {
       console.log(`카운트가 ${count}로 증가했어요`);
@@ -64,7 +64,6 @@ function Component() {
     [count],
     {
       condition: (prevDeps, currentDeps) => {
-        // 카운트가 정의되었고 증가했을 때만 실행해요
         return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }

@@ -17,11 +17,11 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
  *
  * @example
  * import { useConditionalEffect } from 'react-simplikit';
+ * import { useState } from 'react';
  *
  * function Component() {
  *   const [count, setCount] = useState(0);
  *
- *   // Only run effect when count increases
  *   useConditionalEffect(
  *     () => {
  *       console.log(`Count increased to ${count}`);
@@ -29,7 +29,6 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
  *     [count],
  *     {
  *       condition: (prevDeps, currentDeps) => {
- *         // Only run when count is defined and has increased
  *         return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
  *       },
  *     }

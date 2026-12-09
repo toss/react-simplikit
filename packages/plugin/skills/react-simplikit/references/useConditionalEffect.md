@@ -53,11 +53,11 @@ This function does not return anything.
 
 ```tsx
 import { useConditionalEffect } from 'react-simplikit';
+import { useState } from 'react';
 
 function Component() {
   const [count, setCount] = useState(0);
 
-  // Only run effect when count increases
   useConditionalEffect(
     () => {
       console.log(`Count increased to ${count}`);
@@ -65,7 +65,6 @@ function Component() {
     [count],
     {
       condition: (prevDeps, currentDeps) => {
-        // Only run when count is defined and has increased
         return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }
