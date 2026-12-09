@@ -19,7 +19,6 @@ type PlainNamedImport = {
 };
 
 function plainNamedImportOf(code: string, declaration: ImportDeclaration): PlainNamedImport | undefined {
-  // Babel always fills the list; ast-types marks it optional.
   const specifiers = declaration.specifiers!;
   const elements = specifiers.filter(specifier => j.ImportSpecifier.check(specifier));
 
@@ -51,8 +50,7 @@ function lineStartOf(code: string, position: number) {
   return code.lastIndexOf('\n', position - 1) + 1;
 }
 
-// A comment on the import's own line, or a line comment right above it such as `// @ts-expect-error`,
-// would end up on another statement once the import is removed.
+// A comment on the import's line or a line comment right above it would move to another statement once the import is removed.
 function losesComment({ code, comments }: ParsedSource, statement: ImportDeclaration) {
   const { start, end } = spanOf(statement);
   const newlineIndex = code.indexOf('\n', end);

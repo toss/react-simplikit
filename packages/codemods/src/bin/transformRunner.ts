@@ -134,13 +134,11 @@ export async function transformRunner(transform?: string, path?: string, options
     process.exit(1);
   }
 
-  // jscodeshift matches the ignore patterns against the whole path, so it runs from inside the target:
-  // otherwise a project under a `build` or `dist` folder would have every file ignored.
+  // jscodeshift matches ignore patterns against the whole path, so a `build` or `dist` parent folder would hide every file.
   const cwd = stats.isDirectory() ? target : dirname(target);
 
   if (options?.dry !== true) {
     const git = await execa('git', ['status', '--porcelain'], { cwd, reject: false });
-    // Without git, or in a folder outside any repository, there is nothing to check.
     const outsideRepository = git.exitCode === undefined || git.stderr.includes('not a git repository');
 
     if (!outsideRepository && (git.failed || git.stdout !== '')) {
@@ -163,7 +161,6 @@ export async function transformRunner(transform?: string, path?: string, options
 
   console.log(`Executing command: jscodeshift ${args.join(' ')}`);
 
-  // jscodeshift already prints each failed file and the summary.
   const result = await execa(process.execPath, [jscodeshiftExecutable, ...args], {
     cwd,
     stdio: 'inherit',
