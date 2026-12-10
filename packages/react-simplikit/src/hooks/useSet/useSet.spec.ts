@@ -62,6 +62,28 @@ describe('useSet', () => {
     expect(result.current[0].size).toBe(1);
   });
 
+  it('should keep the same Set reference when adding an existing value', async () => {
+    const { result } = await renderHookSSR(() => useSet(['a']));
+    const [setBeforeAdd, actions] = result.current;
+
+    await act(async () => {
+      actions.add('a');
+    });
+
+    expect(result.current[0]).toBe(setBeforeAdd);
+  });
+
+  it('should keep the same Set reference when removing a value not in the Set', async () => {
+    const { result } = await renderHookSSR(() => useSet(['a']));
+    const [setBeforeRemove, actions] = result.current;
+
+    await act(async () => {
+      actions.remove('z');
+    });
+
+    expect(result.current[0]).toBe(setBeforeRemove);
+  });
+
   it('should remove a value from the Set', async () => {
     const { result, rerender } = await renderHookSSR(() => useSet(['a', 'b']));
     const [, actions] = result.current;

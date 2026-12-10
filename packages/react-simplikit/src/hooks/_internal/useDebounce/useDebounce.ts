@@ -26,7 +26,7 @@ export function useDebounce<F extends (...args: CallerTypedArgs) => unknown>(
   debounceMs: number,
   options: DebounceOptions = {}
 ): { (...args: Parameters<F>): void; cancel: () => void } {
-  const preservedCallback = usePreservedCallback(callback) as F;
+  const preservedCallback = usePreservedCallback({ callback }) as F;
 
   const { leading = false, trailing = true } = options;
 

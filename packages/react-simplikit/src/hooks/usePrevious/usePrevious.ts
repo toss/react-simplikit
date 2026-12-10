@@ -15,7 +15,8 @@ import { useRef } from 'react';
  *
  * @template T - The type of the state.
  * @param {T} state - The state whose previous value is to be tracked.
- * @param {(prev: T, next: T) => boolean} [equalityFn] - An optional function to determine if two states are equal. By default, it uses `Object.is` for comparison.
+ * @param {Object} [options] - The options object.
+ * @param {(prev: T, next: T) => boolean} [options.equalityFn] - An optional function to determine if two states are equal. By default, it uses `Object.is` for comparison.
  *
  * @returns {T} The previous value of the state.
  *
@@ -24,7 +25,10 @@ import { useRef } from 'react';
  * // initial value of previousCount is `0`
  * const previousCount = usePrevious(count);
  */
-export function usePrevious<T>(state: T, equalityFn: (prev: T, next: T) => boolean = Object.is): T {
+export function usePrevious<T>(
+  state: T,
+  { equalityFn = Object.is }: { equalityFn?: (prev: T, next: T) => boolean } = {}
+): T {
   // Without `'use no memo'`, React Compiler throws when `panicThreshold` is not `'none'`
   // because this hook intentionally reads and updates refs during render.
   'use no memo';

@@ -5,7 +5,7 @@
 React utility hooks/components library. Two published packages and an agent plugin:
 
 - `react-simplikit` (`packages/react-simplikit`) — React hooks, components and utils
-- `@react-simplikit/codemods` (`packages/codemods`) — bin-only CLI that runs upgrade codemods on consumer codebases (`mobile-to-root` today). The rules below describe the library; the exceptions that apply to the CLI are called out where they differ
+- `@react-simplikit/codemods` (`packages/codemods`) — bin-only CLI that runs upgrade codemods on consumer codebases (`mobile-to-root`, `v0-to-v1`). The rules below describe the library; the exceptions that apply to the CLI are called out where they differ
 - `packages/plugin` — agent skills for Claude Code (the root `.claude-plugin/marketplace.json` points here), Codex and skills.sh. No `package.json`, so it is neither a workspace nor on npm. `yarn skill:gen` regenerates `skills/react-simplikit` from the public exports and `yarn test:skill` fails CI when the committed copy drifts; `skills/react-simplikit-codemod` is hand-written
 
 ## Development Quick Start
@@ -86,9 +86,15 @@ useEffect(function syncBrowserState() {
 
 Never initialize state with browser API calls (causes hydration mismatch).
 
+### Hook Argument Convention
+
+- **A value**: the value first, everything else in a trailing options object, as in `useDebouncedValue(query, { debounceMs: 300 })`
+- **Only a callback**: one options object, as in `useInterval({ onTick, delayMs: 1000 })`
+- **A callback and deps**: `(callback, deps)`, like `useEffect`, everything else in a trailing options object, as in `useAsyncEffect(effect, [id])` and `useConditionalEffect(effect, [page], { condition })`
+
 ### Hook Return Value Convention
 
-- **Single value**: `useDebounce<T>(value, delay): T`
+- **Single value**: `useDebouncedValue<T>(value, { debounceMs }): T`
 - **Tuple** (state + one action): `useToggle(init): [boolean, () => void]`
 - **Tuple with an actions object** (state + two or more actions): `useBooleanState(init): [boolean, { setTrue, setFalse, toggle }]`, `useList`, `useCounter`
 - **Object** for results that are not state + actions, and whenever the shape is expected to grow: browser measurements such as `useKeyboardHeight(): { keyboardHeight }`

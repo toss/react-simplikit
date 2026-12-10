@@ -31,19 +31,19 @@ describe('useThrottledState', () => {
   });
 
   it('is safe on server side rendering', () => {
-    const result = renderHookSSR.serverOnly(() => useThrottledState('a', 100));
+    const result = renderHookSSR.serverOnly(() => useThrottledState('a', { throttleMs: 100 }));
 
     expect(result.current[0]).toBe('a');
   });
 
   it('should return the initial value', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100));
+    const { result } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100 }));
     const { getValue } = actions(result);
     expect(getValue()).toBe('a');
   });
 
   it('should skip the leading edge when leading is false', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100, { leading: false }));
+    const { result } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100, leading: false }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -61,7 +61,7 @@ describe('useThrottledState', () => {
   });
 
   it('should throttle continuous state updates', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100));
+    const { result } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -81,7 +81,7 @@ describe('useThrottledState', () => {
   });
 
   it('should update on leading and trailing edges by default throttle options', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100));
+    const { result } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -104,7 +104,7 @@ describe('useThrottledState', () => {
   });
 
   it('should skip the trailing edge when trailing is false', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100, { leading: true, trailing: false }));
+    const { result } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100, leading: true, trailing: false }));
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -126,7 +126,9 @@ describe('useThrottledState', () => {
   });
 
   it('should not update when both edges are disabled', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100, { leading: false, trailing: false }));
+    const { result } = renderHookSSR(() =>
+      useThrottledState('a', { throttleMs: 100, leading: false, trailing: false })
+    );
     const { getValue, setValue } = actions(result);
 
     setValue('b');
@@ -141,7 +143,7 @@ describe('useThrottledState', () => {
   it('should discard a pending value when returning to the current state', () => {
     const valueLog: string[] = [];
     const { result } = renderHookSSR(() => {
-      const state = useThrottledState('a', 100, { leading: false });
+      const state = useThrottledState('a', { throttleMs: 100, leading: false });
       valueLog.push(state[0]);
       return state;
     });
@@ -165,7 +167,7 @@ describe('useThrottledState', () => {
   });
 
   it('should support updater functions followed by direct value updates', () => {
-    const { result } = renderHookSSR(() => useThrottledState('a', 100));
+    const { result } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100 }));
     const { getValue, setValue } = actions(result);
 
     setValue(prev => prev + 'b');
@@ -180,7 +182,7 @@ describe('useThrottledState', () => {
   });
 
   it('should apply only the last updater function during continuous updates when leading is false', () => {
-    const { result } = renderHookSSR(() => useThrottledState('z', 100, { leading: false }));
+    const { result } = renderHookSSR(() => useThrottledState('z', { throttleMs: 100, leading: false }));
     const { getValue, setValue } = actions(result);
 
     setValue(prev => prev + 'b');
@@ -193,7 +195,7 @@ describe('useThrottledState', () => {
   });
 
   it('should apply a direct value after an updater without a render in between', () => {
-    const { result } = renderHookSSR(() => useThrottledState(0, 100, { leading: true }));
+    const { result } = renderHookSSR(() => useThrottledState(0, { throttleMs: 100, leading: true }));
     const { getValue, setValue } = actions(result);
 
     act(() => {
@@ -207,7 +209,7 @@ describe('useThrottledState', () => {
 
   it('should store a function initial value without calling it', () => {
     const fn = vi.fn(() => 'result');
-    const { result } = renderHookSSR(() => useThrottledState(fn, 100));
+    const { result } = renderHookSSR(() => useThrottledState(fn, { throttleMs: 100 }));
 
     expect(result.current[0]).toBe(fn);
     expect(fn).not.toHaveBeenCalled();
@@ -216,7 +218,7 @@ describe('useThrottledState', () => {
   it('should store a function update without calling it', () => {
     const initialFn = () => 'initial';
     const nextFn = vi.fn(() => 'next');
-    const { result } = renderHookSSR(() => useThrottledState(initialFn, 100));
+    const { result } = renderHookSSR(() => useThrottledState(initialFn, { throttleMs: 100 }));
 
     const { getValue, setValue } = actions(result);
 
@@ -232,7 +234,7 @@ describe('useThrottledState', () => {
 
   it('should reset throttling when throttleMs changes', () => {
     const { result, rerender } = renderHookSSR(
-      ({ throttleMs }) => useThrottledState('a', throttleMs, { leading: false }),
+      ({ throttleMs }) => useThrottledState('a', { throttleMs, leading: false }),
       {
         initialProps: { throttleMs: 100 },
       }
@@ -252,7 +254,7 @@ describe('useThrottledState', () => {
   });
 
   it('should reset throttling when throttle options changes', () => {
-    const { result, rerender } = renderHookSSR(({ leading }) => useThrottledState('a', 100, { leading }), {
+    const { result, rerender } = renderHookSSR(({ leading }) => useThrottledState('a', { throttleMs: 100, leading }), {
       initialProps: { leading: false },
     });
     const { getValue, setValue } = actions(result);
@@ -267,7 +269,7 @@ describe('useThrottledState', () => {
   });
 
   it('should cancel pending updates on unmount', () => {
-    const { result, unmount } = renderHookSSR(() => useThrottledState('a', 100, { leading: false }));
+    const { result, unmount } = renderHookSSR(() => useThrottledState('a', { throttleMs: 100, leading: false }));
     const { setValue } = actions(result);
 
     setValue('b');

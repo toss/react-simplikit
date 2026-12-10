@@ -1,7 +1,7 @@
 import detectIndent from 'detect-indent';
 import semver from 'semver';
 
-import { MIN_RUNTIME_VERSION, MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from './constants.ts';
+import { MIN_RUNTIME_VERSION, MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from '../constants.ts';
 
 type TransformPackageJsonResult = {
   text: string;
@@ -23,7 +23,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// What the field should point react-simplikit at once @react-simplikit/mobile leaves it.
 function rootDependencyFor(field: string, existing: unknown, previous: unknown): RootDependency {
   // `workspace:*`, `file:../x.tgz`, `npm:other@1`, a git URL, a dist-tag: semver cannot read these as a range.
   if (typeof existing === 'string' && semver.validRange(existing) === null) {

@@ -10,7 +10,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn();
     const condition = vi.fn(() => false);
 
-    renderHookSSR.serverOnly(() => useConditionalEffect(effect, [1], condition));
+    renderHookSSR.serverOnly(() => useConditionalEffect(effect, [1], { condition }));
 
     expect(condition).toHaveBeenCalled();
     expect(effect).not.toHaveBeenCalled();
@@ -20,7 +20,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn();
     const condition = vi.fn(() => false);
 
-    await renderHookSSR(() => useConditionalEffect(effect, [1], condition));
+    await renderHookSSR(() => useConditionalEffect(effect, [1], { condition }));
 
     expect(condition).toHaveBeenCalledWith(undefined, [1]);
     expect(effect).not.toHaveBeenCalled();
@@ -30,7 +30,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn();
     const condition = vi.fn(() => true);
 
-    await renderHookSSR(() => useConditionalEffect(effect, [1], condition));
+    await renderHookSSR(() => useConditionalEffect(effect, [1], { condition }));
 
     expect(condition).toHaveBeenCalledWith(undefined, [1]);
     expect(effect).toHaveBeenCalled();
@@ -43,7 +43,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn();
     const condition = vi.fn(() => true);
 
-    await renderHookSSR(() => useConditionalEffect(effect, [], condition));
+    await renderHookSSR(() => useConditionalEffect(effect, [], { condition }));
 
     expect(console.warn).toHaveBeenCalledWith(
       'useConditionalEffect received an empty dependency array. ' +
@@ -57,7 +57,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn();
     const condition = vi.fn(() => true);
 
-    const { rerender } = await renderHookSSR(({ deps }) => useConditionalEffect(effect, deps, condition), {
+    const { rerender } = await renderHookSSR(({ deps }) => useConditionalEffect(effect, deps, { condition }), {
       initialProps: { deps: [1] },
     });
 
@@ -85,7 +85,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn(() => cleanup);
     const condition = vi.fn(() => true);
 
-    const { unmount } = await renderHookSSR(() => useConditionalEffect(effect, [1], condition));
+    const { unmount } = await renderHookSSR(() => useConditionalEffect(effect, [1], { condition }));
 
     unmount();
 
@@ -96,7 +96,7 @@ describe('useConditionalEffect', () => {
     const effect = vi.fn();
     const condition = vi.fn(() => false);
 
-    const { rerender } = await renderHookSSR(({ deps }) => useConditionalEffect(effect, deps, condition), {
+    const { rerender } = await renderHookSSR(({ deps }) => useConditionalEffect(effect, deps, { condition }), {
       initialProps: { deps: [1] },
     });
 
@@ -119,7 +119,7 @@ describe('useConditionalEffect', () => {
       return current[0] > prev[0];
     });
 
-    const { rerender } = await renderHookSSR(({ count }) => useConditionalEffect(effect, [count], condition), {
+    const { rerender } = await renderHookSSR(({ count }) => useConditionalEffect(effect, [count], { condition }), {
       initialProps: { count: 0 },
     });
 

@@ -59,7 +59,7 @@ function SearchInput() {
 }
 ```
 
-Pending calls are cancelled automatically when the component unmounts. A value equal to the last value forwarded to the search function is not forwarded again.
+Pending calls are cancelled automatically when the component unmounts.
 
 ### Keep a fixed element above the on-screen keyboard
 

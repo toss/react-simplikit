@@ -59,7 +59,7 @@ describe('useInputState', () => {
   });
 
   it('should transform value according to the provided function', async () => {
-    const { getByRole } = render(createElement(createTestInput('', v => v.toUpperCase())));
+    const { getByRole } = render(createElement(createTestInput('', { transformValue: v => v.toUpperCase() })));
 
     const input = getByRole('textbox');
     fireEvent.change(input, { target: { value: 'must be uppercase' } });
@@ -70,7 +70,9 @@ describe('useInputState', () => {
   it('should provide the previous value to the transform function', () => {
     const { getByRole } = render(
       createElement(
-        createTestInput('value', (nextValue, previousValue) => (nextValue.length > 5 ? previousValue : nextValue))
+        createTestInput('value', {
+          transformValue: (nextValue, previousValue) => (nextValue.length > 5 ? previousValue : nextValue),
+        })
       )
     );
 
@@ -82,7 +84,9 @@ describe('useInputState', () => {
 
   it('should call transformValue once per change in StrictMode', () => {
     const transformValue = vi.fn((nextValue: string) => nextValue);
-    const { getByRole } = render(createElement(StrictMode, null, createElement(createTestInput('', transformValue))));
+    const { getByRole } = render(
+      createElement(StrictMode, null, createElement(createTestInput('', { transformValue })))
+    );
 
     fireEvent.change(getByRole('textbox'), { target: { value: 'a' } });
 
@@ -94,9 +98,11 @@ describe('useInputState', () => {
 
     function Input({ onTooLong }: { onTooLong: (tooLong: boolean) => void }) {
       const [, setTouched] = useState(false);
-      const [value, onChange] = useInputState('', (nextValue, previousValue) => {
-        onTooLong(nextValue.length > 3);
-        return nextValue.length > 3 ? previousValue : nextValue;
+      const [value, onChange] = useInputState('', {
+        transformValue: (nextValue, previousValue) => {
+          onTooLong(nextValue.length > 3);
+          return nextValue.length > 3 ? previousValue : nextValue;
+        },
       });
 
       return createElement('input', {
@@ -124,7 +130,9 @@ describe('useInputState', () => {
   it('should pass the latest state as previousValue', () => {
     const { getByRole } = render(
       createElement(
-        createTestInput('', (nextValue, previousValue) => (nextValue.length > 3 ? previousValue : nextValue))
+        createTestInput('', {
+          transformValue: (nextValue, previousValue) => (nextValue.length > 3 ? previousValue : nextValue),
+        })
       )
     );
     const input = getByRole('textbox');

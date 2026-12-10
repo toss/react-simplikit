@@ -154,7 +154,10 @@ export function useStorageState<T>(
   const codec = serializer !== undefined && deserializer !== undefined ? { serializer, deserializer } : null;
   // An inline object default is a new reference on every render, so it is compared in its encoded form
   // to keep the snapshot stable.
-  const { value: defaultValue } = usePreservedReference({ value: options.defaultValue }, isSameDefaultValue);
+  const { value: defaultValue } = usePreservedReference(
+    { value: options.defaultValue },
+    { equalityFn: isSameDefaultValue }
+  );
 
   // `data` is `undefined` on mount and after `refresh`, a value storage never returns, so the next
   // snapshot always runs the branch below and checks `defaultValue`, even when storage holds a value.

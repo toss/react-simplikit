@@ -8,7 +8,7 @@
 // before
 const setQueryDebounced = useDebouncedCallback({
   onChange: setQuery,
-  debounceMs: 300,
+  timeThreshold: 300,
 });
 
 // after

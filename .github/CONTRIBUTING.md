@@ -25,7 +25,7 @@ When your change affects the published package, add a changeset and commit it wi
 yarn changeset
 ```
 
-The package is in the `0.x` stage, so most changes are `patch`. Ask a maintainer when unsure.
+Ask a maintainer when you are unsure which type to pick.
 
 ## Useful Links
 

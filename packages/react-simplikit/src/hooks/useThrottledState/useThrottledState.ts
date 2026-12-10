@@ -25,8 +25,8 @@ const UPDATER_FORWARDED = Symbol('UPDATER_FORWARDED');
  *
  * @template T - The type of the state value.
  * @param {T} initialValue - The initial state value, used only on the first render.
- * @param {number} throttleMs - The length of the throttle window in milliseconds.
- * @param {ThrottleOptions} [options] - Configuration options for throttle behavior.
+ * @param {Object} options - Configuration options for throttle behavior.
+ * @param {number} options.throttleMs - The length of the throttle window in milliseconds.
  * @param {boolean} [options.leading=true] - If `true`, allows an immediate update at the start of a throttle window.
  * @param {boolean} [options.trailing=true] - If `true`, allows a pending update to run after the delay with the latest value.
  *
@@ -38,7 +38,7 @@ const UPDATER_FORWARDED = Symbol('UPDATER_FORWARDED');
  * import { useThrottledState } from 'react-simplikit';
  *
  * function ScrollPosition() {
- *   const [scrollTop, setScrollTop] = useThrottledState(0, 200);
+ *   const [scrollTop, setScrollTop] = useThrottledState(0, { throttleMs: 200 });
  *
  *   return (
  *     <div onScroll={e => setScrollTop(e.currentTarget.scrollTop)}>
@@ -49,8 +49,7 @@ const UPDATER_FORWARDED = Symbol('UPDATER_FORWARDED');
  */
 export function useThrottledState<T>(
   initialValue: T,
-  throttleMs: number,
-  { leading = true, trailing = true }: ThrottleOptions = {}
+  { throttleMs, leading = true, trailing = true }: ThrottleOptions & { throttleMs: number }
 ): [T, Dispatch<SetStateAction<T>>] {
   const [throttledValue, setThrottledValue] = useState(() => initialValue);
   const lastForwardedRef = useRef<T | typeof UPDATER_FORWARDED>(initialValue);

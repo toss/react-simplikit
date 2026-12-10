@@ -11,11 +11,7 @@
 ## 接口
 
 ```ts
-function useDebouncedValue<T>(
-  value: T,
-  debounceMs: number,
-  options?: DebounceOptions
-): T;
+function useDebouncedValue<T>(value: T, options: Object): T;
 ```
 
 ### 参数
@@ -29,16 +25,16 @@ function useDebouncedValue<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="在最后一次变化后、更新之前等待的毫秒数。"
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="用于防抖行为的配置选项。"
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description: '在最后一次变化后、更新之前等待的毫秒数。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -70,7 +66,7 @@ import { useState } from 'react';
 
 function SearchInput() {
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
 
   return (
     <>

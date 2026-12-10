@@ -8,7 +8,8 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
  * @template {DependencyList} T - The type of the dependencies array.
  * @param {EffectCallback} effect - The effect callback to run.
  * @param {DependencyList} deps - Dependencies array, similar to useEffect.
- * @param {(prevDeps: T | undefined, currentDeps: T) => boolean} condition
+ * @param {Object} options - The options object.
+ * @param {(prevDeps: T | undefined, currentDeps: T) => boolean} options.condition
  * Function that determines if the effect should run based on previous and current deps.
  * -- On the initial render, `prevDeps` will be `undefined`. Your `condition` function should handle this case.
  * -- If you want your effect to run on the initial render, return `true` when `prevDeps` is `undefined`.
@@ -16,6 +17,7 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
  *
  * @example
  * import { useConditionalEffect } from 'react-simplikit';
+ * import { useState } from 'react';
  *
  * function Component() {
  *   const [count, setCount] = useState(0);
@@ -26,9 +28,11 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
  *       console.log(`Count increased to ${count}`);
  *     },
  *     [count],
- *     (prevDeps, currentDeps) => {
- *       // Only run when count is defined and has increased
- *       return prevDeps && currentDeps[0] > prevDeps[0];
+ *     {
+ *       condition: (prevDeps, currentDeps) => {
+ *         // Only run when count is defined and has increased
+ *         return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
+ *       },
  *     }
  *   );
  *
@@ -43,7 +47,7 @@ import { type DependencyList, type EffectCallback, useCallback, useEffect, useRe
 export function useConditionalEffect<T extends DependencyList>(
   effect: EffectCallback,
   deps: T,
-  condition: (prevDeps: T | undefined, currentDeps: T) => boolean
+  { condition }: { condition: (prevDeps: T | undefined, currentDeps: T) => boolean }
 ): void {
   // Without `'use no memo'`, React Compiler throws when `panicThreshold` is not `'none'`:
   // it rejects `useCallback(condition, deps)` because `deps` is a caller-supplied variable

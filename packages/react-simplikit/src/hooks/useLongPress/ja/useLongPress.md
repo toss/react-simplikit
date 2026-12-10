@@ -7,8 +7,7 @@
 
 ```ts
 function useLongPress<E extends HTMLElement>(
-  onLongPress: (event: React.MouseEvent<E> | React.TouchEvent<E>) => void,
-  options?: UseLongPressOptions
+  options: UseLongPressOptions
 ): Object;
 ```
 
@@ -16,16 +15,16 @@ function useLongPress<E extends HTMLElement>(
 
 <Interface
   required
-  name="onLongPress"
-  type="(event: React.MouseEvent<E> | React.TouchEvent<E>) => void"
-  description="長押しが検出されたときに実行するコールバック関数です。"
-/>
-
-<Interface
   name="options"
   type="UseLongPressOptions"
   description="長押しの動作を設定するオプションです。"
   :nested="[
+    {
+      name: 'options.onLongPress',
+      type: '(event: React.MouseEvent<E> | React.TouchEvent<E>) => void',
+      required: true,
+      description: '長押しが検出されたときに実行するコールバック関数です。',
+    },
     {
       name: 'options.delayMs',
       type: 'number',
@@ -130,7 +129,8 @@ import { useLongPress } from 'react-simplikit';
 function ContextMenu() {
   const [menuVisible, setMenuVisible] = useState(false);
 
-  const longPressHandlers = useLongPress(() => setMenuVisible(true), {
+  const longPressHandlers = useLongPress({
+    onLongPress: () => setMenuVisible(true),
     delayMs: 400,
     onClick: () => console.log('Normal click'),
     onLongPressEnd: () => console.log('Long press completed'),

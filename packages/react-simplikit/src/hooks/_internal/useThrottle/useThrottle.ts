@@ -28,7 +28,7 @@ export function useThrottle<F extends (...args: CallerTypedArgs) => unknown>(
   (...args: Parameters<F>): void;
   cancel: () => void;
 } {
-  const preservedCallback = usePreservedCallback(callback);
+  const preservedCallback = usePreservedCallback({ callback });
 
   const edges = useMemo(() => {
     const _edges: Array<'leading' | 'trailing'> = [];

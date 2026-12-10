@@ -330,7 +330,6 @@ yarn changeset
 3. Escribe un breve resumen de tus cambios.
 
 ::: tip
-El paquete está en la etapa `0.x`. Durante esta fase, la mayoría de los cambios deberían usar `patch`.
 Si no tienes claro qué tipo de versión corresponde, coméntalo con los mantenedores del proyecto.
 :::
 
@@ -394,7 +393,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -424,9 +423,9 @@ export { Button } from './Button.tsx';
 También puedes usar estos atajos:
 
 ```bash
-yarn run scaffold Button --t c // Crear un componente
-yarn run scaffold useButton --t h // Crear un Hook
-yarn run scaffold getButton --t u // Crear una utilidad
+yarn run scaffold Button --t c # Crear un componente
+yarn run scaffold useButton --t h # Crear un Hook
+yarn run scaffold getButton --t u # Crear una utilidad
 ```
 
 :::
@@ -446,7 +445,7 @@ Generación de esqueletos → Implementación → Pruebas → Documentación →
 
 - Solo exportaciones con nombre
 - Aprovecha al máximo la inferencia de TypeScript
-- Los parámetros obligatorios van primero y los opcionales al final; usa un objeto de opciones a partir de tres parámetros opcionales
+- Recibe un valor, o un callback y sus deps, como argumentos posicionales, y todo lo demás en un objeto de opciones al final; un Hook que solo recibe un callback lo recibe dentro de un único objeto de opciones
 - Devuelve un único valor cuando solo hay uno, una tupla `[state, action]` cuando son un par, y un objeto cuando hay más miembros o cuando la forma va a crecer (mediciones del navegador como la altura del teclado o los márgenes del área segura)
 - Aplica el patrón de seguridad para SSR que se describe a continuación
 

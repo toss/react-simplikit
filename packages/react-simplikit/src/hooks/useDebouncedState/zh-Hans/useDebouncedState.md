@@ -11,8 +11,7 @@
 ```ts
 function useDebouncedState<T>(
   initialValue: T,
-  debounceMs: number,
-  options?: DebounceOptions
+  options: Object
 ): [state: T, setState: Dispatch<SetStateAction<T>>];
 ```
 
@@ -27,16 +26,16 @@ function useDebouncedState<T>(
 
 <Interface
   required
-  name="debounceMs"
-  type="number"
-  description="最后一次调用状态设置函数后，更新前需要等待的毫秒数。"
-/>
-
-<Interface
   name="options"
-  type="DebounceOptions"
+  type="Object"
   description="防抖行为的配置选项。"
   :nested="[
+    {
+      name: 'options.debounceMs',
+      type: 'number',
+      required: true,
+      description: '最后一次调用状态设置函数后，更新前需要等待的毫秒数。',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -84,7 +83,7 @@ function useDebouncedState<T>(
 import { useDebouncedState } from 'react-simplikit';
 
 function SearchInput() {
-  const [query, setQuery] = useDebouncedState('', 300);
+  const [query, setQuery] = useDebouncedState('', { debounceMs: 300 });
 
   return (
     <>
