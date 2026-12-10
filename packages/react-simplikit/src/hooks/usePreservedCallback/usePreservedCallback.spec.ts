@@ -1,4 +1,5 @@
-import { act } from '@testing-library/react';
+import { createElement, useEffect, useLayoutEffect } from 'react';
+import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
@@ -46,6 +47,39 @@ describe('usePreservedCallback', () => {
     });
     expect(updatedCallback).toHaveBeenCalledTimes(1);
     expect(initialCallback).toHaveBeenCalledTimes(1); // Ensure the old callback is not called again
+  });
+
+  it('should call the latest callback from the effects of a child component', () => {
+    const seenInEffect: number[] = [];
+    const seenInLayoutEffect: number[] = [];
+
+    function Child({ getValue, value }: { getValue: () => number; value: number }) {
+      useLayoutEffect(
+        function readInLayoutEffect() {
+          seenInLayoutEffect.push(getValue());
+        },
+        [getValue, value]
+      );
+      useEffect(
+        function readInEffect() {
+          seenInEffect.push(getValue());
+        },
+        [getValue, value]
+      );
+      return null;
+    }
+
+    function Parent({ value }: { value: number }) {
+      const getValue = usePreservedCallback({ callback: () => value });
+      return createElement(Child, { getValue, value });
+    }
+
+    const { rerender } = render(createElement(Parent, { value: 1 }));
+    rerender(createElement(Parent, { value: 2 }));
+    rerender(createElement(Parent, { value: 3 }));
+
+    expect(seenInEffect).toEqual([1, 2, 3]);
+    expect(seenInLayoutEffect).toEqual([1, 2, 3]);
   });
 
   it('should correctly pass arguments to the callback', async () => {
