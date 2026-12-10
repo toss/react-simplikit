@@ -58,7 +58,7 @@ function SearchInput() {
 }
 ```
 
-Las llamadas pendientes se cancelan automáticamente cuando el componente se desmonta. Si el valor es igual al último que se pasó a la función de búsqueda, no se vuelve a pasar.
+Las llamadas pendientes se cancelan automáticamente cuando el componente se desmonta.
 
 ## Lo que incluye
 

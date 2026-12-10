@@ -52,7 +52,7 @@ describe('usePreservedReference', () => {
     } = { value: initialValue, equalityFn: areDeeplyEqual };
 
     const { result, rerender } = await renderHookSSR(
-      ({ value, equalityFn }) => usePreservedReference(value, equalityFn),
+      ({ value, equalityFn }) => usePreservedReference(value, { equalityFn }),
       {
         initialProps,
       }
@@ -117,6 +117,18 @@ describe('usePreservedReference', () => {
 
     expect(result.current).toEqual(newValue);
     expect(result.current).toHaveProperty('newKey', 'new value');
+  });
+
+  it('returns the same reference for equal values when a new options object is passed every render', async () => {
+    const equalityFn = (a: { id: number; name: string }, b: { id: number; name: string }) => a.id === b.id;
+    const { result, rerender } = await renderHookSSR(({ value }) => usePreservedReference(value, { equalityFn }), {
+      initialProps: { value: { id: 1, name: 'a' } },
+    });
+
+    const firstReference = result.current;
+    rerender({ value: { id: 1, name: 'b' } });
+
+    expect(result.current).toBe(firstReference);
   });
 });
 

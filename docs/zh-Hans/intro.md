@@ -93,16 +93,16 @@ function Page() {
 function Page() {
   // useIntersectionObserver 只提供检测交叉状态所需的最小功能，
   // 回调和交叉判定选项则通过外部注入传入
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }

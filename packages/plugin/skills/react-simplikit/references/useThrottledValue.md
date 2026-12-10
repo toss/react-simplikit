@@ -16,11 +16,7 @@ example with `usePreservedReference`.
 ## Interface
 
 ```ts
-function useThrottledValue<T>(
-  value: T,
-  throttleMs: number,
-  options?: ThrottleOptions
-): T;
+function useThrottledValue<T>(value: T, options: Object): T;
 ```
 
 ### Parameters
@@ -34,16 +30,16 @@ function useThrottledValue<T>(
 
 <Interface
   required
-  name="throttleMs"
-  type="number"
-  description="The length of the throttle window in milliseconds."
-/>
-
-<Interface
   name="options"
-  type="ThrottleOptions"
+  type="Object"
   description="Configuration options for throttle behavior."
   :nested="[
+    {
+      name: 'options.throttleMs',
+      type: 'number',
+      required: true,
+      description: 'The length of the throttle window in milliseconds.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -75,7 +71,7 @@ import { useState } from 'react';
 
 function ScrollProgress() {
   const [scrollY, setScrollY] = useState(0);
-  const throttledScrollY = useThrottledValue(scrollY, 100);
+  const throttledScrollY = useThrottledValue(scrollY, { throttleMs: 100 });
 
   return (
     <div onScroll={e => setScrollY(e.currentTarget.scrollTop)}>

@@ -10,7 +10,8 @@ type InitialValue = string | (() => string);
  * The returned `onChange` handler works with both `<input>` and `<textarea>` elements.
  *
  * @param {string | (() => string)} [initialValue=""] - The initial value of the input. Defaults to an empty string (`""`).
- * @param {(nextValue: string, previousValue: string) => string} [transformValue=(nextValue: string) => nextValue]
+ * @param {Object} [options] - The options object.
+ * @param {(nextValue: string, previousValue: string) => string} [options.transformValue=(nextValue: string) => nextValue]
  * - A function to transform the input value. The previous state value is available as its second argument.
  *   Defaults to an identity function that returns the next input unchanged.
  *
@@ -31,7 +32,7 @@ type InitialValue = string | (() => string);
  */
 export function useInputState(
   initialValue: InitialValue = '',
-  transformValue: (nextValue: string, previousValue: string) => string = echo
+  { transformValue = echo }: { transformValue?: (nextValue: string, previousValue: string) => string } = {}
 ) {
   const [value, setValue] = useState(initialValue);
 

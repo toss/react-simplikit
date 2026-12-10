@@ -9,7 +9,7 @@ Evita renderizados innecesarios y te permite acceder siempre a los datos más re
 ```ts
 function usePreservedReference<T extends NotNullishValue>(
   value: T,
-  equalityFn?: (a: T, b: T) => boolean
+  options?: Object
 ): T;
 ```
 
@@ -23,9 +23,18 @@ function usePreservedReference<T extends NotNullishValue>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(a: T, b: T) => boolean"
-  description="Una función opcional para determinar si dos valores son iguales. De forma predeterminada, usa <code>JSON.stringify</code> para compararlos."
+  name="options"
+  type="Object"
+  description="El objeto de opciones."
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(a: T, b: T) => boolean',
+      required: false,
+      description:
+        'Una función opcional para determinar si dos valores son iguales. De forma predeterminada, usa <code>JSON.stringify</code> para compararlos.',
+    },
+  ]"
 />
 
 ### Valor de retorno
@@ -58,10 +67,9 @@ import { useState } from 'react';
 function ExampleComponent() {
   const [state, setState] = useState({ key: 'value' });
 
-  const preservedState = usePreservedReference(
-    state,
-    (a, b) => a.key === b.key
-  );
+  const preservedState = usePreservedReference(state, {
+    equalityFn: (a, b) => a.key === b.key,
+  });
 
   return <div>{preservedState.key}</div>;
 }

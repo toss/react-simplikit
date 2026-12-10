@@ -330,7 +330,6 @@ yarn changeset
 3. 変更内容の簡単な説明を書いてください。
 
 ::: tip
-パッケージは現在 `0.x` の段階です。この段階では、ほとんどの変更に `patch` を使用してください。
 バージョンの種類に迷う場合は、メンテナーに相談してください。
 :::
 
@@ -394,7 +393,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -424,9 +423,9 @@ export { Button } from './Button.tsx';
 以下のショートカットも使用できます。
 
 ```bash
-yarn run scaffold Button --t c // コンポーネントを作成
-yarn run scaffold useButton --t h // フックを作成
-yarn run scaffold getButton --t u // ユーティリティを作成
+yarn run scaffold Button --t c # コンポーネントを作成
+yarn run scaffold useButton --t h # フックを作成
+yarn run scaffold getButton --t u # ユーティリティを作成
 ```
 
 :::
@@ -446,7 +445,7 @@ yarn run scaffold getButton --t u // ユーティリティを作成
 
 - named export のみを使用します
 - TypeScript の型推論を最大限活用します
-- 必須パラメータを先に、任意パラメータを後に置きます。任意パラメータが 3 個以上になったらオプションオブジェクトを使います
+- 値、またはコールバックとその deps は位置引数として受け取り、それ以外はすべて末尾のオプションオブジェクトにまとめます。コールバックだけを受け取るフックは、コールバックを 1 つのオプションオブジェクトに入れて受け取ります
 - 値が 1 つならその値を、状態とアクションの組なら `[state, action]` のタプルを、メンバーがそれより多い場合や今後増える見込みの形（キーボードの高さやセーフエリアインセットのようなブラウザの計測値）ならオブジェクトを返します
 - 以下の SSR 安全パターンを適用します
 

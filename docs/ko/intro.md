@@ -93,16 +93,16 @@ function Page() {
 function Page() {
   // useIntersectionObserver는 교차 감지에 필요한 최소한의 기능만 제공하고,
   // 콜백과 교차 판정 옵션은 외부에서 주입받아요
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }

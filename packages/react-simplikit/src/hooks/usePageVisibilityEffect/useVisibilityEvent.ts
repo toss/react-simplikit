@@ -5,6 +5,11 @@ import { usePageVisibilityEffect } from './usePageVisibilityEffect.ts';
  * `useVisibilityEvent` is the name `usePageVisibilityEffect` had in v0.
  *
  * @no-docs
- * @deprecated Use `usePageVisibilityEffect` instead.
+ * @deprecated Use `usePageVisibilityEffect({ onChange })` instead.
  */
-export const useVisibilityEvent = usePageVisibilityEffect;
+export function useVisibilityEvent(
+  callback: (visibilityState: 'visible' | 'hidden') => void,
+  options: { immediate?: boolean } = {}
+) {
+  usePageVisibilityEffect({ onChange: callback, ...options });
+}

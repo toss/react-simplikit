@@ -14,7 +14,7 @@ describe('useOutsideClickEffect', () => {
   const TestComponent = ({ onOutsideClick }: { onOutsideClick: () => void }) => {
     const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
 
-    useOutsideClickEffect(containerRef, onOutsideClick);
+    useOutsideClickEffect(containerRef, { onOutsideClick });
 
     return (
       <div data-testid="wrapper">
@@ -30,7 +30,7 @@ describe('useOutsideClickEffect', () => {
     const [container1Ref, setContainer1Ref] = useState<HTMLDivElement | null>(null);
     const [container2Ref, setContainer2Ref] = useState<HTMLDivElement | null>(null);
 
-    useOutsideClickEffect([container1Ref, container2Ref], onOutsideClick);
+    useOutsideClickEffect([container1Ref, container2Ref], { onOutsideClick });
 
     return (
       <div data-testid="wrapper">
@@ -98,7 +98,7 @@ describe('useOutsideClickEffect', () => {
   it('should handle null containers', () => {
     const onOutsideClick = vi.fn();
     const NullContainer = () => {
-      useOutsideClickEffect(null, onOutsideClick);
+      useOutsideClickEffect(null, { onOutsideClick });
       return <div data-testid="target">Test</div>;
     };
 
@@ -112,7 +112,7 @@ describe('useOutsideClickEffect', () => {
     const onOutsideClick = vi.fn();
 
     const EmptyContainers = () => {
-      useOutsideClickEffect([], onOutsideClick);
+      useOutsideClickEffect([], { onOutsideClick });
       return <div data-testid="target">Test</div>;
     };
 
@@ -128,7 +128,7 @@ describe('useOutsideClickEffect', () => {
     const Popup = () => {
       const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
 
-      useOutsideClickEffect(containerRef, onOutsideClick);
+      useOutsideClickEffect(containerRef, { onOutsideClick });
 
       return <div ref={setContainerRef}>Popup</div>;
     };
@@ -166,7 +166,7 @@ describe('useOutsideClickEffect', () => {
       const [isOpen, setIsOpen] = useState(false);
       const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
 
-      useOutsideClickEffect(containerRef, onOutsideClick);
+      useOutsideClickEffect(containerRef, { onOutsideClick });
 
       return (
         <>
@@ -199,7 +199,7 @@ describe('useOutsideClickEffect', () => {
       const [container2Ref, setContainer2Ref] = useState<HTMLDivElement | null>(null);
 
       // A new array on every render, with the same elements.
-      useOutsideClickEffect([container1Ref, container2Ref], onOutsideClick);
+      useOutsideClickEffect([container1Ref, container2Ref], { onOutsideClick });
 
       return (
         <>

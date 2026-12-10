@@ -9,7 +9,7 @@ It prevents unnecessary re-renders while always allowing access to the latest da
 ```ts
 function usePreservedReference<T extends NotNullishValue>(
   value: T,
-  equalityFn?: (a: T, b: T) => boolean
+  options?: Object
 ): T;
 ```
 
@@ -23,9 +23,18 @@ function usePreservedReference<T extends NotNullishValue>(
 />
 
 <Interface
-  name="equalityFn"
-  type="(a: T, b: T) => boolean"
-  description="An optional function to determine if two values are equal. By default, it uses <code>JSON.stringify</code> for comparison."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(a: T, b: T) => boolean',
+      required: false,
+      description:
+        'An optional function to determine if two values are equal. By default, it uses <code>JSON.stringify</code> for comparison.',
+    },
+  ]"
 />
 
 ### Return Value
@@ -58,10 +67,9 @@ import { useState } from 'react';
 function ExampleComponent() {
   const [state, setState] = useState({ key: 'value' });
 
-  const preservedState = usePreservedReference(
-    state,
-    (a, b) => a.key === b.key
-  );
+  const preservedState = usePreservedReference(state, {
+    equalityFn: (a, b) => a.key === b.key,
+  });
 
   return <div>{preservedState.key}</div>;
 }

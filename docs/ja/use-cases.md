@@ -56,7 +56,7 @@ const fruits = ['Apple', 'Banana', 'Orange'];
 
 export function FruitSearch() {
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, { debounceMs: 300 });
   const results = fruits.filter(fruit =>
     fruit.toLowerCase().includes(debouncedQuery.toLowerCase())
   );

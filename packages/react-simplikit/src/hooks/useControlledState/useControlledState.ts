@@ -54,7 +54,7 @@ export function useControlledState<T>({
   const [uncontrolledState, setUncontrolledState] = useState(defaultValue as T);
   const controlled = valueProp !== undefined;
   const value = controlled ? valueProp : uncontrolledState;
-  const preservedOnChange = usePreservedCallback((next: T) => onChange?.(next));
+  const preservedOnChange = usePreservedCallback({ callback: (next: T) => onChange?.(next) });
 
   // Uncontrolled updates go through React's queue so function updates apply in order.
   // onChange fires here, after commit, because the updater must stay pure (StrictMode runs it twice).
