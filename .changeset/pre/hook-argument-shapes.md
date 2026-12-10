@@ -2,6 +2,8 @@
 'react-simplikit': major
 ---
 
+pr: #630
+
 Hooks take a value, or a callback and its deps, as positional arguments, and everything else in a trailing options object. A hook that takes only a callback takes one options object. These hooks change to follow that rule. The deprecated `useVisibilityEvent` keeps its old arguments.
 
 ```ts

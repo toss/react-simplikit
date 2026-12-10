@@ -2,6 +2,8 @@
 'react-simplikit': major
 ---
 
+pr: #552
+
 Time-related options and parameters now include `Ms` in their names.
 These option keys are renamed, so existing calls need to be updated:
 
