@@ -2,6 +2,8 @@
 'react-simplikit': major
 ---
 
+pr: #614
+
 `useDebouncedCallback` and `useThrottledCallback` now wrap a function with any arguments and return it with a `cancel` method, like `useDebounce` and `useThrottle`. The option that takes the function is renamed from `onChange` to `callback`.
 
 ```ts

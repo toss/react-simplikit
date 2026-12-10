@@ -2,6 +2,8 @@
 'react-simplikit': major
 ---
 
+pr: #532
+
 `useBooleanState`, `useStorageState` and `useCounter` now return `[value, actions]`, matching `useList`, `useMap` and `useSet`. The actions object keeps the same reference across renders.
 
 ```ts

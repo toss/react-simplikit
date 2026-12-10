@@ -2,6 +2,8 @@
 'react-simplikit': major
 ---
 
+pr: #530
+
 `useInterval` and `useTimeout` now take a single options object, with the callback as `onTick` and `onTimeout` and the delay as `delayMs`. `useInterval` no longer accepts a bare number as its delay.
 
 ```ts
