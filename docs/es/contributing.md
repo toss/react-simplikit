@@ -330,7 +330,6 @@ yarn changeset
 3. Escribe un breve resumen de tus cambios.
 
 ::: tip
-El paquete está en la etapa `0.x`. Durante esta fase, la mayoría de los cambios deberían usar `patch`.
 Si no tienes claro qué tipo de versión corresponde, coméntalo con los mantenedores del proyecto.
 :::
 
