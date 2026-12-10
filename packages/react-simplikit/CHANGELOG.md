@@ -1,5 +1,92 @@
 # react-simplikit
 
+## 1.0.0-rc.1
+
+### Major Changes
+
+- [#614](https://github.com/toss/react-simplikit/pull/614) [`c788e66`](https://github.com/toss/react-simplikit/commit/c788e66c2e7959e88f0c9d54fa74fc9ecea009a4) Thanks [@hyesungoh](https://github.com/hyesungoh)! - `useDebouncedCallback` and `useThrottledCallback` now wrap a function with any arguments and return it with a `cancel` method, like `useDebounce` and `useThrottle`. The option that takes the function is renamed from `onChange` to `callback`.
+
+  ```ts
+  // before
+  const setQueryDebounced = useDebouncedCallback({
+    onChange: setQuery,
+    timeThreshold: 300,
+  });
+
+  // after
+  const setQueryDebounced = useDebouncedCallback({
+    callback: setQuery,
+    debounceMs: 300,
+  });
+  setQueryDebounced.cancel();
+
+  // replaces useDebounce(search, 300) and useThrottle(track, 100)
+  const debouncedSearch = useDebouncedCallback({
+    callback: search,
+    debounceMs: 300,
+  });
+  const throttledTrack = useThrottledCallback({
+    callback: track,
+    throttleMs: 100,
+  });
+  ```
+
+  The hooks no longer skip a call that repeats the value they forwarded last. Every call that settles, or that the throttle does not drop, now runs `callback`. A state setter such as `setQuery` ends in the same state, because setting the same value again does not change it. A callback with side effects, such as sending an analytics event or a request, now runs again for a repeated value; compare the value inside the callback if you relied on the skip.
+
+  The type parameter is now the type of the function instead of the type of the value. A call such as `useDebouncedCallback<string>({ ... })` no longer compiles; remove the type argument and annotate the parameter of `callback` instead.
+
+  `useImpressionRef` and `ImpressionArea` now skip a repeated start themselves, so `onImpressionStart` still does not fire twice when an element leaves and returns before the end is reported. Their behavior is otherwise unchanged, with one exception: when a component's effects are cleaned up and run again while its state is kept, as inside `<Activity mode="hidden">`, the end reported during cleanup is now followed by a new `onImpressionStart` once the element is seen again. Previously that start was dropped.
+
+- [#630](https://github.com/toss/react-simplikit/pull/630) [`8d361da`](https://github.com/toss/react-simplikit/commit/8d361da708e209cac582570c8f20e3ca6ffd7a30) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Hooks take a value, or a callback and its deps, as positional arguments, and everything else in a trailing options object. A hook that takes only a callback takes one options object. These hooks change to follow that rule. The deprecated `useVisibilityEvent` keeps its old arguments.
+
+  ```ts
+  // before
+  useLongPress(openMenu, { delay: 500 });
+  usePageVisibilityEffect(onVisibilityChange, { immediate: true });
+  useIntersectionObserver(onIntersect, { threshold: 0.5 });
+  usePreservedCallback(handleSubmit);
+  useInputState('', transformValue);
+  usePrevious(user, isSameUser);
+  usePreservedReference(rawFilters, isSameFilters);
+  useOutsideClickEffect(element, close);
+  useDebouncedValue(query, 300, { leading: true });
+  useThrottledValue(scrollY, 100);
+  useDebouncedState('', 300);
+  useThrottledState(0, 100);
+  useConditionalEffect(effect, [page], isPageChanged);
+
+  // after
+  useLongPress({ onLongPress: openMenu, delayMs: 500 });
+  usePageVisibilityEffect({ onChange: onVisibilityChange, immediate: true });
+  useIntersectionObserver({ onIntersect, threshold: 0.5 });
+  usePreservedCallback({ callback: handleSubmit });
+  useInputState('', { transformValue });
+  usePrevious(user, { equalityFn: isSameUser });
+  usePreservedReference(rawFilters, { equalityFn: isSameFilters });
+  useOutsideClickEffect(element, { onOutsideClick: close });
+  useDebouncedValue(query, { debounceMs: 300, leading: true });
+  useThrottledValue(scrollY, { throttleMs: 100 });
+  useDebouncedState('', { debounceMs: 300 });
+  useThrottledState(0, { throttleMs: 100 });
+  useConditionalEffect(effect, [page], { condition: isPageChanged });
+  ```
+
+  `usePageVisibilityEffect`, `useDebouncedState` and `useThrottledState` are new in v1. Their lines above apply only if you used `1.0.0-rc.0`.
+
+- [#627](https://github.com/toss/react-simplikit/pull/627) [`21fa937`](https://github.com/toss/react-simplikit/commit/21fa93768946cc914a9154ecb733845be80dcd4d) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - React 18 or 19 is now required. The `react` peer range is `^18.0.0 || ^19.0.0` instead of `*`.
+
+### Minor Changes
+
+- [#582](https://github.com/toss/react-simplikit/pull/582) [`13d8f84`](https://github.com/toss/react-simplikit/commit/13d8f846a6d9f57a6b5d140fbf874acd462b5894) Thanks [@Antoliny0919](https://github.com/Antoliny0919)! - `useDebounce` and `useThrottle` are now deprecated and will be removed in v2. Use `useDebouncedCallback`, `useDebouncedState` or `useDebouncedValue` instead of `useDebounce`, and `useThrottledCallback`, `useThrottledState` or `useThrottledValue` instead of `useThrottle`.
+
+- [#616](https://github.com/toss/react-simplikit/pull/616) [`b9a3c70`](https://github.com/toss/react-simplikit/commit/b9a3c703a010cd1a9daddd3a49d589a0b8c42b62) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Add `useOutsideClickRef`, which returns a callback ref and calls `onOutsideClick` when a click happens outside every element the ref is attached to. One ref can be shared by a trigger and its menu, so the elements no longer need their own state. Pass `enabled: false` to stop listening, for example while the menu is closed. A pointer press that starts inside and is released outside is not treated as an outside click.
+
+### Patch Changes
+
+- [#634](https://github.com/toss/react-simplikit/pull/634) [`799661d`](https://github.com/toss/react-simplikit/commit/799661d42030fe8fbcc99baaf70f68dc2d19725e) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - `useMap` no longer creates a new Map when `set` or `remove` changes nothing, so the state keeps the same reference.
+
+- [#633](https://github.com/toss/react-simplikit/pull/633) [`80cfc4f`](https://github.com/toss/react-simplikit/commit/80cfc4f98f01972c36da111f1852fa39ec8d55cb) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - `useSet` no longer creates a new Set when `add` or `remove` changes nothing, so the state keeps the same reference.
+
 ## 1.0.0-rc.0
 
 ### Major Changes
