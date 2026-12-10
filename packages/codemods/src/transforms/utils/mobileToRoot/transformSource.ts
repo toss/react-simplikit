@@ -1,18 +1,14 @@
-import { collectSpecifiers, lineOf, parseSource } from './collectSpecifiers.ts';
-import { MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from './constants.ts';
+import { MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from '../constants.ts';
+import { applySplices, lineOf, parseSource, type Span, type Splice } from '../source.ts';
+
+import { collectSpecifiers } from './collectSpecifiers.ts';
 import { buildMergeSplices } from './mergeImports.ts';
-import type { Span, Splice, TransformSourceResult } from './types.ts';
+import type { TransformSourceResult } from './types.ts';
 
 function rewriteSpecifier(code: string, literal: Span): Splice {
   const quote = code.slice(literal.start, literal.start + 1);
 
   return { start: literal.start, end: literal.end, text: `${quote}${ROOT_PACKAGE_NAME}${quote}` };
-}
-
-function applySplices(code: string, splices: readonly Splice[]) {
-  return splices
-    .toSorted((a, b) => b.start - a.start)
-    .reduce((text, splice) => text.slice(0, splice.start) + splice.text + text.slice(splice.end), code);
 }
 
 export function transformSource(code: string, fileName: string): TransformSourceResult {
