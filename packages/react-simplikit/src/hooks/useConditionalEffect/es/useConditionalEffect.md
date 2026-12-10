@@ -53,6 +53,7 @@ Esta función no devuelve ningún valor.
 
 ```tsx
 import { useConditionalEffect } from 'react-simplikit';
+import { useState } from 'react';
 
 function Component() {
   const [count, setCount] = useState(0);
@@ -66,7 +67,7 @@ function Component() {
     {
       condition: (prevDeps, currentDeps) => {
         // Ejecuta solo cuando count está definido y ha aumentado
-        return prevDeps && currentDeps[0] > prevDeps[0];
+        return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }
   );

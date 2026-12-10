@@ -287,6 +287,7 @@ const unregisteredLocaleFixture = {
       intro: 'Introdução',
       whyReactSimplikitMatters: 'Por que o react-simplikit importa',
       installation: 'Instalação',
+      migratingToV1: 'Migrar para a v1',
       useCases: 'Casos de uso comuns',
       aiIntegration: 'Integração com IA',
       designPrinciples: 'Princípios de design',
@@ -327,6 +328,7 @@ assert.deepEqual((koConfig.themeConfig?.sidebar as Record<string, DefaultTheme.S
     { text: 'AI 연동', link: '/ko/ai-integration' },
     { text: '설계 원칙', link: '/ko/design-principles' },
     { text: '모바일 웹', link: '/ko/mobile-web' },
+    { text: 'v1으로 마이그레이션하기', link: '/ko/migrating-to-v1' },
     { text: '기여하기', link: '/ko/contributing' },
   ],
 });

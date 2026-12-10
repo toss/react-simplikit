@@ -1,17 +1,7 @@
-import j, { type CallExpression, type Collection, type File, type ImportDeclaration } from 'jscodeshift';
-// @ts-expect-error: Declaration files are not included
-import babylon from 'jscodeshift/parser/babylon';
-// @ts-expect-error: Declaration files are not included
-import tsOptions from 'jscodeshift/parser/tsOptions';
+import j, { type CallExpression, type ImportDeclaration } from 'jscodeshift';
 
-import { MOBILE_PACKAGE_NAME } from './constants.ts';
-import type { Comment, Span } from './types.ts';
-
-export type ParsedSource = {
-  code: string;
-  root: Collection<File>;
-  comments: Comment[];
-};
+import { MOBILE_PACKAGE_NAME } from '../constants.ts';
+import { type ParsedSource, type Span, spanOf } from '../source.ts';
 
 export type SpecifierHit = {
   literal: Span;
@@ -35,54 +25,6 @@ const MOCK_METHODS = new Set([
   'createMockFromModule',
   'genMockFromModule',
 ]);
-
-type Parser = { parse: (code: string) => File & { comments: Comment[] } };
-
-// `unambiguous` reads a file without import or export as a script, so sloppy-mode CommonJS still parses.
-// `deprecatedAssertSyntax` keeps `import data from './a.json' assert { type: 'json' }` readable.
-const tsPlugins: unknown[] = tsOptions.plugins.map((plugin: unknown) =>
-  plugin === 'importAttributes' ? ['importAttributes', { deprecatedAssertSyntax: true }] : plugin
-);
-const tsParser: Parser = babylon({ ...tsOptions, sourceType: 'unambiguous', plugins: tsPlugins });
-const tsxParser: Parser = babylon({ ...tsOptions, sourceType: 'unambiguous', plugins: ['jsx', ...tsPlugins] });
-// jscodeshift's default Babel options read Flow and JSX.
-const flowParser: Parser = babylon();
-
-function parseFile(code: string, fileName: string) {
-  if (/\.[mc]?ts$/.test(fileName)) {
-    return tsParser.parse(code);
-  }
-
-  try {
-    return tsxParser.parse(code);
-  } catch (error) {
-    if (!/\.[mc]?jsx?$/.test(fileName)) {
-      throw error;
-    }
-
-    try {
-      return flowParser.parse(code);
-    } catch {
-      throw error;
-    }
-  }
-}
-
-// Straight to Babel, not through recast: recast widens tabs before it records offsets, and the edits splice by offset.
-export function parseSource(code: string, fileName: string): ParsedSource {
-  const file = parseFile(code, fileName);
-
-  return { code, root: j(file), comments: file.comments };
-}
-
-// Babel records the offsets on every node; ast-types leaves them out of its types.
-export function spanOf(node: object): Span {
-  return node as Span;
-}
-
-export function lineOf(code: string, position: number): number {
-  return code.slice(0, position).split('\n').length;
-}
 
 function mobileSpecifierOf(node: object | null | undefined): Span | undefined {
   if (j.StringLiteral.check(node)) {

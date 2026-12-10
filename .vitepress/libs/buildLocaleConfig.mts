@@ -43,6 +43,7 @@ export function buildLocaleConfig(
               { text: strings.guidePages.aiIntegration, link: `${prefix}/ai-integration` },
               { text: strings.guidePages.designPrinciples, link: `${prefix}/design-principles` },
               { text: strings.guidePages.mobileWeb, link: `${prefix}/mobile-web` },
+              { text: strings.guidePages.migratingToV1, link: `${prefix}/migrating-to-v1` },
               { text: strings.guidePages.contributing, link: `${prefix}/contributing` },
             ],
           },
