@@ -1,6 +1,6 @@
 {
   "name": "react-simplikit",
-  "version": "0.4.3",
+  "version": "1.0.0-rc.1",
   "description": "React hooks, components and utilities for every React app, mobile web included — SSR-safe, zero dependencies",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -102,6 +102,6 @@
     "vue": "^3.5.13"
   },
   "peerDependencies": {
-    "react": "*"
+    "react": "^18.0.0 || ^19.0.0"
   }
 }

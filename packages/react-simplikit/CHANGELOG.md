@@ -1,6 +1,218 @@
 # react-simplikit
 
-## 0.4.3
+## 1.0.0-rc.1
+
+### Major Changes
+
+- [#614](https://github.com/toss/react-simplikit/pull/614) [`c788e66`](https://github.com/toss/react-simplikit/commit/c788e66c2e7959e88f0c9d54fa74fc9ecea009a4) Thanks [@hyesungoh](https://github.com/hyesungoh)! - `useDebouncedCallback` and `useThrottledCallback` now wrap a function with any arguments and return it with a `cancel` method, like `useDebounce` and `useThrottle`. The option that takes the function is renamed from `onChange` to `callback`.
+
+  ```ts
+  // before
+  const setQueryDebounced = useDebouncedCallback({
+    onChange: setQuery,
+    timeThreshold: 300,
+  });
+
+  // after
+  const setQueryDebounced = useDebouncedCallback({
+    callback: setQuery,
+    debounceMs: 300,
+  });
+  setQueryDebounced.cancel();
+
+  // replaces useDebounce(search, 300) and useThrottle(track, 100)
+  const debouncedSearch = useDebouncedCallback({
+    callback: search,
+    debounceMs: 300,
+  });
+  const throttledTrack = useThrottledCallback({
+    callback: track,
+    throttleMs: 100,
+  });
+  ```
+
+  The hooks no longer skip a call that repeats the value they forwarded last. Every call that settles, or that the throttle does not drop, now runs `callback`. A state setter such as `setQuery` ends in the same state, because setting the same value again does not change it. A callback with side effects, such as sending an analytics event or a request, now runs again for a repeated value; compare the value inside the callback if you relied on the skip.
+
+  The type parameter is now the type of the function instead of the type of the value. A call such as `useDebouncedCallback<string>({ ... })` no longer compiles; remove the type argument and annotate the parameter of `callback` instead.
+
+  `useImpressionRef` and `ImpressionArea` now skip a repeated start themselves, so `onImpressionStart` still does not fire twice when an element leaves and returns before the end is reported. Their behavior is otherwise unchanged, with one exception: when a component's effects are cleaned up and run again while its state is kept, as inside `<Activity mode="hidden">`, the end reported during cleanup is now followed by a new `onImpressionStart` once the element is seen again. Previously that start was dropped.
+
+- [#630](https://github.com/toss/react-simplikit/pull/630) [`8d361da`](https://github.com/toss/react-simplikit/commit/8d361da708e209cac582570c8f20e3ca6ffd7a30) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Hooks take a value, or a callback and its deps, as positional arguments, and everything else in a trailing options object. A hook that takes only a callback takes one options object. These hooks change to follow that rule. The deprecated `useVisibilityEvent` keeps its old arguments.
+
+  ```ts
+  // before
+  useLongPress(openMenu, { delay: 500 });
+  usePageVisibilityEffect(onVisibilityChange, { immediate: true });
+  useIntersectionObserver(onIntersect, { threshold: 0.5 });
+  usePreservedCallback(handleSubmit);
+  useInputState('', transformValue);
+  usePrevious(user, isSameUser);
+  usePreservedReference(rawFilters, isSameFilters);
+  useOutsideClickEffect(element, close);
+  useDebouncedValue(query, 300, { leading: true });
+  useThrottledValue(scrollY, 100);
+  useDebouncedState('', 300);
+  useThrottledState(0, 100);
+  useConditionalEffect(effect, [page], isPageChanged);
+
+  // after
+  useLongPress({ onLongPress: openMenu, delayMs: 500 });
+  usePageVisibilityEffect({ onChange: onVisibilityChange, immediate: true });
+  useIntersectionObserver({ onIntersect, threshold: 0.5 });
+  usePreservedCallback({ callback: handleSubmit });
+  useInputState('', { transformValue });
+  usePrevious(user, { equalityFn: isSameUser });
+  usePreservedReference(rawFilters, { equalityFn: isSameFilters });
+  useOutsideClickEffect(element, { onOutsideClick: close });
+  useDebouncedValue(query, { debounceMs: 300, leading: true });
+  useThrottledValue(scrollY, { throttleMs: 100 });
+  useDebouncedState('', { debounceMs: 300 });
+  useThrottledState(0, { throttleMs: 100 });
+  useConditionalEffect(effect, [page], { condition: isPageChanged });
+  ```
+
+  `usePageVisibilityEffect`, `useDebouncedState` and `useThrottledState` are new in v1. Their lines above apply only if you used `1.0.0-rc.0`.
+
+- [#627](https://github.com/toss/react-simplikit/pull/627) [`21fa937`](https://github.com/toss/react-simplikit/commit/21fa93768946cc914a9154ecb733845be80dcd4d) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - React 18 or 19 is now required. The `react` peer range is `^18.0.0 || ^19.0.0` instead of `*`.
+
+### Minor Changes
+
+- [#582](https://github.com/toss/react-simplikit/pull/582) [`13d8f84`](https://github.com/toss/react-simplikit/commit/13d8f846a6d9f57a6b5d140fbf874acd462b5894) Thanks [@Antoliny0919](https://github.com/Antoliny0919)! - `useDebounce` and `useThrottle` are now deprecated and will be removed in v2. Use `useDebouncedCallback`, `useDebouncedState` or `useDebouncedValue` instead of `useDebounce`, and `useThrottledCallback`, `useThrottledState` or `useThrottledValue` instead of `useThrottle`.
+
+- [#616](https://github.com/toss/react-simplikit/pull/616) [`b9a3c70`](https://github.com/toss/react-simplikit/commit/b9a3c703a010cd1a9daddd3a49d589a0b8c42b62) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Add `useOutsideClickRef`, which returns a callback ref and calls `onOutsideClick` when a click happens outside every element the ref is attached to. One ref can be shared by a trigger and its menu, so the elements no longer need their own state. Pass `enabled: false` to stop listening, for example while the menu is closed. A pointer press that starts inside and is released outside is not treated as an outside click.
+
+### Patch Changes
+
+- [#634](https://github.com/toss/react-simplikit/pull/634) [`799661d`](https://github.com/toss/react-simplikit/commit/799661d42030fe8fbcc99baaf70f68dc2d19725e) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - `useMap` no longer creates a new Map when `set` or `remove` changes nothing, so the state keeps the same reference.
+
+- [#633](https://github.com/toss/react-simplikit/pull/633) [`80cfc4f`](https://github.com/toss/react-simplikit/commit/80cfc4f98f01972c36da111f1852fa39ec8d55cb) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - `useSet` no longer creates a new Set when `add` or `remove` changes nothing, so the state keeps the same reference.
+
+## 1.0.0-rc.0
+
+### Major Changes
+
+- [#549](https://github.com/toss/react-simplikit/pull/549) [`4ee9b53`](https://github.com/toss/react-simplikit/commit/4ee9b53e4361e6083e314b5e01bc54e8b1cd9d72) Thanks [@Antoliny0919](https://github.com/Antoliny0919)! - Rename the useDoubleClick options click, doubleClick, and delay to onClick, onDoubleClick, and delayMs, respectively.
+
+  Rename the initial value parameter of useList, useMap, and useSet from initialState to initialValue.
+
+- [#552](https://github.com/toss/react-simplikit/pull/552) [`d5a46be`](https://github.com/toss/react-simplikit/commit/d5a46be97000eaa8612c3660f5aa966aacbb6fd6) Thanks [@Antoliny0919](https://github.com/Antoliny0919)! - Time-related options and parameters now include `Ms` in their names.
+  These option keys are renamed, so existing calls need to be updated:
+
+  - `useDebouncedCallback`: `timeThreshold` → `debounceMs`
+  - `useThrottledCallback`: `timeThreshold` → `throttleMs`
+  - `useImpressionRef`, `ImpressionArea`: `timeThreshold` → `timeThresholdMs`
+  - `useLongPress`: `delay` → `delayMs`
+  - `useAvoidKeyboard`: `transitionDuration` → `transitionDurationMs`
+
+  ```ts
+  // before
+  useDebouncedCallback({ onChange: setQuery, timeThreshold: 300 });
+  // after
+  useDebouncedCallback({ onChange: setQuery, debounceMs: 300 });
+  ```
+
+  The positional `wait` parameter of `useDebounce`, `useDebouncedValue`, `useThrottle` and `useThrottledValue` is now `debounceMs` / `throttleMs`. Calls like `useDebounce(fn, 300)` keep working.
+
+- [#599](https://github.com/toss/react-simplikit/pull/599) [`144948e`](https://github.com/toss/react-simplikit/commit/144948eb1fb457f238db8b7204afa60bded86549) Thanks [@Choi-Jung-Hyeon](https://github.com/Choi-Jung-Hyeon)! - `useScrollDirection`, `useVisualViewport`, `useNetworkStatus`, `usePageVisibility` and `useSafeAreaInset` no longer initialize state from browser APIs. The first client render now returns the same value as the server, and the browser value arrives after mount. Before, rendering the value caused a hydration mismatch.
+
+  The first render changes in client-only apps too:
+
+  | Hook                 | First render                                      |
+  | -------------------- | ------------------------------------------------- |
+  | `useScrollDirection` | `position: 0`                                     |
+  | `useVisualViewport`  | `viewport: null`                                  |
+  | `useNetworkStatus`   | `{}`                                              |
+  | `usePageVisibility`  | `{ isVisible: true, visibilityState: 'visible' }` |
+  | `useSafeAreaInset`   | `{ top: 0, bottom: 0, left: 0, right: 0 }`        |
+
+- [#561](https://github.com/toss/react-simplikit/pull/561) [`cf2626b`](https://github.com/toss/react-simplikit/commit/cf2626b8457c4986b3f8c7fa050992eb84caf32b) Thanks [@hyesungoh](https://github.com/hyesungoh)! - `subscribeKeyboardHeight` now defaults `immediate` to `true`, matching `useKeyboardHeight`. The callback runs once with the current keyboard height right after subscribing. Pass `immediate: false` to keep the previous behavior. `useKeyboardHeight` and `useAvoidKeyboard` are unaffected.
+
+  ```ts
+  // before: the callback waits for the first resize or scroll event
+  subscribeKeyboardHeight({ callback });
+
+  // after: the callback also runs once right after subscribing
+  subscribeKeyboardHeight({ callback });
+
+  // to keep the previous behavior
+  subscribeKeyboardHeight({ callback, immediate: false });
+  ```
+
+- [#548](https://github.com/toss/react-simplikit/pull/548) [`15aea8a`](https://github.com/toss/react-simplikit/commit/15aea8a81b788353889c9a941ef5f545cc5f07e8) Thanks [@Antoliny0919](https://github.com/Antoliny0919)! - Replace the `edges` option in `useThrottle` and `useThrottledCallback` with optional `leading` and `trailing` booleans. Both default to `true`, preserving the behavior when options are omitted.
+
+- [#532](https://github.com/toss/react-simplikit/pull/532) [`78788e2`](https://github.com/toss/react-simplikit/commit/78788e2d70b74fa7eeca2bec2eb297ee4027dfbc) Thanks [@mnxmnz](https://github.com/mnxmnz)! - `useBooleanState`, `useStorageState` and `useCounter` now return `[value, actions]`, matching `useList`, `useMap` and `useSet`. The actions object keeps the same reference across renders.
+
+  ```ts
+  // before
+  const [isOpen, setTrue, setFalse, toggle] = useBooleanState(false);
+  const [token, setToken, refreshToken] = useStorageState<string>('token');
+  const { count, increment, decrement, reset, setCount } = useCounter(0);
+
+  // after
+  const [isOpen, { setTrue, setFalse, toggle }] = useBooleanState(false);
+  const [token, { setValue, refresh }] = useStorageState<string>('token');
+  const [count, { increment, decrement, reset, setCount }] = useCounter(0);
+  ```
+
+  `useToggle` keeps its `[value, toggle]` signature and now declares its return type, so React 18 consumers no longer see the React 19 `ActionDispatch` type.
+
+- [#564](https://github.com/toss/react-simplikit/pull/564) [`1a0a491`](https://github.com/toss/react-simplikit/commit/1a0a491517903f554f0963d95efb16943edde446) Thanks [@hyesungoh](https://github.com/hyesungoh)! - `useStorageState` now types its state as `T` instead of `Serializable<T>`, so `null` in a union and `interface` types are kept. With `<string | null>`, the state was typed `string` and is now `string | null`.
+
+  Without `serializer` and `deserializer`, the value is stored as JSON and is now checked all the way down. Setting a value with a `Date`, `Map`, class instance, function, `NaN` or `Infinity` anywhere in it throws with its path. Before, such a nested value was silently changed or dropped: a `Date` became a string, a `Map` became `{}`, `NaN` became `null`, and a function disappeared. `defaultValue` is checked on mount, even when storage already holds a value.
+
+  `serializer` and `deserializer` must be passed together. A lone one is a type error and is ignored at runtime. When both are passed, the value is not checked, so a `Date` default works, and the callback parameters are typed from `defaultValue`.
+
+  `refresh` now reads storage again without writing to it. Before, it wrote the current value back: an empty key got `defaultValue`, an unreadable value was replaced with `defaultValue` or removed, and a function stored with `serializer` and `deserializer` was run as an updater. Call `refresh` when `deserializer` changes what it returns for the same stored string.
+
+  ```ts
+  // before: the state was typed `string`, though it can be `null`
+  const [token] = useStorageState<string | null>('token', {
+    defaultValue: null,
+  });
+
+  // after: the state is typed `string | null`
+  const [token] = useStorageState<string | null>('token', {
+    defaultValue: null,
+  });
+
+  // before: stored as `{"at":"2026-01-01T00:00:00.000Z"}` and read back as a string
+  setValue({ at: new Date() });
+
+  // after: throws "value.at is not JSON-serializable", so store a Date with both functions
+  useStorageState('at', {
+    defaultValue: new Date(),
+    serializer: date => date.toISOString(),
+    deserializer: text => new Date(text),
+  });
+  ```
+
+- [#530](https://github.com/toss/react-simplikit/pull/530) [`c6511ef`](https://github.com/toss/react-simplikit/commit/c6511efd855b43607ee8c512aca9104819585800) Thanks [@mnxmnz](https://github.com/mnxmnz)! - `useInterval` and `useTimeout` now take a single options object, with the callback as `onTick` and `onTimeout` and the delay as `delayMs`. `useInterval` no longer accepts a bare number as its delay.
+
+  ```ts
+  // before
+  useInterval(poll, 1000);
+  useInterval(poll, { delay: 1000, immediate: true });
+  useTimeout(close, 3000);
+
+  // after
+  useInterval({ onTick: poll, delayMs: 1000 });
+  useInterval({ onTick: poll, delayMs: 1000, immediate: true });
+  useTimeout({ onTimeout: close, delayMs: 3000 });
+  ```
+
+- [#609](https://github.com/toss/react-simplikit/pull/609) [`30b781d`](https://github.com/toss/react-simplikit/commit/30b781d2e8b23f69f996e2f3dab451f5fa153156) Thanks [@Choi-Jung-Hyeon](https://github.com/Choi-Jung-Hyeon)! - `useGeolocation` now restarts a watch started with `startTracking()` when `enableHighAccuracy`, `maximumAge` or `timeout` changes, the same way `mountBehavior: 'watch'` already did. Before, the watch kept its original options until `stopTracking()` and `startTracking()` were called again. A stopped watch is not started again by an option change.
+
+### Minor Changes
+
+- [#545](https://github.com/toss/react-simplikit/pull/545) [`9d16479`](https://github.com/toss/react-simplikit/commit/9d16479f53552bc1d4acad4af26ef1a2c9484a45) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Add `useCallbackOnce`, which runs a callback only once until its `deps` change and has the same signature and behavior as `useCallbackOncePerRender`. `useCallbackOncePerRender` is now deprecated in favor of `useCallbackOnce` and still works as an alias of it. The second example now lists `userId` in the effect's dependencies, because the returned function keeps the same reference and an effect keyed only on it does not run again when `deps` change.
+
+- [#558](https://github.com/toss/react-simplikit/pull/558) [`71c1a07`](https://github.com/toss/react-simplikit/commit/71c1a078b6a2018479841b48254e4a8a3cc14454) Thanks [@Antoliny0919](https://github.com/Antoliny0919)! - Add `useDebouncedState` and `useThrottledState`, which manage state and return debounced and throttled setters, respectively. Both hooks support `leading` and `trailing` options and cancel pending updates on unmount or when timing options change.
+
+- [#546](https://github.com/toss/react-simplikit/pull/546) [`83ae1a3`](https://github.com/toss/react-simplikit/commit/83ae1a3aef35d0ce47872e8312fe9923b6fadcd0) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Add `usePageVisibilityEffect`, which runs a callback when the page visibility changes and pairs by name with `usePageVisibility`, which returns the same value as state. `useVisibilityEvent` is deprecated in favor of `usePageVisibilityEffect` and still works as before, since it is now the same function under its old name. This reverses the note from [#435](https://github.com/toss/react-simplikit/issues/435) that `useVisibilityEvent` is no longer deprecated. It is deprecated again because of the rename, not because it is going away: it keeps working throughout v1 and may be removed in a later major version.
+
+### Patch Changes
+
+- [#544](https://github.com/toss/react-simplikit/pull/544) [`917b09b`](https://github.com/toss/react-simplikit/commit/917b09bcb46ba11df420a6a292a0379f0d149987) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Rename the comparison parameter of `usePrevious` and `usePreservedReference` to `equalityFn`, matching `useControlledState`. `usePrevious` now compares with `Object.is` by default, so rendering `NaN` again no longer overwrites the previous value, and a change between `0` and `-0` is detected.
 
 ## 0.4.2
 

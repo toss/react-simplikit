@@ -7,8 +7,7 @@ It handles both mouse and touch events, making it work consistently across deskt
 
 ```ts
 function useLongPress<E extends HTMLElement>(
-  onLongPress: (event: React.MouseEvent<E> | React.TouchEvent<E>) => void,
-  options?: UseLongPressOptions
+  options: UseLongPressOptions
 ): Object;
 ```
 
@@ -16,18 +15,19 @@ function useLongPress<E extends HTMLElement>(
 
 <Interface
   required
-  name="onLongPress"
-  type="(event: React.MouseEvent<E> | React.TouchEvent<E>) => void"
-  description="The callback function to be executed when a long press is detected."
-/>
-
-<Interface
   name="options"
   type="UseLongPressOptions"
   description="Configuration options for the long press behavior."
   :nested="[
     {
-      name: 'options.delay',
+      name: 'options.onLongPress',
+      type: '(event: React.MouseEvent<E> | React.TouchEvent<E>) => void',
+      required: true,
+      description:
+        'The callback function to be executed when a long press is detected.',
+    },
+    {
+      name: 'options.delayMs',
       type: 'number',
       required: false,
       defaultValue: '500',
@@ -130,8 +130,9 @@ import { useLongPress } from 'react-simplikit';
 function ContextMenu() {
   const [menuVisible, setMenuVisible] = useState(false);
 
-  const longPressHandlers = useLongPress(() => setMenuVisible(true), {
-    delay: 400,
+  const longPressHandlers = useLongPress({
+    onLongPress: () => setMenuVisible(true),
+    delayMs: 400,
     onClick: () => console.log('Normal click'),
     onLongPressEnd: () => console.log('Long press completed'),
   });

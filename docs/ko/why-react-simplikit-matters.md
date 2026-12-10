@@ -56,7 +56,7 @@ const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
 
 function BookSearch() {
   const [query, setQuery] = useState('');
-  const searchQuery = useDebouncedValue(query, 300);
+  const searchQuery = useDebouncedValue(query, { debounceMs: 300 });
 
   const results = books.filter(book =>
     book.toLowerCase().includes(searchQuery.trim().toLowerCase())

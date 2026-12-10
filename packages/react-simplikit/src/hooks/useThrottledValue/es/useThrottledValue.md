@@ -1,7 +1,7 @@
 # useThrottledValue
 
 `useThrottledValue` es un Hook de React que devuelve una copia del valor dado con una frecuencia de actualización limitada.
-Tú mantienes el control del estado; el valor devuelto refleja sus cambios como máximo una vez cada `wait` milisegundos.
+Tú mantienes el control del estado; el valor devuelto refleja sus cambios como máximo una vez cada `throttleMs` milisegundos.
 Esto te permite limitar los renderizados costosos que dependen de la posición de desplazamiento, la posición del puntero
 o el tamaño de un elemento cuando cambia.
 
@@ -10,17 +10,13 @@ al montar el componente, por lo que aplica inmediatamente el primer cambio poste
 Si tanto `leading` como `trailing` son `false`, el valor devuelto nunca se actualiza.
 
 El Hook compara el valor por referencia. Si pasas un objeto o arreglo nuevo en cada renderizado,
-el valor devuelto sigue actualizándose cada `wait` milisegundos; primero estabiliza la referencia,
+el valor devuelto sigue actualizándose cada `throttleMs` milisegundos; primero estabiliza la referencia,
 por ejemplo, con `usePreservedReference`.
 
 ## Interfaz
 
 ```ts
-function useThrottledValue<T>(
-  value: T,
-  wait: number,
-  options?: ThrottleOptions
-): T;
+function useThrottledValue<T>(value: T, options: Object): T;
 ```
 
 ### Parámetros
@@ -34,16 +30,17 @@ function useThrottledValue<T>(
 
 <Interface
   required
-  name="wait"
-  type="number"
-  description="La duración del intervalo de limitación de frecuencia, en milisegundos."
-/>
-
-<Interface
   name="options"
-  type="ThrottleOptions"
+  type="Object"
   description="Opciones para configurar la limitación de frecuencia."
   :nested="[
+    {
+      name: 'options.throttleMs',
+      type: 'number',
+      required: true,
+      description:
+        'La duración del intervalo de limitación de frecuencia, en milisegundos.',
+    },
     {
       name: 'options.leading',
       type: 'boolean',
@@ -58,7 +55,7 @@ function useThrottledValue<T>(
       required: false,
       defaultValue: 'true',
       description:
-        'Si es <code>true</code>, el Hook aplica el último cambio de un intervalo <code>wait</code> milisegundos después de ese cambio.',
+        'Si es <code>true</code>, el Hook aplica el último cambio de un intervalo <code>throttleMs</code> milisegundos después de ese cambio.',
     },
   ]"
 />
@@ -75,7 +72,7 @@ import { useState } from 'react';
 
 function ScrollProgress() {
   const [scrollY, setScrollY] = useState(0);
-  const throttledScrollY = useThrottledValue(scrollY, 100);
+  const throttledScrollY = useThrottledValue(scrollY, { throttleMs: 100 });
 
   return (
     <div onScroll={e => setScrollY(e.currentTarget.scrollTop)}>

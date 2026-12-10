@@ -48,11 +48,11 @@ describe('usePreservedReference', () => {
     const initialValue = { key: 'value', action: initialFunction };
     const initialProps: {
       value: any;
-      areValuesEqual?: (a: any, b: any) => boolean;
-    } = { value: initialValue, areValuesEqual: areDeeplyEqual };
+      equalityFn?: (a: any, b: any) => boolean;
+    } = { value: initialValue, equalityFn: areDeeplyEqual };
 
     const { result, rerender } = await renderHookSSR(
-      ({ value, areValuesEqual }) => usePreservedReference(value, areValuesEqual),
+      ({ value, equalityFn }) => usePreservedReference(value, { equalityFn }),
       {
         initialProps,
       }
@@ -65,11 +65,11 @@ describe('usePreservedReference', () => {
     expect(result.current.action).toBe(initialFunction);
 
     /**
-     * The default behavior of areValuesEqual provided by usePreservedReference
+     * The default behavior of equalityFn provided by usePreservedReference
      * is to compare using JSON.stringify, which cannot detect changes in functions.
      * Therefore, a separate comparator that can compare functions should be provided.
      */
-    rerender({ value: newValue, areValuesEqual: areDeeplyEqual });
+    rerender({ value: newValue, equalityFn: areDeeplyEqual });
     expect(result.current.action).not.toBe(initialFunction);
     expect(result.current.action).toBe(newFunction);
   });
@@ -117,6 +117,18 @@ describe('usePreservedReference', () => {
 
     expect(result.current).toEqual(newValue);
     expect(result.current).toHaveProperty('newKey', 'new value');
+  });
+
+  it('returns the same reference for equal values when a new options object is passed every render', async () => {
+    const equalityFn = (a: { id: number; name: string }, b: { id: number; name: string }) => a.id === b.id;
+    const { result, rerender } = await renderHookSSR(({ value }) => usePreservedReference(value, { equalityFn }), {
+      initialProps: { value: { id: 1, name: 'a' } },
+    });
+
+    const firstReference = result.current;
+    rerender({ value: { id: 1, name: 'b' } });
+
+    expect(result.current).toBe(firstReference);
   });
 });
 

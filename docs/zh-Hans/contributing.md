@@ -208,6 +208,34 @@ JSDoc 注释必须包含 `@description` 和 `@example`；如果有参数或返�
       />
     </div>
 
+- `@deprecated`：为已弃用的 API 写明替代 API 的名称以及迁移方式。
+
+  - 用反引号包住替代 API 的名称，并链接到它的页面。
+  - 文档页面会保留，并在标题下方以警告形式显示 `@deprecated` 的内容。
+
+    ```ts
+    /**
+     * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
+     */
+    ```
+
+  - 如果该 API 不需要单独的页面（例如重命名后保留的旧名称），请同时添加 `@no-docs`。
+
+    ```ts
+    /**
+     * @no-docs
+     * @deprecated Use `useNew` instead.
+     */
+    ```
+
+- `@no-docs`：添加到不提供文档页面的 API 上。该 API 仍可正常使用，但不会为它生成页面。
+
+  ```ts
+  /**
+   * @no-docs
+   */
+  ```
+
 :::
 
 ### 编写测试代码
@@ -302,7 +330,6 @@ yarn changeset
 3. 简要写下这次改动的内容。
 
 ::: tip
-这个包目前处于 `0.x` 阶段。在这个阶段，大多数改动都应该使用 `patch`。
 如果你不确定该用哪种版本类型，请与维护者讨论。
 :::
 
@@ -366,7 +393,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -396,9 +423,9 @@ export { Button } from './Button.tsx';
 你也可以使用这些简写：
 
 ```bash
-yarn run scaffold Button --t c // 创建组件
-yarn run scaffold useButton --t h // 创建 Hook
-yarn run scaffold getButton --t u // 创建工具函数
+yarn run scaffold Button --t c # 创建组件
+yarn run scaffold useButton --t h # 创建 Hook
+yarn run scaffold getButton --t u # 创建工具函数
 ```
 
 :::
@@ -418,7 +445,7 @@ yarn run scaffold getButton --t u // 创建工具函数
 
 - 只使用具名导出
 - 最大限度地利用 TypeScript 的类型推断
-- 必填参数放在前面，可选参数放在最后；可选参数达到三个或更多时使用选项对象
+- 以位置参数接收一个值，或一个回调及其 deps，其余参数都放在末尾的选项对象中；只接收回调的 Hook 则把回调放在一个选项对象中接收
 - 只有一个值时直接返回该值，状态和操作成对时返回 `[state, action]` 元组，成员更多或形态将来会扩展时（例如键盘高度、安全区域内边距这类浏览器测量值）返回对象
 - 应用下面的 SSR 安全模式
 

@@ -88,6 +88,39 @@ describe('useMap', () => {
     expect(result.current[0].size).toBe(0);
   });
 
+  it('should keep the same Map reference when setting a key to the value it already holds', async () => {
+    const { result } = await renderHookSSR(() => useMap([[1, 'initial']]));
+    const [mapBeforeSet, actions] = result.current;
+
+    await act(async () => {
+      actions.set(1, 'initial');
+    });
+
+    expect(result.current[0]).toBe(mapBeforeSet);
+  });
+
+  it('should add a key whose value is undefined', async () => {
+    const { result } = await renderHookSSR(() => useMap<number, string | undefined>());
+    const [, actions] = result.current;
+
+    await act(async () => {
+      actions.set(1, undefined);
+    });
+
+    expect(result.current[0].has(1)).toBe(true);
+  });
+
+  it('should keep the same Map reference when removing a key not in the Map', async () => {
+    const { result } = await renderHookSSR(() => useMap([[1, 'initial']]));
+    const [mapBeforeRemove, actions] = result.current;
+
+    await act(async () => {
+      actions.remove(2);
+    });
+
+    expect(result.current[0]).toBe(mapBeforeRemove);
+  });
+
   it('should reset the Map to its initial state', async () => {
     const initialMap = new Map([[1, 'initial']]);
     const { result, rerender } = await renderHookSSR(() => useMap(initialMap));

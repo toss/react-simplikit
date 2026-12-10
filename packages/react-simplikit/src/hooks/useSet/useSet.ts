@@ -21,7 +21,7 @@ type UseSetReturn<T> = [Omit<Set<T>, 'add' | 'clear' | 'delete'>, SetActions<T>]
  *
  * @template T - The type of the values held in the set.
  *
- * @param {SetOrValues<T>} [initialState=new Set()] - Initial Set state (Set object or array of values).
+ * @param {SetOrValues<T>} [initialValue=new Set()] - Initial Set value (Set object or array of values).
  *
  * @returns {UseSetReturn<T>} A tuple containing the Set state and actions to manipulate it.
  * - [0] `Omit<Set<T>, 'add' | 'clear' | 'delete'>` - The current Set state with mutation methods hidden;
@@ -50,43 +50,59 @@ type UseSetReturn<T> = [Omit<Set<T>, 'add' | 'clear' | 'delete'>, SetActions<T>]
  * }
  * ```
  */
-export function useSet<T>(initialState: SetOrValues<T> = new Set()): UseSetReturn<T> {
-  const [set, setSet] = useState(() => new Set(initialState));
+export function useSet<T>(initialValue: SetOrValues<T> = new Set()): UseSetReturn<T> {
+  const [set, setSet] = useState(() => new Set(initialValue));
 
-  const add = usePreservedCallback((value: T) => {
-    setSet(prev => {
-      const nextSet = new Set(prev);
-      nextSet.add(value);
-      return nextSet;
-    });
-  });
-
-  const remove = usePreservedCallback((value: T) => {
-    setSet(prev => {
-      const nextSet = new Set(prev);
-      nextSet.delete(value);
-      return nextSet;
-    });
-  });
-
-  const toggle = usePreservedCallback((value: T) => {
-    setSet(prev => {
-      const nextSet = new Set(prev);
-      if (nextSet.has(value)) {
-        nextSet.delete(value);
-      } else {
+  const add = usePreservedCallback({
+    callback: (value: T) => {
+      setSet(prev => {
+        if (prev.has(value)) {
+          return prev;
+        }
+        const nextSet = new Set(prev);
         nextSet.add(value);
-      }
-      return nextSet;
-    });
+        return nextSet;
+      });
+    },
   });
 
-  const setAll = usePreservedCallback((values: SetOrValues<T>) => {
-    setSet(() => new Set(values));
+  const remove = usePreservedCallback({
+    callback: (value: T) => {
+      setSet(prev => {
+        if (!prev.has(value)) {
+          return prev;
+        }
+        const nextSet = new Set(prev);
+        nextSet.delete(value);
+        return nextSet;
+      });
+    },
   });
 
-  const reset = usePreservedCallback(() => {
-    setSet(() => new Set(initialState));
+  const toggle = usePreservedCallback({
+    callback: (value: T) => {
+      setSet(prev => {
+        const nextSet = new Set(prev);
+        if (nextSet.has(value)) {
+          nextSet.delete(value);
+        } else {
+          nextSet.add(value);
+        }
+        return nextSet;
+      });
+    },
+  });
+
+  const setAll = usePreservedCallback({
+    callback: (values: SetOrValues<T>) => {
+      setSet(() => new Set(values));
+    },
+  });
+
+  const reset = usePreservedCallback({
+    callback: () => {
+      setSet(() => new Set(initialValue));
+    },
   });
 
   const actions = useMemo<SetActions<T>>(

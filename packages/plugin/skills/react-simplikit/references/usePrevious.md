@@ -2,13 +2,13 @@
 
 `usePrevious` is a React hook that returns the previous value of the input state.
 It preserves the previous value unchanged when re-renders occur without state changes.
-If the state is an object or requires custom change detection, a `compare` function can be provided.
-By default, state changes are detected using `prev === next`.
+If the state is an object or requires custom change detection, an `equalityFn` can be provided.
+By default, state changes are detected using `Object.is(prev, next)`.
 
 ## Interface
 
 ```ts
-function usePrevious<T>(state: T, compare?: (prev: T, next: T) => boolean): T;
+function usePrevious<T>(state: T, options?: Object): T;
 ```
 
 ### Parameters
@@ -21,9 +21,18 @@ function usePrevious<T>(state: T, compare?: (prev: T, next: T) => boolean): T;
 />
 
 <Interface
-  name="compare"
-  type="(prev: T, next: T) => boolean"
-  description="An optional comparison function to determine if the state has changed."
+  name="options"
+  type="Object"
+  description="The options object."
+  :nested="[
+    {
+      name: 'options.equalityFn',
+      type: '(prev: T, next: T) => boolean',
+      required: false,
+      description:
+        'An optional function to determine if two states are equal. By default, it uses <code>Object.is</code> for comparison.',
+    },
+  ]"
 />
 
 ### Return Value

@@ -6,8 +6,7 @@
 
 ```ts
 function useIntersectionObserver<Element extends HTMLElement>(
-  callback: (entry: IntersectionObserverEntry) => void,
-  options: IntersectionObserverInit
+  options: Object
 ): (element: Element | null) => void;
 ```
 
@@ -15,17 +14,17 @@ function useIntersectionObserver<Element extends HTMLElement>(
 
 <Interface
   required
-  name="callback"
-  type="(entry: IntersectionObserverEntry) => void"
-  description="元素可见性发生变化时执行的回调函数。你可以检查 <code>entry.isIntersecting</code> 来判断元素是否在视图中。"
-/>
-
-<Interface
-  required
   name="options"
-  type="IntersectionObserverInit"
-  description="用于 <code>IntersectionObserver</code> 的选项。"
+  type="Object"
+  description="选项对象。除 <code>onIntersect</code> 之外的所有键都会传给 <code>IntersectionObserver</code>。"
   :nested="[
+    {
+      name: 'options.onIntersect',
+      type: '(entry: IntersectionObserverEntry) => void',
+      required: true,
+      description:
+        '元素可见性发生变化时执行的回调函数。你可以检查 <code>entry.isIntersecting</code> 来判断元素是否在视图中。',
+    },
     {
       name: 'options.root',
       type: 'Element | Document | null',
@@ -54,7 +53,7 @@ function useIntersectionObserver<Element extends HTMLElement>(
 <Interface
   name=""
   type="(element: Element | null) => void"
-  description="一个用于设置元素的函数。将其附加到 <code>ref</code> 属性上，每当元素的可见性发生变化时，<code>callback</code> 就会被执行。"
+  description="一个用于设置元素的函数。将其附加到 <code>ref</code> 属性上，每当元素的可见性发生变化时，<code>onIntersect</code> 就会被执行。"
 />
 
 ## 示例
@@ -63,16 +62,16 @@ function useIntersectionObserver<Element extends HTMLElement>(
 import { useIntersectionObserver } from 'react-simplikit';
 
 function Component() {
-  const ref = useIntersectionObserver<HTMLDivElement>(
-    entry => {
+  const ref = useIntersectionObserver<HTMLDivElement>({
+    onIntersect: entry => {
       if (entry.isIntersecting) {
         console.log('Element is in view:', entry.target);
       } else {
         console.log('Element is out of view:', entry.target);
       }
     },
-    { threshold: 0.5 }
-  );
+    threshold: 0.5,
+  });
 
   return <div ref={ref}>Observe me!</div>;
 }

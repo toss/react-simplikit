@@ -6,8 +6,7 @@
 
 ```ts
 function useLongPress<E extends HTMLElement>(
-  onLongPress: (event: React.MouseEvent<E> | React.TouchEvent<E>) => void,
-  options?: UseLongPressOptions
+  options: UseLongPressOptions
 ): Object;
 ```
 
@@ -15,18 +14,18 @@ function useLongPress<E extends HTMLElement>(
 
 <Interface
   required
-  name="onLongPress"
-  type="(event: React.MouseEvent<E> | React.TouchEvent<E>) => void"
-  description="길게 누름을 감지하면 실행할 콜백 함수예요."
-/>
-
-<Interface
   name="options"
   type="UseLongPressOptions"
   description="길게 누름 동작을 설정하는 옵션이에요."
   :nested="[
     {
-      name: 'options.delay',
+      name: 'options.onLongPress',
+      type: '(event: React.MouseEvent<E> | React.TouchEvent<E>) => void',
+      required: true,
+      description: '길게 누름을 감지하면 실행할 콜백 함수예요.',
+    },
+    {
+      name: 'options.delayMs',
       type: 'number',
       required: false,
       defaultValue: '500',
@@ -129,8 +128,9 @@ import { useLongPress } from 'react-simplikit';
 function ContextMenu() {
   const [menuVisible, setMenuVisible] = useState(false);
 
-  const longPressHandlers = useLongPress(() => setMenuVisible(true), {
-    delay: 400,
+  const longPressHandlers = useLongPress({
+    onLongPress: () => setMenuVisible(true),
+    delayMs: 400,
     onClick: () => console.log('일반 클릭'),
     onLongPressEnd: () => console.log('길게 누름 완료'),
   });

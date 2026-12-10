@@ -17,11 +17,11 @@ type UseListReturn<T> = [ReadonlyArray<T>, ListActions<T>];
  * @description
  * A React hook that manages an array as state.
  * Provides efficient state management and stable action functions.
- * Accepts mutable and readonly arrays for the initial state and `setAll`.
+ * Accepts mutable and readonly arrays for the initial value and `setAll`.
  *
  * @template T - The type of the values held in the list.
  *
- * @param {readonly T[]} [initialState=[]] - Initial array state.
+ * @param {readonly T[]} [initialValue=[]] - Initial array value.
  *
  * @returns {UseListReturn<T>} A tuple containing the array state and actions to manipulate it.
  * - list `ReadonlyArray<T>` - The current array state;
@@ -55,43 +55,55 @@ type UseListReturn<T> = [ReadonlyArray<T>, ListActions<T>];
  * actions.reset();
  * ```
  */
-export function useList<T>(initialState: readonly T[] = []): UseListReturn<T> {
-  const [list, setList] = useState<readonly T[]>(initialState);
+export function useList<T>(initialValue: readonly T[] = []): UseListReturn<T> {
+  const [list, setList] = useState<readonly T[]>(initialValue);
 
-  const push = usePreservedCallback((value: T) => {
-    setList(prev => [...prev, value]);
+  const push = usePreservedCallback({
+    callback: (value: T) => {
+      setList(prev => [...prev, value]);
+    },
   });
 
-  const insertAt = usePreservedCallback((index: number, value: T) => {
-    setList(prev => {
-      const next = [...prev];
-      next.splice(index, 0, value);
-      return next;
-    });
+  const insertAt = usePreservedCallback({
+    callback: (index: number, value: T) => {
+      setList(prev => {
+        const next = [...prev];
+        next.splice(index, 0, value);
+        return next;
+      });
+    },
   });
 
-  const updateAt = usePreservedCallback((index: number, value: T) => {
-    setList(prev => {
-      const next = [...prev];
-      next[index] = value;
-      return next;
-    });
+  const updateAt = usePreservedCallback({
+    callback: (index: number, value: T) => {
+      setList(prev => {
+        const next = [...prev];
+        next[index] = value;
+        return next;
+      });
+    },
   });
 
-  const removeAt = usePreservedCallback((index: number) => {
-    setList(prev => {
-      const next = [...prev];
-      next.splice(index, 1);
-      return next;
-    });
+  const removeAt = usePreservedCallback({
+    callback: (index: number) => {
+      setList(prev => {
+        const next = [...prev];
+        next.splice(index, 1);
+        return next;
+      });
+    },
   });
 
-  const setAll = usePreservedCallback((values: readonly T[]) => {
-    setList(values);
+  const setAll = usePreservedCallback({
+    callback: (values: readonly T[]) => {
+      setList(values);
+    },
   });
 
-  const reset = usePreservedCallback(() => {
-    setList(initialState);
+  const reset = usePreservedCallback({
+    callback: () => {
+      setList(initialValue);
+    },
   });
 
   const actions = useMemo<ListActions<T>>(

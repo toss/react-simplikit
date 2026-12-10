@@ -208,6 +208,34 @@ JSDoc comments must include `@description` and `@example`, and if there are para
       />
     </div>
 
+- `@deprecated`: Write the replacement and how to switch to it. Add it to an API that is deprecated.
+
+  - Wrap the replacement's name in backticks and link it to its page.
+  - The page stays and opens with the `@deprecated` text as a warning under the title.
+
+    ```ts
+    /**
+     * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
+     */
+    ```
+
+  - When the API needs no page of its own, such as an old name kept after a rename, add `@no-docs` as well.
+
+    ```ts
+    /**
+     * @no-docs
+     * @deprecated Use `useNew` instead.
+     */
+    ```
+
+- `@no-docs`: Add it to an API that has no documentation page. The API still works, but no page is generated for it.
+
+  ```ts
+  /**
+   * @no-docs
+   */
+  ```
+
 :::
 
 ### Writing Test Code
@@ -302,7 +330,6 @@ yarn changeset
 3. Write a brief summary of your changes.
 
 ::: tip
-The package is in the `0.x` stage. During this phase, most changes should use `patch`.
 If you're unsure about the version type, please discuss with the maintainers.
 :::
 
@@ -366,7 +393,7 @@ export function Button() {
 }
 ```
 
-```tsx [Button.spec.ts]
+```tsx [Button.spec.tsx]
 import { describe, expect, it } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -396,9 +423,9 @@ export { Button } from './Button.tsx';
 You can also use these shortcuts:
 
 ```bash
-yarn run scaffold Button --t c // Create component
-yarn run scaffold useButton --t h // Create hook
-yarn run scaffold getButton --t u // Create util
+yarn run scaffold Button --t c # Create component
+yarn run scaffold useButton --t h # Create hook
+yarn run scaffold getButton --t u # Create util
 ```
 
 :::
@@ -418,7 +445,7 @@ Scaffold → Implementation → Testing → Documentation → Review → Changes
 
 - Named exports only
 - Maximize TypeScript inference
-- Required parameters first, optional ones last; use an options object once there are three or more optional parameters
+- Take a value, or a callback and its deps, as positional arguments, and everything else in a trailing options object; a hook that takes only a callback takes it inside a single options object
 - Return a single value when there is one, a `[state, action]` tuple for a pair, and an object when there are more members or when the shape is expected to grow (browser measurements such as keyboard height or safe-area insets)
 - Apply the SSR safety pattern below
 
