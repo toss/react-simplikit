@@ -1,6 +1,6 @@
 {
   "name": "@react-simplikit/codemods",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "Codemods for react-simplikit.",
   "type": "module",
   "bin": "./dist/bin/codemods.cjs",
