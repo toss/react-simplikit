@@ -2,4 +2,4 @@
 'react-simplikit': patch
 ---
 
-fix(useSet): keep the same Set when `add` or `remove` changes nothing
+`useSet` no longer creates a new Set when `add` or `remove` changes nothing, so the state keeps the same reference.
