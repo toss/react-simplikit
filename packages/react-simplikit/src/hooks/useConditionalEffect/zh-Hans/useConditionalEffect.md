@@ -52,6 +52,7 @@ function useConditionalEffect<T extends DependencyList>(
 
 ```tsx
 import { useConditionalEffect } from 'react-simplikit';
+import { useState } from 'react';
 
 function Component() {
   const [count, setCount] = useState(0);
@@ -65,7 +66,7 @@ function Component() {
     {
       condition: (prevDeps, currentDeps) => {
         // Only run when count is defined and has increased
-        return prevDeps && currentDeps[0] > prevDeps[0];
+        return prevDeps !== undefined && currentDeps[0] > prevDeps[0];
       },
     }
   );
