@@ -15,7 +15,7 @@ function useThrottle<F extends (...args: any[]) => unknown>(
   callback: F,
   throttleMs: number,
   options?: ThrottleOptions
-): F & { cancel: () => void };
+): ((...args: Parameters<F>) => void) & { cancel: () => void };
 ```
 
 ### 参数
@@ -62,7 +62,7 @@ function useThrottle<F extends (...args: any[]) => unknown>(
 
 <Interface
   name=""
-  type="F & { cancel: () => void }"
+  type="((...args: Parameters<F>) => void) & { cancel: () => void }"
   description="返回节流后的函数，并带有一个用于取消待执行调用的 <code>cancel</code> 方法。"
 />
 

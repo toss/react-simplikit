@@ -18,7 +18,7 @@ function useThrottle<F extends (...args: any[]) => unknown>(
   callback: F,
   throttleMs: number,
   options?: ThrottleOptions
-): F & { cancel: () => void };
+): ((...args: Parameters<F>) => void) & { cancel: () => void };
 ```
 
 ### Parameters
@@ -65,7 +65,7 @@ function useThrottle<F extends (...args: any[]) => unknown>(
 
 <Interface
   name=""
-  type="F & { cancel: () => void }"
+  type="((...args: Parameters<F>) => void) & { cancel: () => void }"
   description="Returns the throttled function with a <code>cancel</code> method to cancel pending executions."
 />
 
