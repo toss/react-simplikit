@@ -15,7 +15,7 @@ function useThrottle<F extends (...args: any[]) => unknown>(
   callback: F,
   throttleMs: number,
   options?: ThrottleOptions
-): F & { cancel: () => void };
+): ((...args: Parameters<F>) => void) & { cancel: () => void };
 ```
 
 ### 파라미터
@@ -62,7 +62,7 @@ function useThrottle<F extends (...args: any[]) => unknown>(
 
 <Interface
   name=""
-  type="F & { cancel: () => void }"
+  type="((...args: Parameters<F>) => void) & { cancel: () => void }"
   description="스로틀링된 함수를 반환해요. 이 함수에는 대기 중인 실행을 취소하는 <code>cancel</code> 메서드가 있어요."
 />
 

@@ -23,7 +23,7 @@ function useDebounce<F extends (...args: any[]) => unknown>(
   callback: F,
   debounceMs: number,
   options?: DebounceOptions
-): F & { cancel: () => void };
+): ((...args: Parameters<F>) => void) & { cancel: () => void };
 ```
 
 ### Parameters
@@ -70,7 +70,7 @@ function useDebounce<F extends (...args: any[]) => unknown>(
 
 <Interface
   name=""
-  type="F & { cancel: () => void }"
+  type="((...args: Parameters<F>) => void) & { cancel: () => void }"
   description="A debounced function that delays invoking the callback. It also includes a <code>cancel</code> method to cancel any pending debounced execution."
 />
 

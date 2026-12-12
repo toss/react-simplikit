@@ -12,7 +12,7 @@ import { useThrottle as internalUseThrottle } from '../_internal/useThrottle/use
  * @param {ThrottleOptions} [options] - Options to control the behavior of the throttle.
  * @param {boolean} [options.leading=true] - If `true`, allows an immediate call at the start of a throttle window.
  * @param {boolean} [options.trailing=true] - If `true`, allows a pending call to run after the delay with the latest arguments.
- * @returns {F & { cancel: () => void }} - Returns the throttled function with a `cancel` method to cancel pending executions.
+ * @returns {((...args: Parameters<F>) => void) & { cancel: () => void }} - Returns the throttled function with a `cancel` method to cancel pending executions.
  *
  * @example
  * const throttledScroll = useThrottle(() => {
