@@ -35,7 +35,7 @@ Esta función no acepta parámetros.
       type: '<T>(promise: Promise<T>) => Promise<T>',
       required: false,
       description:
-        'Una función que ejecuta tareas asíncronas y gestiona el estado de carga. Esta función recibe una <code>Promise</code> como argumento y restablece automáticamente el estado <code>isLoading</code> a <code>false</code> cuando finaliza la <code>Promise</code>.',
+        'Una función que ejecuta tareas asíncronas y gestiona el estado de carga. Esta función recibe una <code>Promise</code> como argumento y restablece automáticamente el estado <code>loading</code> a <code>false</code> cuando finaliza la <code>Promise</code>.',
     },
   ]"
 />

@@ -34,7 +34,7 @@ function useLoading(): [
       type: '<T>(promise: Promise<T>) => Promise<T>',
       required: false,
       description:
-        '로딩 상태를 관리하면서 비동기 작업을 실행하는 함수예요. 이 함수는 <code>Promise</code>를 인자로 받고, <code>Promise</code>가 완료되면 <code>isLoading</code> 상태를 자동으로 <code>false</code>로 되돌려요.',
+        '로딩 상태를 관리하면서 비동기 작업을 실행하는 함수예요. 이 함수는 <code>Promise</code>를 인자로 받고, <code>Promise</code>가 완료되면 <code>loading</code> 상태를 자동으로 <code>false</code>로 되돌려요.',
     },
   ]"
 />
