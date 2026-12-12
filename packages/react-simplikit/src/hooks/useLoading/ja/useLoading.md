@@ -35,7 +35,7 @@ function useLoading(): [
       type: '<T>(promise: Promise<T>) => Promise<T>',
       required: false,
       description:
-        '読み込み状態を管理しながら非同期処理を実行する関数です。引数として <code>Promise</code> を受け取り、<code>Promise</code> が完了すると、<code>isLoading</code> の状態を自動的に <code>false</code> に戻します。',
+        '読み込み状態を管理しながら非同期処理を実行する関数です。引数として <code>Promise</code> を受け取り、<code>Promise</code> が完了すると、<code>loading</code> の状態を自動的に <code>false</code> に戻します。',
     },
   ]"
 />
