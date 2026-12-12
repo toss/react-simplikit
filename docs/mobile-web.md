@@ -146,7 +146,7 @@ The goal is simple: **within the visual viewport, UI should render reliably and 
 
 Mobile web is inherently cross-platform, and so are these hooks. They are designed to work consistently across:
 
-- **iOS and Android** — the two dominant mobile platforms. Where they differ (iOS reports a negative `visualViewport.offsetTop` while the keyboard is open; Android keeps it at 0 and resizes the layout instead), the hooks account for the difference so you don't have to.
+- **iOS and Android** — the two dominant mobile platforms. Where they differ (iOS shrinks and scrolls the visual viewport while the keyboard is open, so `visualViewport.offsetTop` turns positive; Android keeps it at 0 and resizes the layout instead), the hooks account for the difference so you don't have to.
 - **Various browsers** — Safari, Chrome, Samsung Internet, and more.
 - **Different device form factors** — from compact phones to large-screen devices, with or without notches and home indicators.
 

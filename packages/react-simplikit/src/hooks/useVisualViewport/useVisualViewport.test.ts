@@ -66,7 +66,7 @@ describe('useVisualViewport', () => {
 
     // Simulate viewport resize (e.g., keyboard appears)
     mockVisualViewport.height = 400;
-    mockVisualViewport.offsetTop = -267;
+    mockVisualViewport.offsetTop = 267;
 
     await act(async () => {
       resizeHandler?.();
@@ -79,7 +79,7 @@ describe('useVisualViewport', () => {
       width: 375,
       height: 400,
       offsetLeft: 0,
-      offsetTop: -267,
+      offsetTop: 267,
       scale: 1,
     });
   });
@@ -91,7 +91,7 @@ describe('useVisualViewport', () => {
 
     // Simulate viewport scroll
     mockVisualViewport.offsetLeft = 10;
-    mockVisualViewport.offsetTop = -50;
+    mockVisualViewport.offsetTop = 50;
 
     await act(async () => {
       scrollHandler?.();
@@ -104,7 +104,7 @@ describe('useVisualViewport', () => {
       width: 375,
       height: 667,
       offsetLeft: 10,
-      offsetTop: -50,
+      offsetTop: 50,
       scale: 1,
     });
   });
@@ -233,14 +233,14 @@ describe('useVisualViewport', () => {
     });
   });
 
-  it('should handle negative offsetTop (iOS keyboard)', async () => {
+  it('should report a positive offsetTop when iOS scrolls the focused input above the keyboard', async () => {
     const { result } = renderHook(() => useVisualViewport());
 
     const resizeHandler = mockVisualViewport.addEventListener.mock.calls.find(([event]) => event === 'resize')?.[1];
 
     // iOS keyboard scenario
-    mockVisualViewport.offsetTop = -300;
-    mockVisualViewport.height = 367; // 667 - 300
+    mockVisualViewport.offsetTop = 200;
+    mockVisualViewport.height = 367;
 
     await act(async () => {
       resizeHandler?.();
@@ -248,7 +248,7 @@ describe('useVisualViewport', () => {
     });
 
     expect(result.current.viewport).not.toBeNull();
-    expect(result.current.viewport?.offsetTop).toBe(-300);
+    expect(result.current.viewport?.offsetTop).toBe(200);
     expect(result.current.viewport?.height).toBe(367);
   });
 

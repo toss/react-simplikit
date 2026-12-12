@@ -52,7 +52,7 @@ Esta función no acepta parámetros.
       type: 'number',
       required: false,
       description:
-        'Desplazamiento del borde superior del área visible con respecto al área de diseño (layout viewport), en píxeles. En iOS pasa a ser negativo cuando aparece el teclado (por ejemplo, -300px indica un teclado de 300px), así que usa <code>-offsetTop</code> para obtener la altura del teclado. En Android normalmente permanece en 0.',
+        'Desplazamiento del borde superior del área visible con respecto al área de diseño (layout viewport), en píxeles. Vale 0 o un número positivo, y aumenta cuando el área visible se desplaza hacia abajo dentro del área de diseño, como hace iOS para mantener el campo enfocado por encima del teclado. En Android normalmente permanece en 0. No es la altura del teclado: para eso, usa <code>useKeyboardHeight</code>.',
     },
     {
       name: 'viewport.scale',
@@ -105,5 +105,5 @@ if (viewport && viewport.scale > 1.3) {
 - **Compatibilidad con navegadores**: Los navegadores móviles modernos son compatibles con la API Visual Viewport. Cuando no está disponible, el Hook devuelve `null`.
 - **Rendimiento**: Las actualizaciones usan `startTransition` de React para que los cambios del área de visualización no bloqueen los renderizados urgentes.
 - **Alternativa más sencilla**: Si solo necesitas la altura del teclado, usa `useKeyboardHeight()` para disponer de una API más sencilla.
-- **Diferencias entre plataformas**: En iOS, `offsetTop` pasa a ser negativo cuando aparece el teclado; en Android normalmente permanece en 0.
+- **Diferencias entre plataformas**: En iOS, `offsetTop` pasa a ser positivo cuando la página se desplaza para mantener el campo enfocado por encima del teclado; en Android normalmente permanece en 0.
 - **Casos de uso**: Detectar el teclado, reaccionar a gestos de pinza para ajustar el zoom, crear diseños que se adapten al área de visualización y mostrar u ocultar la interfaz según el nivel de zoom.

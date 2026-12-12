@@ -14,10 +14,10 @@ type VisualViewportState = {
   /**
    * Viewport top offset (px) from the layout viewport
    *
-   * On iOS: Becomes negative when keyboard appears (e.g., -300px means 300px keyboard height)
-   * On Android: Typically remains 0
+   * 0 or positive. It grows when the visual viewport scrolls down inside the layout viewport,
+   * as iOS does to keep a focused input above the keyboard. On Android it typically remains 0
    *
-   * Use `-offsetTop` to get accurate keyboard height on iOS
+   * It is not the keyboard height. Use `useKeyboardHeight` for that
    */
   offsetTop: number;
   /**
@@ -50,7 +50,7 @@ type VisualViewportState = {
  * - viewport.width `number` - Viewport width in pixels;
  * - viewport.height `number` - Viewport height in pixels;
  * - viewport.offsetLeft `number` - Viewport left offset in pixels from the layout viewport. Typically 0 unless horizontal scrolling or panning occurs;
- * - viewport.offsetTop `number` - Viewport top offset in pixels from the layout viewport. Becomes negative on iOS when the keyboard appears (e.g., -300px means a 300px keyboard), so use `-offsetTop` for the keyboard height. Typically remains 0 on Android;
+ * - viewport.offsetTop `number` - Viewport top offset in pixels from the layout viewport. It is 0 or positive, and grows when the visual viewport scrolls down inside the layout viewport, as iOS does to keep a focused input above the keyboard. Typically remains 0 on Android. It is not the keyboard height, so use `useKeyboardHeight` for that;
  * - viewport.scale `number` - Pinch-zoom scaling factor. 1.0 means no zoom, greater than 1.0 means zoomed in, and less than 1.0 means zoomed out (rare, depends on viewport settings);
  *
  * @see {@link useKeyboardHeight} - Simpler hook for keyboard height only
@@ -90,7 +90,7 @@ type VisualViewportState = {
  * - **Browser support**: The Visual Viewport API is supported in modern mobile browsers. Where it is missing the hook returns `null`.
  * - **Performance**: Updates are wrapped in React's `startTransition` so viewport changes do not block urgent rendering.
  * - **Simpler alternative**: If you only need the keyboard height, use `useKeyboardHeight()` for a simpler API.
- * - **Platform differences**: On iOS `offsetTop` becomes negative when the keyboard appears; on Android it typically stays at 0.
+ * - **Platform differences**: On iOS `offsetTop` turns positive when the page scrolls to keep a focused input above the keyboard; on Android it typically stays at 0.
  * - **Use cases**: Detecting the keyboard, reacting to pinch-zoom gestures, building viewport-aware layouts, and showing or hiding UI by zoom level.
  */
 export function useVisualViewport(): { viewport: VisualViewportState | null } {

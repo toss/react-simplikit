@@ -471,9 +471,9 @@ useEffect(function syncBrowserState() {
 - Use passive event listeners where the handler never calls `preventDefault`
 - Account for platform differences instead of picking one platform:
 
-  | Feature                    | iOS                                    | Android             |
-  | -------------------------- | -------------------------------------- | ------------------- |
-  | `visualViewport.offsetTop` | Becomes negative when keyboard appears | Typically remains 0 |
-  | Keyboard behavior          | Viewport is pushed up                  | Resizes the layout  |
+  | Feature                    | iOS                                                                             | Android             |
+  | -------------------------- | ------------------------------------------------------------------------------- | ------------------- |
+  | `visualViewport.offsetTop` | Turns positive when the page scrolls to keep a focused input above the keyboard | Typically remains 0 |
+  | Keyboard behavior          | Viewport is pushed up                                                           | Resizes the layout  |
 
 - jsdom cannot reproduce the visual viewport or the on-screen keyboard, so verify these hooks on a real iOS Safari and Android Chrome device as well as in tests
