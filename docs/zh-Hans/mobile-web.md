@@ -146,7 +146,7 @@ function FixedBottomCTA() {
 
 移动端 Web 本身就是跨平台的，这些 Hook 也是。它们在设计上要在以下环境中表现一致：
 
-- **iOS 和 Android**，两大主流移动平台。两者行为不同的地方（iOS 在键盘弹出期间把 `visualViewport.offsetTop` 报告为负数，Android 则保持为 0 并重新调整布局），由 Hook 来处理，你不必操心。
+- **iOS 和 Android**，两大主流移动平台。两者行为不同的地方（iOS 在键盘弹出期间会缩小并滚动视觉视口，因此 `visualViewport.offsetTop` 变为正数，Android 则保持为 0 并重新调整布局），由 Hook 来处理，你不必操心。
 - **各种浏览器**，包括 Safari、Chrome、Samsung Internet 等。
 - **不同的设备形态**，从小尺寸手机到大屏设备，无论有没有刘海和主屏幕指示条。
 

@@ -146,7 +146,7 @@ El objetivo es sencillo: **dentro del viewport visual, la interfaz debe renderiz
 
 La web móvil es multiplataforma por naturaleza, y estos Hooks también lo son. Están diseñados para funcionar de forma consistente en:
 
-- **iOS y Android**: las dos plataformas móviles dominantes. Donde difieren (iOS informa de un `visualViewport.offsetTop` negativo mientras el teclado está abierto; Android lo mantiene en 0 y redimensiona la maquetación), los Hooks absorben la diferencia para que no tengas que hacerlo tú.
+- **iOS y Android**: las dos plataformas móviles dominantes. Donde difieren (iOS reduce y desplaza el viewport visual mientras el teclado está abierto, así que `visualViewport.offsetTop` pasa a ser positivo; Android lo mantiene en 0 y redimensiona la maquetación), los Hooks absorben la diferencia para que no tengas que hacerlo tú.
 - **Distintos navegadores**: Safari, Chrome, Samsung Internet y más.
 - **Distintos formatos de dispositivo**: desde teléfonos compactos hasta dispositivos de pantalla grande, con o sin muescas e indicadores de inicio.
 

@@ -471,9 +471,9 @@ useEffect(function syncBrowserState() {
 - Usa detectores de eventos pasivos cuando el manejador nunca llama a `preventDefault`
 - Ten en cuenta las diferencias entre plataformas en lugar de elegir una:
 
-  | Característica             | iOS                                          | Android                     |
-  | -------------------------- | -------------------------------------------- | --------------------------- |
-  | `visualViewport.offsetTop` | Se vuelve negativo cuando aparece el teclado | Suele mantenerse en 0       |
-  | Comportamiento del teclado | El viewport se desplaza hacia arriba         | Redimensiona la maquetación |
+  | Característica             | iOS                                                                                                     | Android                     |
+  | -------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------- |
+  | `visualViewport.offsetTop` | Pasa a ser positivo cuando la página se desplaza para mantener el campo enfocado por encima del teclado | Suele mantenerse en 0       |
+  | Comportamiento del teclado | El viewport se desplaza hacia arriba                                                                    | Redimensiona la maquetación |
 
 - jsdom no puede reproducir el viewport visual ni el teclado en pantalla, así que verifica estos Hooks en un dispositivo real con iOS Safari y Android Chrome, además de en las pruebas

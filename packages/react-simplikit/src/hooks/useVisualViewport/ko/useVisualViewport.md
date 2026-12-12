@@ -50,7 +50,7 @@ function useVisualViewport(): { viewport: VisualViewportState | null };
       name: 'viewport.offsetTop',
       type: 'number',
       required: false,
-      description: '레이아웃 뷰포트 기준 상단 오프셋(픽셀)이에요. iOS에서는 키보드가 나타날 때 음수가 되므로(예: -300px는 키보드 높이 300px를 의미) 키보드 높이는 <code>-offsetTop</code>으로 구하세요. Android에서는 일반적으로 0으로 유지돼요.',
+      description: '레이아웃 뷰포트 기준 상단 오프셋(픽셀)이에요. 0 이상의 값이고, 비주얼 뷰포트가 레이아웃 뷰포트 안에서 아래로 스크롤되면 커져요. iOS는 포커스된 입력 요소를 키보드 위에 보이게 하려고 이렇게 스크롤해요. Android에서는 일반적으로 0으로 유지돼요. 키보드 높이와는 다른 값이니, 키보드 높이가 필요하면 <code>useKeyboardHeight</code>를 사용하세요.',
     },
     {
       name: 'viewport.scale',
@@ -102,5 +102,5 @@ if (viewport && viewport.scale > 1.3) {
 - **브라우저 지원**: 최신 모바일 브라우저는 Visual Viewport API를 지원해요. 지원하지 않는 환경에서는 훅이 `null`을 반환해요.
 - **성능**: 업데이트를 리액트의 `startTransition`으로 감싸서 뷰포트가 바뀌어도 긴급한 렌더링을 막지 않아요.
 - **더 간단한 대안**: 키보드 높이만 필요하다면 더 간단한 API인 `useKeyboardHeight()`를 사용하세요.
-- **플랫폼 차이점**: iOS에서는 키보드가 나타날 때 `offsetTop`이 음수가 되고 Android에서는 일반적으로 0으로 유지돼요.
+- **플랫폼 차이점**: iOS에서는 포커스된 입력 요소를 키보드 위에 보이게 하려고 페이지가 스크롤되면 `offsetTop`이 양수가 되고, Android에서는 일반적으로 0으로 유지돼요.
 - **사용 사례**: 키보드 표시 감지, 핀치 줌 제스처 대응, 뷰포트에 맞춘 레이아웃 구성, 줌 레벨에 따른 UI 표시·숨김에 쓸 수 있어요.
