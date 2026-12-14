@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useInsertionEffect, useRef } from 'react';
 
 import type { CallerTypedArgs } from '../../_internal/types.ts';
 
@@ -41,7 +41,7 @@ export function usePreservedCallback<Arguments extends CallerTypedArgs = CallerT
 }) {
   const callbackRef = useRef(callback);
 
-  useEffect(
+  useInsertionEffect(
     function syncCallbackRef() {
       callbackRef.current = callback;
     },
