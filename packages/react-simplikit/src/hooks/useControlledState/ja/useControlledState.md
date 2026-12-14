@@ -4,9 +4,6 @@
 状態を `value` に渡すと制御された状態になり、`defaultValue` に渡すと非制御の状態になります。
 `value` と `defaultValue` の両方を渡した場合は、`value` が優先されます。
 
-`defaultValue` に関数を渡すと、フックはその関数を呼び出さずにそのまま保持します。
-別の関数に置き換えるには、`setValue(() => nextFunction)` のように、新しい関数を返す更新用関数をセッターに渡します。
-
 ## インターフェース
 
 ```ts
@@ -29,9 +26,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: '状態のデフォルト値。',
+      description:
+        '状態のデフォルト値。<code>useState</code> と同様に、関数を渡すと初期値の計算時に一度だけ呼び出されます。開発時に Strict Mode が有効な場合は、二度呼び出されることがあります。',
     },
     {
       name: 'props.onChange',

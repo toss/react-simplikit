@@ -2,7 +2,7 @@ import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, use
 
 import { usePreservedCallback } from '../usePreservedCallback/index.ts';
 
-type ControlledState<T> = { value: T; defaultValue?: never } | { defaultValue: T; value?: T };
+type ControlledState<T> = { value: T; defaultValue?: never } | { defaultValue: T | (() => T); value?: T };
 
 export type UseControlledStateProps<T> = ControlledState<T> & {
   onChange?: (value: T) => void;
@@ -15,13 +15,10 @@ export type UseControlledStateProps<T> = ControlledState<T> & {
  * If you pass the state to `value`, it will be a controlled state, and if you pass the state to `defaultValue`, it will be an uncontrolled state.
  * If both `value` and `defaultValue` are passed, `value` will take precedence.
  *
- * If `defaultValue` is a function, the hook stores it without calling it.
- * To replace it, pass an updater to the setter, as in `setValue(() => nextFunction)`.
- *
  * @template T - The type of the state value.
  * @param {Object} props
  * @param {T} [props.value] - The value of the state.
- * @param {T} [props.defaultValue] - The default value of the state.
+ * @param {T | (() => T)} [props.defaultValue] - The default value of the state. As with `useState`, a function is called once to compute the initial value. Strict Mode may call it twice in development.
  * @param {(value: T) => void} [props.onChange] - The callback function that is called when the state changes.
  * @param {(prev: T, next: T) => boolean} [props.equalityFn] - The function that is used to compare the previous and next values.
  *
@@ -58,8 +55,7 @@ export function useControlledState<T>({
   // reuses both the previous return value and the previous notification effect.
   'use no memo';
 
-  // A function passed as defaultValue is the state itself.
-  const [uncontrolledState, setUncontrolledState] = useState(() => defaultValue as T);
+  const [uncontrolledState, setUncontrolledState] = useState(defaultValue as T);
   const controlled = valueProp !== undefined;
   const value = controlled ? valueProp : uncontrolledState;
   const preservedOnChange = usePreservedCallback({ callback: (next: T) => onChange?.(next) });

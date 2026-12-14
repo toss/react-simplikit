@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
@@ -13,28 +13,51 @@ describe('useControlledState', () => {
     expect(value).toBe('testing');
   });
 
-  it('stores a function default without calling it during server rendering or hydration', () => {
-    const defaultValue = vi.fn(() => 'initial');
-    const { result } = renderHookSSR.hydrated(() => useControlledState({ defaultValue }));
+  it('calls a lazy default once on mount and keeps the updated state on rerender', () => {
+    const defaultValue = vi.fn(() => 5);
+    const { result, rerender } = renderHookSSR(() => useControlledState({ defaultValue }));
 
-    expect(defaultValue).not.toHaveBeenCalled();
-    expect(result.current[0]).toBe(defaultValue);
+    expect(defaultValue).toHaveBeenCalledTimes(1);
+    expect(result.current[0]).toBe(5);
+
+    act(() => {
+      result.current[1](prev => prev + 1);
+    });
+    rerender();
+
+    expect(result.current[0]).toBe(6);
+    expect(defaultValue).toHaveBeenCalledTimes(1);
   });
 
-  it('does not call an unused function default when controlled', () => {
-    const defaultValue = vi.fn(() => 'default');
-    const value = vi.fn(() => 'controlled');
-    const { result } = renderHookSSR(() => useControlledState({ value, defaultValue }));
+  it('infers the return type of a lazy default and hydrates with its value', () => {
+    const { result, onRecoverableError } = renderHookSSR.hydrated(() => useControlledState({ defaultValue: () => 5 }));
 
-    expect(defaultValue).not.toHaveBeenCalled();
-    expect(result.current[0]).toBe(value);
+    expectTypeOf(result.current[0]).toEqualTypeOf<number>();
+    expect(result.current[0]).toBe(5);
+    expect(onRecoverableError).not.toHaveBeenCalled();
   });
 
-  it('passes the stored function to an updater and reports the replacement', () => {
-    const defaultValue = vi.fn(() => 'initial');
+  it('uses the initialized default when the parent releases control', () => {
+    const defaultValue = vi.fn(() => 5);
+    const initialProps: { value?: number } = { value: 10 };
+    const { result, rerender } = renderHookSSR(({ value }) => useControlledState({ value, defaultValue }), {
+      initialProps,
+    });
+
+    expect(result.current[0]).toBe(10);
+    expect(defaultValue).toHaveBeenCalledTimes(1);
+
+    rerender({});
+
+    expect(result.current[0]).toBe(5);
+    expect(defaultValue).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores a function returned by the initializer and reports its replacement', () => {
+    const initialFunction = vi.fn(() => 'initial');
     const nextFunction = vi.fn(() => 'next');
     const onChange = vi.fn();
-    const { result } = renderHookSSR(() => useControlledState({ defaultValue, onChange }));
+    const { result } = renderHookSSR(() => useControlledState({ defaultValue: () => initialFunction, onChange }));
     const [, setValue] = result.current;
     const update = vi.fn(() => nextFunction);
 
@@ -42,7 +65,8 @@ describe('useControlledState', () => {
       setValue(update);
     });
 
-    expect(update).toHaveBeenCalledWith(defaultValue);
+    expect(update).toHaveBeenCalledWith(initialFunction);
+    expect(initialFunction).not.toHaveBeenCalled();
     expect(result.current[0]).toBe(nextFunction);
     expect(nextFunction).not.toHaveBeenCalled();
     expect(onChange).toHaveBeenCalledWith(nextFunction);

@@ -4,9 +4,6 @@
 If you pass the state to `value`, it will be a controlled state, and if you pass the state to `defaultValue`, it will be an uncontrolled state.
 If both `value` and `defaultValue` are passed, `value` will take precedence.
 
-If `defaultValue` is a function, the hook stores it without calling it.
-To replace it, pass an updater to the setter, as in `setValue(() => nextFunction)`.
-
 ## Interface
 
 ```ts
@@ -29,9 +26,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: 'The default value of the state.',
+      description:
+        'The default value of the state. As with <code>useState</code>, a function is called once to compute the initial value. Strict Mode may call it twice in development.',
     },
     {
       name: 'props.onChange',

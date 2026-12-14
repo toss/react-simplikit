@@ -2,8 +2,6 @@
 
 `useControlledState` 是一个允许你同时控制受控状态和不受控状态的 React Hook。如果你将状态传给 `value`，它就是受控状态；如果你将状态传给 `defaultValue`，它就是不受控状态。如果同时传入了 `value` 和 `defaultValue`，则 `value` 优先。
 
-如果 `defaultValue` 是一个函数，Hook 会直接保存它，不会调用它。要替换这个函数，请将返回新函数的更新函数传给 setter，例如 `setValue(() => nextFunction)`。
-
 ## 接口
 
 ```ts
@@ -26,9 +24,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: '状态的默认值。',
+      description:
+        '状态的默认值。与 <code>useState</code> 一样，如果你传入函数，React 会调用该函数一次来计算初始值。在开发环境中启用严格模式时，React 可能会调用该函数两次。',
     },
     {
       name: 'props.onChange',

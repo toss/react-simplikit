@@ -4,9 +4,6 @@
 Si pasas el estado a `value`, será un estado controlado, y si lo pasas a `defaultValue`, será un estado no controlado.
 Si pasas tanto `value` como `defaultValue`, `value` tendrá prioridad.
 
-Si `defaultValue` es una función, el Hook la guarda sin llamarla.
-Para sustituirla, pasa al setter una función de actualización que devuelva la nueva función, como en `setValue(() => nextFunction)`.
-
 ## Interfaz
 
 ```ts
@@ -29,9 +26,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: 'El valor predeterminado del estado.',
+      description:
+        'El valor predeterminado del estado. Como en <code>useState</code>, si pasas una función, React la llama una vez para calcular el valor inicial. En desarrollo, el modo estricto puede hacer que se llame dos veces.',
     },
     {
       name: 'props.onChange',
