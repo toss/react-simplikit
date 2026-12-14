@@ -4,6 +4,9 @@
 Si pasas el estado a `value`, será un estado controlado, y si lo pasas a `defaultValue`, será un estado no controlado.
 Si pasas tanto `value` como `defaultValue`, `value` tendrá prioridad.
 
+Si `defaultValue` es una función, el Hook la guarda sin llamarla.
+Para sustituirla, pasa al setter una función de actualización que devuelva la nueva función, como en `setValue(() => nextFunction)`.
+
 ## Interfaz
 
 ```ts

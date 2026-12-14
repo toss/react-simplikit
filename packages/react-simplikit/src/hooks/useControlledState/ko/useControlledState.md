@@ -2,6 +2,8 @@
 
 `useControlledState`는 제어 상태와 비제어 상태를 모두 다룰 수 있게 해주는 리액트 훅이에요. 상태를 `value`로 전달하면 제어 상태가 되고 `defaultValue`로 전달하면 비제어 상태가 돼요. `value`와 `defaultValue`를 모두 전달하면 `value`가 우선해요.
 
+`defaultValue`에 함수를 전달하면 훅은 그 함수를 호출하지 않고 그대로 저장해요. 다른 함수로 바꾸려면 `setValue(() => nextFunction)`처럼 새 함수를 반환하는 업데이트 함수를 세터에 전달하세요.
+
 ## 인터페이스
 
 ```ts

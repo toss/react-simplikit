@@ -4,6 +4,9 @@
 If you pass the state to `value`, it will be a controlled state, and if you pass the state to `defaultValue`, it will be an uncontrolled state.
 If both `value` and `defaultValue` are passed, `value` will take precedence.
 
+If `defaultValue` is a function, the hook stores it without calling it.
+To replace it, pass an updater to the setter, as in `setValue(() => nextFunction)`.
+
 ## Interface
 
 ```ts

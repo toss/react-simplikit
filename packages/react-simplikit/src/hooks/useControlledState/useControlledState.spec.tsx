@@ -13,6 +13,41 @@ describe('useControlledState', () => {
     expect(value).toBe('testing');
   });
 
+  it('stores a function default without calling it during server rendering or hydration', () => {
+    const defaultValue = vi.fn(() => 'initial');
+    const { result } = renderHookSSR.hydrated(() => useControlledState({ defaultValue }));
+
+    expect(defaultValue).not.toHaveBeenCalled();
+    expect(result.current[0]).toBe(defaultValue);
+  });
+
+  it('does not call an unused function default when controlled', () => {
+    const defaultValue = vi.fn(() => 'default');
+    const value = vi.fn(() => 'controlled');
+    const { result } = renderHookSSR(() => useControlledState({ value, defaultValue }));
+
+    expect(defaultValue).not.toHaveBeenCalled();
+    expect(result.current[0]).toBe(value);
+  });
+
+  it('passes the stored function to an updater and reports the replacement', () => {
+    const defaultValue = vi.fn(() => 'initial');
+    const nextFunction = vi.fn(() => 'next');
+    const onChange = vi.fn();
+    const { result } = renderHookSSR(() => useControlledState({ defaultValue, onChange }));
+    const [, setValue] = result.current;
+    const update = vi.fn(() => nextFunction);
+
+    act(() => {
+      setValue(update);
+    });
+
+    expect(update).toHaveBeenCalledWith(defaultValue);
+    expect(result.current[0]).toBe(nextFunction);
+    expect(nextFunction).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith(nextFunction);
+  });
+
   it('should be uncontrolled when defaultValue is passed', async () => {
     const { result } = renderHookSSR(() => useControlledState({ defaultValue: 'testing' }));
     const [value] = result.current;
@@ -132,11 +167,24 @@ describe('useControlledState', () => {
     expect(onChange).toHaveBeenCalledWith(11);
   });
 
-  it('does not call onChange on mount when uncontrolled', () => {
+  it.each([5, NaN])('does not call onChange on mount with an uncontrolled default of %s', defaultValue => {
     const onChange = vi.fn();
-    renderHookSSR(() => useControlledState({ defaultValue: 5, onChange }));
+    renderHookSSR(() => useControlledState({ defaultValue, onChange }));
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('notifies a change from 0 to -0 when uncontrolled', () => {
+    const onChange = vi.fn();
+    const { result } = renderHookSSR(() => useControlledState({ defaultValue: 0, onChange }));
+
+    act(() => {
+      result.current[1](-0);
+    });
+
+    expect(result.current[0]).toBe(-0);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(-0);
   });
 
   it('does not call onChange for a value equalityFn treats as equal when uncontrolled', async () => {
