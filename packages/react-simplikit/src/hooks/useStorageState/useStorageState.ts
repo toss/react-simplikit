@@ -96,7 +96,8 @@ function assertJson(value: unknown, name: string): void {
  * Without `serializer` and `deserializer`, the value is stored as JSON and must be JSON-serializable all the way down:
  * a `Date`, `Map`, class instance or function anywhere in it throws when it is set, and `defaultValue` is checked on mount.
  * Pass both functions to store any other type. The stored string is not validated when it is read back.
- * The value read back is reused until the stored string changes, so call `refresh` when `deserializer` changes what it returns.
+ * The stored string is decoded again when the `deserializer` function changes.
+ * If the same function now returns a different value for the same string, call `refresh`.
  *
  * @template T - The type of the stored value.
  * @param {string} key - The key used to store the value in storage.
@@ -152,6 +153,7 @@ export function useStorageState<T>(
   const { storage = safeLocalStorage, serializer, deserializer } = options;
   // Both functions are picked by one condition so a value is never written in one format and read in another.
   const codec = serializer !== undefined && deserializer !== undefined ? { serializer, deserializer } : null;
+  const activeDeserializer = codec?.deserializer;
   // An inline object default is a new reference on every render, so it is compared in its encoded form
   // to keep the snapshot stable.
   const { value: defaultValue } = usePreservedReference(
@@ -164,11 +166,13 @@ export function useStorageState<T>(
   const cache = useRef<{
     key: string;
     defaultValue: T | undefined;
+    deserializer: StorageStateCodec<T>['deserializer'] | undefined;
     data: string | null | undefined;
     parsed: T | undefined;
   }>({
     key,
     defaultValue,
+    deserializer: activeDeserializer,
     data: undefined,
     parsed: defaultValue,
   });
@@ -178,7 +182,12 @@ export function useStorageState<T>(
     const data = storage.get(key);
     const current = cache.current;
 
-    if (data !== current.data || key !== current.key || defaultValue !== current.defaultValue) {
+    if (
+      data !== current.data ||
+      key !== current.key ||
+      defaultValue !== current.defaultValue ||
+      activeDeserializer !== current.deserializer
+    ) {
       const isFirstRead = current.data === undefined;
       const fallsBackToDefault = data == null;
 
@@ -194,6 +203,7 @@ export function useStorageState<T>(
       current.data = data;
       current.key = key;
       current.defaultValue = defaultValue;
+      current.deserializer = activeDeserializer;
     }
 
     return current.parsed;

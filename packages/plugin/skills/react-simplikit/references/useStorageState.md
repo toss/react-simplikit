@@ -6,7 +6,8 @@ The value is retained across page reloads and can be shared between tabs when us
 Without `serializer` and `deserializer`, the value is stored as JSON and must be JSON-serializable all the way down:
 a `Date`, `Map`, class instance or function anywhere in it throws when it is set, and `defaultValue` is checked on mount.
 Pass both functions to store any other type. The stored string is not validated when it is read back.
-The value read back is reused until the stored string changes, so call `refresh` when `deserializer` changes what it returns.
+The stored string is decoded again when the `deserializer` function changes.
+If the same function now returns a different value for the same string, call `refresh`.
 
 ## Interface
 
