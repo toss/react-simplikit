@@ -54,6 +54,10 @@ export function useControlledState<T>({
   onChange,
   equalityFn = Object.is,
 }: UseControlledStateProps<T>): [T, Dispatch<SetStateAction<T>>] {
+  // React Compiler 1.0 compares dependencies with !==, so a change from 0 to -0
+  // reuses both the previous return value and the previous notification effect.
+  'use no memo';
+
   // A function passed as defaultValue is the state itself.
   const [uncontrolledState, setUncontrolledState] = useState(() => defaultValue as T);
   const controlled = valueProp !== undefined;
