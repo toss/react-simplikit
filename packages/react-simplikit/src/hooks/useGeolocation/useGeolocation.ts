@@ -194,12 +194,10 @@ export function useGeolocation(options?: GeolocationOptions) {
     let active = true;
     const watchId = navigator.geolocation.watchPosition(
       position => {
-        if (!active) {
-          return;
+        if (active) {
+          setIsTracking(true);
+          handleSuccess(position);
         }
-
-        setIsTracking(true);
-        handleSuccess(position);
       },
       error => {
         if (active) {
@@ -217,7 +215,7 @@ export function useGeolocation(options?: GeolocationOptions) {
   }, [handleSuccess, handleError, getGeolocationOptions, checkGeolocationSupport]);
 
   const stopTracking = useCallback(() => {
-    if (clearWatchRef.current == null) {
+    if (clearWatchRef.current === null) {
       return;
     }
 
@@ -229,7 +227,7 @@ export function useGeolocation(options?: GeolocationOptions) {
 
   useEffect(() => {
     // `startTracking` changes with the position options, so this also restarts a running watch with the new ones.
-    if (options?.mountBehavior === GeolocationMountBehavior.WATCH || clearWatchRef.current != null) {
+    if (options?.mountBehavior === GeolocationMountBehavior.WATCH || clearWatchRef.current !== null) {
       startTracking();
     } else if (options?.mountBehavior === GeolocationMountBehavior.GET) {
       /* eslint-disable-next-line react-hooks/set-state-in-effect -- `mountBehavior` is an
