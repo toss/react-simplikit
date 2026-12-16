@@ -27,7 +27,7 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
       type: 'T | (() => T)',
       required: false,
       description:
-        '状态的默认值。与 <code>useState</code> 一样，如果你传入函数，React 会调用该函数一次来计算初始值。在开发环境中启用严格模式时，React 可能会调用该函数两次。',
+        '状态的默认值。与 <code>useState</code> 一样，如果传入函数，则使用其返回值作为初始状态。',
     },
     {
       name: 'props.onChange',

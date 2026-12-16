@@ -29,7 +29,7 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
       type: 'T | (() => T)',
       required: false,
       description:
-        'The default value of the state. As with <code>useState</code>, a function is called once to compute the initial value. Strict Mode may call it twice in development.',
+        'The default value of the state. As with <code>useState</code>, if you pass a function, its return value is used as the initial state.',
     },
     {
       name: 'props.onChange',

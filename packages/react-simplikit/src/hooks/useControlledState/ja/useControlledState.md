@@ -29,7 +29,7 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
       type: 'T | (() => T)',
       required: false,
       description:
-        '状態のデフォルト値。<code>useState</code> と同様に、関数を渡すと初期値の計算時に一度だけ呼び出されます。開発時に Strict Mode が有効な場合は、二度呼び出されることがあります。',
+        '状態のデフォルト値。<code>useState</code> と同様に、関数を渡すと、その戻り値が初期値として使われます。',
     },
     {
       name: 'props.onChange',

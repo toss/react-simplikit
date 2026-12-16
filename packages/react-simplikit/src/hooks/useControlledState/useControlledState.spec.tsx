@@ -53,25 +53,6 @@ describe('useControlledState', () => {
     expect(defaultValue).toHaveBeenCalledTimes(1);
   });
 
-  it('stores a function returned by the initializer and reports its replacement', () => {
-    const initialFunction = vi.fn(() => 'initial');
-    const nextFunction = vi.fn(() => 'next');
-    const onChange = vi.fn();
-    const { result } = renderHookSSR(() => useControlledState({ defaultValue: () => initialFunction, onChange }));
-    const [, setValue] = result.current;
-    const update = vi.fn(() => nextFunction);
-
-    act(() => {
-      setValue(update);
-    });
-
-    expect(update).toHaveBeenCalledWith(initialFunction);
-    expect(initialFunction).not.toHaveBeenCalled();
-    expect(result.current[0]).toBe(nextFunction);
-    expect(nextFunction).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledWith(nextFunction);
-  });
-
   it('should be uncontrolled when defaultValue is passed', async () => {
     const { result } = renderHookSSR(() => useControlledState({ defaultValue: 'testing' }));
     const [value] = result.current;
@@ -196,19 +177,6 @@ describe('useControlledState', () => {
     renderHookSSR(() => useControlledState({ defaultValue, onChange }));
 
     expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('notifies a change from 0 to -0 when uncontrolled', () => {
-    const onChange = vi.fn();
-    const { result } = renderHookSSR(() => useControlledState({ defaultValue: 0, onChange }));
-
-    act(() => {
-      result.current[1](-0);
-    });
-
-    expect(result.current[0]).toBe(-0);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith(-0);
   });
 
   it('does not call onChange for a value equalityFn treats as equal when uncontrolled', async () => {

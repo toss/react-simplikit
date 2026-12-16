@@ -29,7 +29,7 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
       type: 'T | (() => T)',
       required: false,
       description:
-        'El valor predeterminado del estado. Como en <code>useState</code>, si pasas una función, React la llama una vez para calcular el valor inicial. En desarrollo, el modo estricto puede hacer que se llame dos veces.',
+        'El valor predeterminado del estado. Como en <code>useState</code>, si pasas una función, se usa su valor de retorno como estado inicial.',
     },
     {
       name: 'props.onChange',

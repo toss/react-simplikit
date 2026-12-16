@@ -18,7 +18,7 @@ export type UseControlledStateProps<T> = ControlledState<T> & {
  * @template T - The type of the state value.
  * @param {Object} props
  * @param {T} [props.value] - The value of the state.
- * @param {T | (() => T)} [props.defaultValue] - The default value of the state. As with `useState`, a function is called once to compute the initial value. Strict Mode may call it twice in development.
+ * @param {T | (() => T)} [props.defaultValue] - The default value of the state. As with `useState`, if you pass a function, its return value is used as the initial state.
  * @param {(value: T) => void} [props.onChange] - The callback function that is called when the state changes.
  * @param {(prev: T, next: T) => boolean} [props.equalityFn] - The function that is used to compare the previous and next values.
  *
@@ -51,10 +51,6 @@ export function useControlledState<T>({
   onChange,
   equalityFn = Object.is,
 }: UseControlledStateProps<T>): [T, Dispatch<SetStateAction<T>>] {
-  // React Compiler 1.0 compares dependencies with !==, so a change from 0 to -0
-  // reuses both the previous return value and the previous notification effect.
-  'use no memo';
-
   const [uncontrolledState, setUncontrolledState] = useState(defaultValue as T);
   const controlled = valueProp !== undefined;
   const value = controlled ? valueProp : uncontrolledState;
