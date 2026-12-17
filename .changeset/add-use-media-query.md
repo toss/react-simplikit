@@ -2,4 +2,4 @@
 'react-simplikit': minor
 ---
 
-feat(useMediaQuery): add a hook that tells whether the document matches a CSS media query
+Add `useMediaQuery`, which returns whether the document matches a CSS media query.
