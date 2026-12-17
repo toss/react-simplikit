@@ -1,14 +1,14 @@
 # useCopyToClipboard
 
 `useCopyToClipboard` は、テキストをクリップボードにコピーし、コピーに成功したかどうかを返す React フックです。
-Clipboard API を使用し、HTTP で配信されるページやクリップボードの権限がないアプリ内ブラウザーのように、この API が存在しない、または書き込みを拒否する環境では `document.execCommand('copy')` にフォールバックします。
+Clipboard API を使用するため、HTTP で配信されるページやクリップボードの権限がないアプリ内ブラウザーのように、この API が存在しない、または書き込みを拒否する環境ではコピーに失敗します。
 
 ## インターフェース
 
 ```ts
 function useCopyToClipboard(
   options?: UseCopyToClipboardOptions
-): UseCopyToClipboardReturn;
+): [isCopied: boolean, copy: (text: string) => Promise<boolean>];
 ```
 
 ### パラメータ
@@ -33,8 +33,8 @@ function useCopyToClipboard(
 
 <Interface
   name=""
-  type="UseCopyToClipboardReturn"
-  description="コピーの状態とコピー関数を持つオブジェクトです。"
+  type="[isCopied: boolean, copy: (text: string) => Promise<boolean>]"
+  description="次の要素を含むタプル。"
   :nested="[
     {
       name: 'isCopied',
@@ -61,7 +61,7 @@ function useCopyToClipboard(
 import { useCopyToClipboard } from 'react-simplikit';
 
 function AccountNumber({ accountNumber }: { accountNumber: string }) {
-  const { isCopied, copy } = useCopyToClipboard();
+  const [isCopied, copy] = useCopyToClipboard();
 
   return (
     <button onClick={() => copy(accountNumber)}>
@@ -77,7 +77,7 @@ function AccountNumber({ accountNumber }: { accountNumber: string }) {
 import { useCopyToClipboard } from 'react-simplikit';
 
 function InviteLink({ url }: { url: string }) {
-  const { copy } = useCopyToClipboard();
+  const [, copy] = useCopyToClipboard();
 
   const handleClick = async () => {
     const succeeded = await copy(url);
@@ -92,4 +92,4 @@ function InviteLink({ url }: { url: string }) {
 ## 注意事項
 
 - **ユーザー操作**：ブラウザーは、クリックなどのユーザー操作を処理している間だけコピーを許可します。`copy` はイベントハンドラー内で直接呼び出してください。リクエストの完了後など、`await` のあとに実行されるコピーは拒否されることがあり、特に Safari でよく起こります。
-- **フォールバック**：フォールバックでは、非表示の `textarea` を選択してコピーしたあと、その `textarea` を削除し、元々フォーカスされていた要素にフォーカスを戻します。
+- **重なったコピー**：`isCopied` を更新するのは、最後に開始したコピーだけです。より新しいコピーが開始されたあと、またはコンポーネントがアンマウントされたあとに完了したコピーは、自身の結果で解決されますが、状態は変更しません。
