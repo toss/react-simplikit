@@ -1,13 +1,13 @@
 # useCopyToClipboard
 
-`useCopyToClipboard` 是一个将文本复制到剪贴板并告知复制是否成功的 React Hook。它使用 Clipboard API，并在该 API 不存在或拒绝写入的环境中回退到 `document.execCommand('copy')`，例如通过 HTTP 提供的页面，或没有剪贴板权限的应用内浏览器。
+`useCopyToClipboard` 是一个将文本复制到剪贴板并告知复制是否成功的 React Hook。它使用 Clipboard API，因此在该 API 不存在或拒绝写入的环境中复制会失败，例如通过 HTTP 提供的页面，或没有剪贴板权限的应用内浏览器。
 
 ## 接口
 
 ```ts
 function useCopyToClipboard(
   options?: UseCopyToClipboardOptions
-): UseCopyToClipboardReturn;
+): [isCopied: boolean, copy: (text: string) => Promise<boolean>];
 ```
 
 ### 参数
@@ -32,8 +32,8 @@ function useCopyToClipboard(
 
 <Interface
   name=""
-  type="UseCopyToClipboardReturn"
-  description="包含复制状态和复制函数的对象。"
+  type="[isCopied: boolean, copy: (text: string) => Promise<boolean>]"
+  description="包含以下元素的元组："
   :nested="[
     {
       name: 'isCopied',
@@ -60,7 +60,7 @@ function useCopyToClipboard(
 import { useCopyToClipboard } from 'react-simplikit';
 
 function AccountNumber({ accountNumber }: { accountNumber: string }) {
-  const { isCopied, copy } = useCopyToClipboard();
+  const [isCopied, copy] = useCopyToClipboard();
 
   return (
     <button onClick={() => copy(accountNumber)}>
@@ -76,7 +76,7 @@ function AccountNumber({ accountNumber }: { accountNumber: string }) {
 import { useCopyToClipboard } from 'react-simplikit';
 
 function InviteLink({ url }: { url: string }) {
-  const { copy } = useCopyToClipboard();
+  const [, copy] = useCopyToClipboard();
 
   const handleClick = async () => {
     const succeeded = await copy(url);
@@ -91,4 +91,4 @@ function InviteLink({ url }: { url: string }) {
 ## 备注
 
 - **用户操作**：浏览器只在处理点击等用户操作期间允许复制。请在事件处理函数中直接调用 `copy`。在 `await` 之后执行的复制（例如在请求完成后）可能会被拒绝，这种情况在 Safari 中最常见。
-- **回退**：回退方式会选中一个隐藏的 `textarea` 进行复制，然后移除它，并把焦点还给原先获得焦点的元素。
+- **重叠的复制**：只有最近一次开始的复制会更新 `isCopied`。如果一次复制在更晚发起的复制开始后，或在组件卸载后才完成，它仍会解析为自身的结果，但不会改变状态。

@@ -12,7 +12,7 @@ describe('useCopyToClipboard SSR environment', () => {
     let isCopied: boolean | undefined;
 
     function Component() {
-      isCopied = useCopyToClipboard().isCopied;
+      [isCopied] = useCopyToClipboard();
       return null;
     }
 

@@ -17,19 +17,22 @@ function removeClipboard() {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
 }
 
-function mockExecCommand(implementation: () => boolean) {
-  const spy = vi.fn(implementation);
+function createDeferred() {
+  let resolve!: () => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
 
-  document.execCommand = spy;
-
-  return spy;
+  return { promise, resolve, reject };
 }
 
 async function copy(result: { current: ReturnType<typeof useCopyToClipboard> }, text: string) {
   let succeeded: boolean | undefined;
 
   await act(async () => {
-    succeeded = await result.current.copy(text);
+    succeeded = await result.current[1](text);
   });
 
   return succeeded;
@@ -43,14 +46,13 @@ describe('useCopyToClipboard', () => {
   afterEach(() => {
     vi.useRealTimers();
     removeClipboard();
-    Reflect.deleteProperty(document, 'execCommand');
     vi.restoreAllMocks();
   });
 
   it('is safe on server side rendering', () => {
     const result = renderHookSSR.serverOnly(() => useCopyToClipboard());
 
-    expect(result.current?.isCopied).toBe(false);
+    expect(result.current?.[0]).toBe(false);
   });
 
   describe('with the Clipboard API', () => {
@@ -58,12 +60,12 @@ describe('useCopyToClipboard', () => {
       const writeText = mockClipboard(() => Promise.resolve());
       const { result } = renderHook(() => useCopyToClipboard());
 
-      expect(result.current.isCopied).toBe(false);
+      expect(result.current[0]).toBe(false);
 
       await expect(copy(result, '110-123-456789')).resolves.toBe(true);
 
       expect(writeText).toHaveBeenCalledWith('110-123-456789');
-      expect(result.current.isCopied).toBe(true);
+      expect(result.current[0]).toBe(true);
     });
 
     it('resets isCopied after 2000ms by default', async () => {
@@ -73,10 +75,10 @@ describe('useCopyToClipboard', () => {
       await copy(result, 'text');
 
       act(() => vi.advanceTimersByTime(1999));
-      expect(result.current.isCopied).toBe(true);
+      expect(result.current[0]).toBe(true);
 
       act(() => vi.advanceTimersByTime(1));
-      expect(result.current.isCopied).toBe(false);
+      expect(result.current[0]).toBe(false);
     });
 
     it('resets isCopied after the given resetDelayMs', async () => {
@@ -86,10 +88,10 @@ describe('useCopyToClipboard', () => {
       await copy(result, 'text');
 
       act(() => vi.advanceTimersByTime(499));
-      expect(result.current.isCopied).toBe(true);
+      expect(result.current[0]).toBe(true);
 
       act(() => vi.advanceTimersByTime(1));
-      expect(result.current.isCopied).toBe(false);
+      expect(result.current[0]).toBe(false);
     });
 
     it('restarts the reset delay when copying again', async () => {
@@ -101,10 +103,10 @@ describe('useCopyToClipboard', () => {
       await copy(result, 'second');
 
       act(() => vi.advanceTimersByTime(1500));
-      expect(result.current.isCopied).toBe(true);
+      expect(result.current[0]).toBe(true);
 
       act(() => vi.advanceTimersByTime(500));
-      expect(result.current.isCopied).toBe(false);
+      expect(result.current[0]).toBe(false);
     });
 
     it('clears the reset timeout on unmount', async () => {
@@ -120,94 +122,82 @@ describe('useCopyToClipboard', () => {
     });
   });
 
-  describe('fallback', () => {
-    it('uses execCommand when the Clipboard API rejects', async () => {
-      mockClipboard(() => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')));
-      let copiedValue: string | undefined;
-      const execCommand = mockExecCommand(() => {
-        copiedValue = document.querySelector('textarea')?.value;
-        return true;
-      });
-      const { result } = renderHook(() => useCopyToClipboard());
-
-      await expect(copy(result, 'text')).resolves.toBe(true);
-
-      expect(execCommand).toHaveBeenCalledWith('copy');
-      expect(copiedValue).toBe('text');
-      expect(result.current.isCopied).toBe(true);
-    });
-
-    it('uses execCommand when the Clipboard API does not exist', async () => {
-      removeClipboard();
-      const execCommand = mockExecCommand(() => true);
-      const { result } = renderHook(() => useCopyToClipboard());
-
-      await expect(copy(result, 'text')).resolves.toBe(true);
-
-      expect(execCommand).toHaveBeenCalledWith('copy');
-    });
-
-    it('removes the textarea and returns focus to the focused element', async () => {
-      removeClipboard();
-      mockExecCommand(() => true);
-      const button = document.createElement('button');
-      document.body.appendChild(button);
-      button.focus();
-      const { result } = renderHook(() => useCopyToClipboard());
-
-      await copy(result, 'text');
-
-      expect(document.querySelector('textarea')).toBeNull();
-      expect(document.activeElement).toBe(button);
-
-      document.body.removeChild(button);
-    });
-
-    it('does not throw when no element had focus', async () => {
-      removeClipboard();
-      mockExecCommand(() => true);
-      vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null);
-      const { result } = renderHook(() => useCopyToClipboard());
-
-      await expect(copy(result, 'text')).resolves.toBe(true);
-    });
-  });
-
   describe('failure', () => {
-    it('resolves to false when execCommand reports a failure', async () => {
-      removeClipboard();
-      mockExecCommand(() => false);
+    it('resolves to false when the Clipboard API rejects', async () => {
+      mockClipboard(() => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')));
       const { result } = renderHook(() => useCopyToClipboard());
 
       await expect(copy(result, 'text')).resolves.toBe(false);
 
-      expect(result.current.isCopied).toBe(false);
+      expect(result.current[0]).toBe(false);
     });
 
-    it('resolves to false and removes the textarea when execCommand throws', async () => {
+    it('resolves to false when the Clipboard API does not exist', async () => {
       removeClipboard();
-      mockExecCommand(() => {
-        throw new Error('execCommand is not supported');
-      });
       const { result } = renderHook(() => useCopyToClipboard());
 
       await expect(copy(result, 'text')).resolves.toBe(false);
 
-      expect(document.querySelector('textarea')).toBeNull();
+      expect(result.current[0]).toBe(false);
     });
 
     it('clears isCopied when a later copy fails', async () => {
       const writeText = mockClipboard(() => Promise.resolve());
-      mockExecCommand(() => false);
       const { result } = renderHook(() => useCopyToClipboard());
 
       await copy(result, 'first');
-      expect(result.current.isCopied).toBe(true);
+      expect(result.current[0]).toBe(true);
 
       writeText.mockRejectedValueOnce(new Error('denied'));
       await copy(result, 'second');
 
-      expect(result.current.isCopied).toBe(false);
+      expect(result.current[0]).toBe(false);
+    });
+  });
+
+  describe('overlapping copies', () => {
+    it('keeps isCopied when an older copy fails after a newer one succeeds', async () => {
+      const older = createDeferred();
+      const writeText = mockClipboard(() => older.promise);
+      const { result } = renderHook(() => useCopyToClipboard());
+
+      let olderResult: Promise<boolean> | undefined;
+      act(() => {
+        olderResult = result.current[1]('older');
+      });
+
+      writeText.mockImplementationOnce(() => Promise.resolve());
+      await copy(result, 'newer');
+      expect(result.current[0]).toBe(true);
+
+      await act(async () => {
+        older.reject(new Error('denied'));
+        await olderResult;
+      });
+
+      await expect(olderResult).resolves.toBe(false);
+      expect(result.current[0]).toBe(true);
+    });
+
+    it('ignores a copy that settles after unmount', async () => {
+      const pending = createDeferred();
+      mockClipboard(() => pending.promise);
+      const { result, unmount } = renderHook(() => useCopyToClipboard());
+
+      let pendingResult: Promise<boolean> | undefined;
+      act(() => {
+        pendingResult = result.current[1]('text');
+      });
+
+      unmount();
+
+      await act(async () => {
+        pending.resolve();
+        await pendingResult;
+      });
+
+      await expect(pendingResult).resolves.toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });

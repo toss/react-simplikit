@@ -1,7 +1,7 @@
 # useCopyToClipboard
 
 `useCopyToClipboard` is a React hook that copies text to the clipboard and tells whether the copy succeeded.
-It uses the Clipboard API and falls back to `document.execCommand('copy')` where that API is missing or refuses the write,
+It uses the Clipboard API, so a copy fails where that API is missing or refuses the write,
 such as a page served over HTTP or an in-app browser without clipboard permission.
 
 ## Interface
@@ -9,7 +9,7 @@ such as a page served over HTTP or an in-app browser without clipboard permissio
 ```ts
 function useCopyToClipboard(
   options?: UseCopyToClipboardOptions
-): UseCopyToClipboardReturn;
+): [isCopied: boolean, copy: (text: string) => Promise<boolean>];
 ```
 
 ### Parameters
@@ -34,8 +34,8 @@ function useCopyToClipboard(
 
 <Interface
   name=""
-  type="UseCopyToClipboardReturn"
-  description="An object with the copy state and the copy function."
+  type="[isCopied: boolean, copy: (text: string) => Promise<boolean>]"
+  description="A tuple:"
   :nested="[
     {
       name: 'isCopied',
@@ -62,7 +62,7 @@ function useCopyToClipboard(
 import { useCopyToClipboard } from 'react-simplikit';
 
 function AccountNumber({ accountNumber }: { accountNumber: string }) {
-  const { isCopied, copy } = useCopyToClipboard();
+  const [isCopied, copy] = useCopyToClipboard();
 
   return (
     <button onClick={() => copy(accountNumber)}>
@@ -78,7 +78,7 @@ function AccountNumber({ accountNumber }: { accountNumber: string }) {
 import { useCopyToClipboard } from 'react-simplikit';
 
 function InviteLink({ url }: { url: string }) {
-  const { copy } = useCopyToClipboard();
+  const [, copy] = useCopyToClipboard();
 
   const handleClick = async () => {
     const succeeded = await copy(url);
@@ -93,4 +93,4 @@ function InviteLink({ url }: { url: string }) {
 ## Notes
 
 - **User gesture**: Browsers allow a copy only while handling a user action such as a click. Call `copy` directly in the event handler. A copy that runs after an `await`, for example after a request finishes, can be refused, most often in Safari.
-- **Fallback**: The fallback selects a hidden `textarea` to copy from, then removes it and returns focus to the element that had it.
+- **Overlapping copies**: Only the latest copy updates `isCopied`. A copy that settles after a newer one started, or after the component unmounts, still resolves to its own result but leaves the state alone.

@@ -2,4 +2,4 @@
 'react-simplikit': minor
 ---
 
-feat(useCopyToClipboard): add a hook that copies text to the clipboard and reports the result
+Add `useCopyToClipboard`, which copies text to the clipboard and returns `[isCopied, copy]`.

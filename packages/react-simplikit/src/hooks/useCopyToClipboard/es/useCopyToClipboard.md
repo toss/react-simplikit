@@ -1,7 +1,7 @@
 # useCopyToClipboard
 
 `useCopyToClipboard` es un Hook de React que copia texto al portapapeles e indica si la copia se realizó correctamente.
-Usa la API Clipboard y recurre a `document.execCommand('copy')` cuando esa API no existe o rechaza la escritura,
+Usa la API Clipboard, así que la copia falla cuando esa API no existe o rechaza la escritura,
 como en una página servida por HTTP o en un navegador integrado en una aplicación sin permiso de portapapeles.
 
 ## Interfaz
@@ -9,7 +9,7 @@ como en una página servida por HTTP o en un navegador integrado en una aplicaci
 ```ts
 function useCopyToClipboard(
   options?: UseCopyToClipboardOptions
-): UseCopyToClipboardReturn;
+): [isCopied: boolean, copy: (text: string) => Promise<boolean>];
 ```
 
 ### Parámetros
@@ -34,8 +34,8 @@ function useCopyToClipboard(
 
 <Interface
   name=""
-  type="UseCopyToClipboardReturn"
-  description="Un objeto con el estado de la copia y la función para copiar."
+  type="[isCopied: boolean, copy: (text: string) => Promise<boolean>]"
+  description="Una tupla:"
   :nested="[
     {
       name: 'isCopied',
@@ -62,7 +62,7 @@ function useCopyToClipboard(
 import { useCopyToClipboard } from 'react-simplikit';
 
 function AccountNumber({ accountNumber }: { accountNumber: string }) {
-  const { isCopied, copy } = useCopyToClipboard();
+  const [isCopied, copy] = useCopyToClipboard();
 
   return (
     <button onClick={() => copy(accountNumber)}>
@@ -78,7 +78,7 @@ function AccountNumber({ accountNumber }: { accountNumber: string }) {
 import { useCopyToClipboard } from 'react-simplikit';
 
 function InviteLink({ url }: { url: string }) {
-  const { copy } = useCopyToClipboard();
+  const [, copy] = useCopyToClipboard();
 
   const handleClick = async () => {
     const succeeded = await copy(url);
@@ -93,4 +93,4 @@ function InviteLink({ url }: { url: string }) {
 ## Notas
 
 - **Gesto del usuario**: Los navegadores solo permiten copiar mientras se procesa una acción del usuario, como un clic. Llama a `copy` directamente en el manejador del evento. Una copia que se ejecuta después de un `await`, por ejemplo al terminar una solicitud, puede ser rechazada, sobre todo en Safari.
-- **Alternativa**: La alternativa selecciona un `textarea` oculto para copiar desde él, luego lo elimina y devuelve el foco al elemento que lo tenía.
+- **Copias superpuestas**: Solo la copia más reciente actualiza `isCopied`. Una copia que termina después de que empiece otra más nueva, o después de que el componente se desmonte, se resuelve igualmente con su propio resultado, pero no cambia el estado.
