@@ -1,7 +1,7 @@
 name: Auto Assign Author
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -9,7 +9,9 @@ permissions:
 
 jobs:
   assign:
-    if: github.event.pull_request.user.type != 'Bot'
+    if: >-
+      github.event.pull_request.user.type != 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - run: gh pr edit "$PR" --add-assignee "$AUTHOR"
