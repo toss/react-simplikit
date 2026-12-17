@@ -52,7 +52,7 @@ This function does not accept any parameters.
       type: 'number',
       required: false,
       description:
-        'Viewport top offset in pixels from the layout viewport. Becomes negative on iOS when the keyboard appears (e.g., -300px means a 300px keyboard), so use <code>-offsetTop</code> for the keyboard height. Typically remains 0 on Android.',
+        'Viewport top offset in pixels from the layout viewport. It is not the keyboard height, so use <code>useKeyboardHeight</code> for that.',
     },
     {
       name: 'viewport.scale',
@@ -105,5 +105,4 @@ if (viewport && viewport.scale > 1.3) {
 - **Browser support**: The Visual Viewport API is supported in modern mobile browsers. Where it is missing the hook returns `null`.
 - **Performance**: Updates are wrapped in React's `startTransition` so viewport changes do not block urgent rendering.
 - **Simpler alternative**: If you only need the keyboard height, use `useKeyboardHeight()` for a simpler API.
-- **Platform differences**: On iOS `offsetTop` becomes negative when the keyboard appears; on Android it typically stays at 0.
 - **Use cases**: Detecting the keyboard, reacting to pinch-zoom gestures, building viewport-aware layouts, and showing or hiding UI by zoom level.
