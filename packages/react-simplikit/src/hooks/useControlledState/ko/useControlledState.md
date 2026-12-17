@@ -24,9 +24,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: '상태의 기본값이에요.',
+      description:
+        '상태의 기본값이에요. <code>useState</code>처럼 함수를 전달하면 그 반환값을 초깃값으로 사용해요.',
     },
     {
       name: 'props.onChange',

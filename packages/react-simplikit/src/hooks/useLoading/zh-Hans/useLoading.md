@@ -34,7 +34,7 @@ function useLoading(): [
       type: '<T>(promise: Promise<T>) => Promise<T>',
       required: false,
       description:
-        '一个在管理加载状态的同时执行异步任务的函数。此函数接受一个 <code>Promise</code> 作为参数，并在 <code>Promise</code> 完成时自动将 <code>isLoading</code> 状态重置为 <code>false</code>。',
+        '一个在管理加载状态的同时执行异步任务的函数。此函数接受一个 <code>Promise</code> 作为参数，并在 <code>Promise</code> 完成时自动将 <code>loading</code> 状态重置为 <code>false</code>。',
     },
   ]"
 />

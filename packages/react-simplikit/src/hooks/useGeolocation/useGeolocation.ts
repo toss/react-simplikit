@@ -114,7 +114,7 @@ export function useGeolocation(options?: GeolocationOptions) {
   });
   const [isTracking, setIsTracking] = useState(false);
 
-  const watchIdRef = useRef<number | null>(null);
+  const clearWatchRef = useRef<(() => void) | null>(null);
 
   const checkGeolocationSupport = useCallback(() => {
     if (typeof window === 'undefined' || navigator.geolocation === undefined) {
@@ -186,29 +186,40 @@ export function useGeolocation(options?: GeolocationOptions) {
       return;
     }
 
-    if (watchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-    }
+    clearWatchRef.current?.();
 
     setState(prev => ({ ...prev, loading: true }));
 
-    watchIdRef.current = navigator.geolocation.watchPosition(
+    // A callback already queued when clearWatch runs still belongs to the old watch.
+    let active = true;
+    const watchId = navigator.geolocation.watchPosition(
       position => {
-        setIsTracking(true);
-        handleSuccess(position);
+        if (active) {
+          setIsTracking(true);
+          handleSuccess(position);
+        }
       },
-      handleError,
+      error => {
+        if (active) {
+          handleError(error);
+        }
+      },
       getGeolocationOptions()
     );
+
+    clearWatchRef.current = () => {
+      active = false;
+      navigator.geolocation.clearWatch(watchId);
+      clearWatchRef.current = null;
+    };
   }, [handleSuccess, handleError, getGeolocationOptions, checkGeolocationSupport]);
 
   const stopTracking = useCallback(() => {
-    if (watchIdRef.current === null) {
+    if (clearWatchRef.current === null) {
       return;
     }
 
-    navigator.geolocation.clearWatch(watchIdRef.current);
-    watchIdRef.current = null;
+    clearWatchRef.current();
     setIsTracking(false);
     // The watch may be stopped before its first position arrives, and nothing else would clear `loading` then.
     setState(prev => ({ ...prev, loading: false }));
@@ -216,7 +227,7 @@ export function useGeolocation(options?: GeolocationOptions) {
 
   useEffect(() => {
     // `startTracking` changes with the position options, so this also restarts a running watch with the new ones.
-    if (options?.mountBehavior === GeolocationMountBehavior.WATCH || watchIdRef.current !== null) {
+    if (options?.mountBehavior === GeolocationMountBehavior.WATCH || clearWatchRef.current !== null) {
       startTracking();
     } else if (options?.mountBehavior === GeolocationMountBehavior.GET) {
       /* eslint-disable-next-line react-hooks/set-state-in-effect -- `mountBehavior` is an
@@ -230,10 +241,7 @@ export function useGeolocation(options?: GeolocationOptions) {
   // there would clear a watch started through `startTracking()` without restarting it.
   useEffect(function clearWatchOnUnmount() {
     return () => {
-      if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-        watchIdRef.current = null;
-      }
+      clearWatchRef.current?.();
     };
   }, []);
 
