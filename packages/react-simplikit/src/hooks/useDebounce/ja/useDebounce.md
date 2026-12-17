@@ -22,7 +22,7 @@ function useDebounce<F extends (...args: any[]) => unknown>(
   callback: F,
   debounceMs: number,
   options?: DebounceOptions
-): F & { cancel: () => void };
+): ((...args: Parameters<F>) => void) & { cancel: () => void };
 ```
 
 ### パラメータ
@@ -69,7 +69,7 @@ function useDebounce<F extends (...args: any[]) => unknown>(
 
 <Interface
   name=""
-  type="F & { cancel: () => void }"
+  type="((...args: Parameters<F>) => void) & { cancel: () => void }"
   description="コールバックの呼び出しを遅らせる、デバウンスされた関数です。実行待ちのデバウンス処理をキャンセルする <code>cancel</code> メソッドも含みます。"
 />
 

@@ -26,9 +26,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: '状態のデフォルト値。',
+      description:
+        '状態のデフォルト値。<code>useState</code> と同様に、関数を渡すと、その戻り値が初期値として使われます。',
     },
     {
       name: 'props.onChange',

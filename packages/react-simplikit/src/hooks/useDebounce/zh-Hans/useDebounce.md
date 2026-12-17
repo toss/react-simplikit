@@ -17,7 +17,7 @@ function useDebounce<F extends (...args: any[]) => unknown>(
   callback: F,
   debounceMs: number,
   options?: DebounceOptions
-): F & { cancel: () => void };
+): ((...args: Parameters<F>) => void) & { cancel: () => void };
 ```
 
 ### 参数
@@ -64,7 +64,7 @@ function useDebounce<F extends (...args: any[]) => unknown>(
 
 <Interface
   name=""
-  type="F & { cancel: () => void }"
+  type="((...args: Parameters<F>) => void) & { cancel: () => void }"
   description="一个延迟调用原始回调的防抖函数。它还包含一个用于取消任何待执行防抖调用的 <code>cancel</code> 方法。"
 />
 

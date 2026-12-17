@@ -35,7 +35,7 @@ This function does not accept any parameters.
       type: '<T>(promise: Promise<T>) => Promise<T>',
       required: false,
       description:
-        'A function that executes asynchronous tasks while managing the loading state. This function takes a <code>Promise</code> as an argument and automatically resets the <code>isLoading</code> state to <code>false</code> when the <code>Promise</code> completes.',
+        'A function that executes asynchronous tasks while managing the loading state. This function takes a <code>Promise</code> as an argument and automatically resets the <code>loading</code> state to <code>false</code> when the <code>Promise</code> completes.',
     },
   ]"
 />

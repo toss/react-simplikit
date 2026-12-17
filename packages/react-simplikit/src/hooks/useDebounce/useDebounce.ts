@@ -18,7 +18,7 @@ import { useDebounce as internalUseDebounce } from '../_internal/useDebounce/use
  * @param {boolean} [options.leading=false] - If `true`, the function is called at the start of the sequence.
  * @param {boolean} [options.trailing=true] - If `true`, the function is called at the end of the sequence.
  *
- * @returns {F & { cancel: () => void }} A debounced function that delays invoking the callback.
+ * @returns {((...args: Parameters<F>) => void) & { cancel: () => void }} A debounced function that delays invoking the callback.
  *   It also includes a `cancel` method to cancel any pending debounced execution.
  *
  * @example
