@@ -26,9 +26,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: 'El valor predeterminado del estado.',
+      description:
+        'El valor predeterminado del estado. Como en <code>useState</code>, si pasas una función, se usa su valor de retorno como estado inicial.',
     },
     {
       name: 'props.onChange',

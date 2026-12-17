@@ -2,7 +2,7 @@ import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, use
 
 import { usePreservedCallback } from '../usePreservedCallback/index.ts';
 
-type ControlledState<T> = { value: T; defaultValue?: never } | { defaultValue: T; value?: T };
+type ControlledState<T> = { value: T; defaultValue?: never } | { defaultValue: T | (() => T); value?: T };
 
 export type UseControlledStateProps<T> = ControlledState<T> & {
   onChange?: (value: T) => void;
@@ -18,7 +18,7 @@ export type UseControlledStateProps<T> = ControlledState<T> & {
  * @template T - The type of the state value.
  * @param {Object} props
  * @param {T} [props.value] - The value of the state.
- * @param {T} [props.defaultValue] - The default value of the state.
+ * @param {T | (() => T)} [props.defaultValue] - The default value of the state. As with `useState`, if you pass a function, its return value is used as the initial state.
  * @param {(value: T) => void} [props.onChange] - The callback function that is called when the state changes.
  * @param {(prev: T, next: T) => boolean} [props.equalityFn] - The function that is used to compare the previous and next values.
  *
@@ -61,8 +61,8 @@ export function useControlledState<T>({
   const prevUncontrolledRef = useRef(uncontrolledState);
   useEffect(
     function notifyUncontrolledChange() {
-      // The updater below already folds equal values into `prev`, so a reference check is enough here.
-      if (prevUncontrolledRef.current === uncontrolledState) return;
+      // The updater already applies equalityFn. Match React's state comparison after commit.
+      if (Object.is(prevUncontrolledRef.current, uncontrolledState)) return;
       prevUncontrolledRef.current = uncontrolledState;
       preservedOnChange(uncontrolledState);
     },
