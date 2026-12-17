@@ -1,5 +1,25 @@
 # react-simplikit
 
+## 1.0.1
+
+### Patch Changes
+
+- [#652](https://github.com/toss/react-simplikit/pull/652) [`721e098`](https://github.com/toss/react-simplikit/commit/721e0981dedeb85a90b814ded84fc75462160246) Thanks [@NIGHTPURI](https://github.com/NIGHTPURI)! - `useControlledState` now types `defaultValue` as `T | (() => T)` to match its existing lazy initialization behavior. For example, `defaultValue: () => 5` infers a `number` state.
+
+  When uncontrolled, `onChange` now follows React's `Object.is` comparison after state updates. An initial `NaN` no longer triggers `onChange` on mount.
+
+- [#654](https://github.com/toss/react-simplikit/pull/654) [`edcb91b`](https://github.com/toss/react-simplikit/commit/edcb91bfebd2ae1282fff11992dfbfcc9df22651) Thanks [@thyroscope-jihun](https://github.com/thyroscope-jihun)! - fix(useGeolocation): ignore callbacks from stopped or replaced watches
+
+- [#650](https://github.com/toss/react-simplikit/pull/650) [`9d384e5`](https://github.com/toss/react-simplikit/commit/9d384e5a829dfd3223673098768f4e8b6d807ef3) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Correct the documented return type of the deprecated `useDebounce` and `useThrottle`: the returned function always returns `void`.
+
+- [#643](https://github.com/toss/react-simplikit/pull/643) [`8fea565`](https://github.com/toss/react-simplikit/commit/8fea5659cb8b82cdc31956bb665c2ef4830a971c) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - fix(usePreservedCallback): call the latest callback from the effects of a child component
+
+- [#644](https://github.com/toss/react-simplikit/pull/644) [`71f2341`](https://github.com/toss/react-simplikit/commit/71f23413d012b9c42ee8d8e8676e09cf952718a4) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - fix(useSafeAreaInset): skip the re-render when a resize leaves the insets unchanged
+
+- [#651](https://github.com/toss/react-simplikit/pull/651) [`10f6d88`](https://github.com/toss/react-simplikit/commit/10f6d88915e6f26d556dca4b8c4c6c8299527a84) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Refer to `useLoading`'s state by its name, `loading`, in the `startLoading` description.
+
+- [#649](https://github.com/toss/react-simplikit/pull/649) [`ec61d8b`](https://github.com/toss/react-simplikit/commit/ec61d8beabea2e042d3634e1a5500c60ba301f19) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Correct the `useVisualViewport` docs on `offsetTop`: drop the claim that it turns negative on iOS and that `-offsetTop` is the keyboard height, and point to `useKeyboardHeight` instead.
+
 ## 1.0.0
 
 ### Major Changes
