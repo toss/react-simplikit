@@ -118,6 +118,32 @@ describe('useSafeAreaInset', () => {
     });
   });
 
+  it('should keep the same inset object and stop re-rendering when resizes leave the insets unchanged', async () => {
+    let renderCount = 0;
+    const { result } = renderHook(() => {
+      renderCount += 1;
+      return useSafeAreaInset();
+    });
+    const insetBeforeResize = result.current;
+
+    const resize = async () => {
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'));
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+    };
+
+    await resize();
+    const renderCountAfterFirstResize = renderCount;
+
+    for (let i = 0; i < 3; i++) {
+      await resize();
+    }
+
+    expect(result.current).toBe(insetBeforeResize);
+    expect(renderCount).toBe(renderCountAfterFirstResize);
+  });
+
   it('should update inset values on orientationchange event', async () => {
     const { result } = renderHook(() => useSafeAreaInset());
 

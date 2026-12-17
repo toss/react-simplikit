@@ -223,7 +223,6 @@ export function useStorageState<T>(
 
   // Insertion effects run before every layout and passive effect, so a child effect that calls
   // `setValue` in the commit that changed `key` or the serializer already sees this render's values.
-  // `usePreservedCallback` syncs in a passive effect, which runs after the child's.
   const latest = useRef({ writeValue });
   useInsertionEffect(function syncLatestRender() {
     latest.current = { writeValue };
