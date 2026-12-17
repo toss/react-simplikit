@@ -313,6 +313,54 @@ describe('useGeolocation', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it('should ignore a position delivered after tracking is stopped', async () => {
+    mockGeolocation.watchPosition.mockReturnValue(123);
+
+    const { result } = renderHookSSR(() => useGeolocation({ mountBehavior: 'watch' }));
+    const [onPosition] = mockGeolocation.watchPosition.mock.calls[0];
+
+    await act(async () => {
+      result.current.stopTracking();
+    });
+
+    await act(async () => {
+      onPosition(mockPosition);
+    });
+
+    expect(result.current.isTracking).toBe(false);
+    expect(result.current.data).toBeNull();
+  });
+
+  it('should ignore callbacks from a replaced watch while the new watch is loading', async () => {
+    mockGeolocation.watchPosition.mockReturnValue(123);
+
+    const { result, rerender } = renderHookSSR(
+      ({ enableHighAccuracy }) => useGeolocation({ mountBehavior: 'watch', enableHighAccuracy }),
+      { initialProps: { enableHighAccuracy: false } }
+    );
+    const [oldPosition, oldError] = mockGeolocation.watchPosition.mock.calls[0];
+    const error = { code: 2, message: 'Position unavailable' };
+
+    rerender({ enableHighAccuracy: true });
+    const [, currentError] = mockGeolocation.watchPosition.mock.calls[1];
+
+    await act(async () => {
+      oldPosition(mockPosition);
+      oldError(error);
+    });
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toBeNull();
+
+    await act(async () => {
+      currentError(error);
+    });
+
+    expect(result.current.loading).toBe(false);
+    expect(result.current.error?.code).toBe(2);
+  });
+
   it('should restart a manually started watch with the new options when a position option changes', async () => {
     mockGeolocation.watchPosition.mockImplementation(success => {
       success(mockPosition);

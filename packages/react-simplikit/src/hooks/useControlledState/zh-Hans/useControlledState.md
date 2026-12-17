@@ -24,9 +24,10 @@ function useControlledState<T>(props: Object): [T, Dispatch<SetStateAction<T>>];
     },
     {
       name: 'props.defaultValue',
-      type: 'T',
+      type: 'T | (() => T)',
       required: false,
-      description: '状态的默认值。',
+      description:
+        '状态的默认值。与 <code>useState</code> 一样，如果传入函数，则使用其返回值作为初始状态。',
     },
     {
       name: 'props.onChange',

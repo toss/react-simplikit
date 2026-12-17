@@ -56,8 +56,14 @@ export function useSafeAreaInset(): SafeAreaInset {
   const [inset, setInset] = useState<SafeAreaInset>({ top: 0, bottom: 0, left: 0, right: 0 });
 
   const updateInset = useCallback(() => {
+    const next = getSafeAreaInset();
+
     startTransition(() => {
-      setInset(getSafeAreaInset());
+      setInset(prev =>
+        prev.top === next.top && prev.bottom === next.bottom && prev.left === next.left && prev.right === next.right
+          ? prev
+          : next
+      );
     });
   }, []);
 
