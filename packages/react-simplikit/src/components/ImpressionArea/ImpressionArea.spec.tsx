@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -85,5 +86,31 @@ describe('ImpressionArea', () => {
     vi.runAllTimers();
 
     expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps observing the same element across re-renders', () => {
+    const ref = createRef<HTMLDivElement>();
+    const { rerender } = render(
+      <ImpressionArea ref={ref} className="first" onImpressionStart={mockOnImpressionStart}>
+        <span>Content</span>
+      </ImpressionArea>
+    );
+    const observer = mockInstances[mockInstances.length - 1];
+
+    rerender(
+      <ImpressionArea ref={ref} className="second" onImpressionStart={mockOnImpressionStart}>
+        <span>Content</span>
+      </ImpressionArea>
+    );
+    rerender(
+      <ImpressionArea ref={ref} className="third" onImpressionStart={mockOnImpressionStart}>
+        <span>Content</span>
+      </ImpressionArea>
+    );
+
+    expect(observer.observe).toHaveBeenCalledTimes(1);
+    expect(observer.unobserve).not.toHaveBeenCalled();
+    expect(ref.current).toBeInstanceOf(HTMLDivElement);
+    expect(ref.current).toHaveClass('third');
   });
 });
