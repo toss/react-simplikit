@@ -43,7 +43,7 @@ function ImpressionArea<T extends ElementType>(
 <Interface
   name="timeThresholdMs"
   type="number"
-  description="要素が表示されている必要がある最小の時間（ミリ秒）。"
+  description="<code>onImpressionStart</code> が呼び出されるまで、要素が途切れずに表示され続ける必要がある最小の時間（ミリ秒）。"
 />
 
 <Interface

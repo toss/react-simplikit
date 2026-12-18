@@ -95,10 +95,6 @@ La comparación predeterminada de `usePrevious` ahora es `Object.is` en lugar de
 
 Un seguimiento iniciado con `startTracking()` ahora se reinicia cuando cambian `enableHighAccuracy`, `maximumAge` o `timeout`, como ya hacía `mountBehavior: 'watch'`.
 
-### `useImpressionRef` e `ImpressionArea` avisan de un nuevo inicio cuando los efectos se vuelven a ejecutar
-
-Cuando los efectos se limpian y se vuelven a ejecutar sin perder el estado, como dentro de `<Activity mode="hidden">`, si durante la limpieza se avisó del fin, `onImpressionStart` ahora vuelve a llamarse en cuanto el elemento se ve de nuevo.
-
 ## Nombres obsoletos
 
 Estos nombres siguen funcionando en v1 y solo muestran un aviso de obsolescencia en tu editor. Sus argumentos no cambian, salvo la opción `edges` de `useThrottle`, que cambia, y el codemod hace ese cambio por ti. Cámbialos cuando te venga bien.

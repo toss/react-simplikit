@@ -83,19 +83,81 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 
-  it('should not call onImpressionStart again when the element returns before the end is delivered', async () => {
+  it('should not call onImpressionStart before the element has been visible for timeThresholdMs', async () => {
+    const { observerCallback } = await setup();
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(99);
+    });
+
+    expect(mockOnImpressionStart).not.toHaveBeenCalled();
+  });
+
+  it('should call onImpressionStart once the element has been visible for timeThresholdMs', async () => {
+    const { observerCallback } = await setup();
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('should call onImpressionStart immediately when timeThresholdMs is 0', async () => {
+    const { observerCallback } = await setup({ ...defaultOptions, timeThresholdMs: 0 });
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+    });
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not call any handler when the element leaves before timeThresholdMs', async () => {
     const { observerCallback } = await setup();
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
       vi.advanceTimersByTime(50);
+    });
+
+    await act(async () => {
       observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null);
-      vi.advanceTimersByTime(20);
-      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
       vi.runAllTimers();
     });
 
-    expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+    expect(mockOnImpressionStart).not.toHaveBeenCalled();
     expect(mockOnImpressionEnd).not.toHaveBeenCalled();
+  });
+
+  it('should not restart the wait when the observer reports intersecting again before timeThresholdMs', async () => {
+    const { observerCallback } = await setup();
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(50);
+    });
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.8 }], null);
+      vi.advanceTimersByTime(50);
+    });
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('should call onImpressionEnd as soon as the element leaves after the impression started', async () => {
+    const { observerCallback } = await setup();
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(100);
+    });
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null);
+    });
+
+    expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 
   it('should call onImpressionStart once when the observer reports intersecting twice in a row', async () => {
@@ -154,6 +216,24 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 
+  it('should start a new impression once the tab is visible again', async () => {
+    const { observerCallback } = await setup();
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(100);
+    });
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', writable: true });
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(2);
+  });
+
   it('should not call handlers if element is not intersecting on visibility change', async () => {
     const { observerCallback } = await setup();
     await act(async () => {
@@ -171,26 +251,24 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).not.toHaveBeenCalled();
   });
 
-  it('should emit onImpressionEnd on unmount when the exit event is still pending', async () => {
+  it('should not call onImpressionStart after unmounting before timeThresholdMs', async () => {
     const { observerCallback, unmount } = await setup();
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
-      observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null);
     });
 
-    expect(mockOnImpressionEnd).not.toHaveBeenCalled();
-
     unmount();
+    vi.runAllTimers();
 
-    expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
+    expect(mockOnImpressionStart).not.toHaveBeenCalled();
   });
 
   it('should not call onImpressionEnd twice when unmounting after it has already fired', async () => {
     const { observerCallback, unmount } = await setup();
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(100);
       observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null);
-      vi.runAllTimers();
     });
 
     expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
@@ -225,22 +303,20 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).not.toHaveBeenCalled();
   });
 
-  it('should emit onImpressionEnd on unmount when the tab hides before the exit event fires', async () => {
-    const { observerCallback, unmount } = await setup();
-
+  it('should not call any handler when the tab is hidden before timeThresholdMs', async () => {
+    const { observerCallback } = await setup();
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(50);
     });
 
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', writable: true });
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'));
+      vi.runAllTimers();
     });
 
+    expect(mockOnImpressionStart).not.toHaveBeenCalled();
     expect(mockOnImpressionEnd).not.toHaveBeenCalled();
-
-    unmount();
-
-    expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 });

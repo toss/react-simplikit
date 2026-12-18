@@ -37,7 +37,8 @@ function useImpressionRef<Element extends HTMLElement>(
       type: 'number',
       required: false,
       defaultValue: '0',
-      description: 'Minimum time the element must be visible (in milliseconds)',
+      description:
+        'Minimum time the element must stay visible without interruption before <code>onImpressionStart</code> is called (in milliseconds)',
     },
     {
       name: 'options.areaThreshold',

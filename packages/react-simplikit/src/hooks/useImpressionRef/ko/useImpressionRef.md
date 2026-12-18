@@ -36,7 +36,7 @@ function useImpressionRef<Element extends HTMLElement>(
       type: 'number',
       required: false,
       defaultValue: '0',
-      description: '요소가 보여야 하는 최소 시간(밀리초)이에요.',
+      description: '<code>onImpressionStart</code>가 호출되기 전까지 요소가 끊기지 않고 보여야 하는 최소 시간(밀리초)이에요.',
     },
     {
       name: 'options.areaThreshold',
