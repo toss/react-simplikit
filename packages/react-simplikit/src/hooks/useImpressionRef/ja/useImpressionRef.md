@@ -37,7 +37,7 @@ function useImpressionRef<Element extends HTMLElement>(
       type: 'number',
       required: false,
       defaultValue: '0',
-      description: '要素が表示されている必要がある最小時間（ミリ秒単位）。',
+      description: '<code>onImpressionStart</code> が呼び出されるまで、要素が途切れずに表示され続ける必要がある最小時間（ミリ秒単位）。',
     },
     {
       name: 'options.areaThreshold',

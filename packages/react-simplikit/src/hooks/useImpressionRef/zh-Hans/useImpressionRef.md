@@ -36,7 +36,7 @@ function useImpressionRef<Element extends HTMLElement>(
       type: 'number',
       required: false,
       defaultValue: '0',
-      description: '元素必须可见的最短时长（毫秒）',
+      description: '在调用 <code>onImpressionStart</code> 之前，元素必须持续可见的最短时长（毫秒）',
     },
     {
       name: 'options.areaThreshold',

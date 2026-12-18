@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-import { useDebouncedCallback } from '../useDebouncedCallback/useDebouncedCallback.ts';
 import { useIntersectionObserver } from '../useIntersectionObserver/index.ts';
 import { usePageVisibilityEffect } from '../usePageVisibilityEffect/index.ts';
 import { usePreservedCallback } from '../usePreservedCallback/index.ts';
@@ -22,7 +21,7 @@ export type UseImpressionRefOptions = Partial<{
  * @param {UseImpressionRefOptions} options - Options for tracking the element's visibility.
  * @param {() => void} [options.onImpressionStart] - Callback function executed when the element enters the view
  * @param {() => void} [options.onImpressionEnd] - Callback function executed when the element exits the view
- * @param {number} [options.timeThresholdMs=0] - Minimum time the element must be visible (in milliseconds)
+ * @param {number} [options.timeThresholdMs=0] - Minimum time the element must stay visible without interruption before `onImpressionStart` is called (in milliseconds)
  * @param {number} [options.areaThreshold=0] - Minimum ratio of the element that must be visible (0 to 1)
  * @param {string} [options.rootMargin] - Margin to adjust the detection area
  *
@@ -53,52 +52,49 @@ export function useImpressionRef<Element extends HTMLElement>({
   const impressionEndHandler = usePreservedCallback({ callback: onImpressionEnd });
 
   const isIntersectingRef = useRef(false);
-  // The last value handed to the debounced handler, which is not the same as the last one delivered.
-  // The unmount effect below needs to know an end was requested even while it is still on the timer.
-  const requestedImpressionRef = useRef(false);
-  // Whether the last emitted event was a start. The debounce runs every settled call, including one that
-  // lands back on the side already emitted (an element that leaves and returns before the end is delivered),
-  // so a start is not emitted twice in a row. An element that was never impressed can still report `false`
+  // Whether the last emitted event was a start. An element that was never impressed can still report `false`
   // (it starts outside the viewport, or the tab is hidden before it ever intersects), so an end needs a start.
   const hasImpressionStartedRef = useRef(false);
-  const impressionEventHandler = useDebouncedCallback({
-    debounceMs: timeThresholdMs,
-    callback: (impressed: boolean) => {
-      if (impressed === hasImpressionStartedRef.current) {
-        return;
-      }
+  const impressionStartTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-      hasImpressionStartedRef.current = impressed;
-
-      if (impressed) {
-        impressionStartHandler();
-        return;
-      }
-
-      impressionEndHandler();
-    },
-    leading: true,
-  });
-
-  const requestImpressionChange = (impressed: boolean) => {
-    requestedImpressionRef.current = impressed;
-    impressionEventHandler(impressed);
+  const startImpression = () => {
+    impressionStartTimerRef.current = undefined;
+    hasImpressionStartedRef.current = true;
+    impressionStartHandler();
   };
 
-  // The end event goes through a debounce, so a short impression can still be waiting on the timer when
-  // the element unmounts (a row scrolling out of a virtualised list). `useDebounce` cancels pending calls
-  // on unmount, which would drop the event, so emit it here instead.
-  useEffect(
-    function emitPendingImpressionEndOnUnmount() {
-      return () => {
-        if (hasImpressionStartedRef.current && !requestedImpressionRef.current) {
-          hasImpressionStartedRef.current = false;
-          impressionEndHandler();
-        }
-      };
-    },
-    [impressionEndHandler]
-  );
+  const requestImpressionChange = (impressed: boolean) => {
+    if (impressed && (hasImpressionStartedRef.current || impressionStartTimerRef.current !== undefined)) {
+      return;
+    }
+
+    clearTimeout(impressionStartTimerRef.current);
+    impressionStartTimerRef.current = undefined;
+
+    if (impressed && timeThresholdMs === 0) {
+      startImpression();
+      return;
+    }
+
+    if (impressed) {
+      impressionStartTimerRef.current = setTimeout(startImpression, timeThresholdMs);
+      return;
+    }
+
+    if (!hasImpressionStartedRef.current) {
+      return;
+    }
+
+    hasImpressionStartedRef.current = false;
+    impressionEndHandler();
+  };
+
+  useEffect(function cancelImpressionStartOnUnmount() {
+    return () => {
+      clearTimeout(impressionStartTimerRef.current);
+      impressionStartTimerRef.current = undefined;
+    };
+  }, []);
 
   usePageVisibilityEffect({
     onChange: documentVisible => {
