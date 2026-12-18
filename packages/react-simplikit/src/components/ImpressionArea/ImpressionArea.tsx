@@ -25,7 +25,7 @@ type Props<Tag extends ElementType> = React.ComponentPropsWithoutRef<Tag> &
  * @param {T} [as='div'] - The HTML tag to render. Defaults to `div`.
  * @param {string} [rootMargin] - Margin to adjust the detection area.
  * @param {number} [areaThreshold] - Minimum ratio of the element that must be visible (0 to 1).
- * @param {number} [timeThresholdMs] - Minimum time the element must be visible (in milliseconds).
+ * @param {number} [timeThresholdMs] - Minimum time the element must stay visible without interruption before `onImpressionStart` is called (in milliseconds).
  * @param {() => void} [onImpressionStart] - Callback function executed when the element enters the view.
  * @param {() => void} [onImpressionEnd] - Callback function executed when the element exits the view.
  * @param {Ref<Element<T>>} [ref] - Reference to the element.
