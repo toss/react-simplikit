@@ -110,7 +110,3 @@ export function generateSessionStorage(): Storage {
   }
   return new MemoStorage();
 }
-
-export const safeLocalStorage = generateStorage();
-
-export const safeSessionStorage = generateSessionStorage();

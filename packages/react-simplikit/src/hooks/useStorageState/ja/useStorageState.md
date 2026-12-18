@@ -32,9 +32,9 @@ function useStorageState<T>(
       name: 'options.storage',
       type: 'Storage',
       required: false,
-      defaultValue: 'localStorage',
+      defaultValue: 'safeLocalStorage',
       description:
-        'ストレージの種類（<code>localStorage</code> または <code>sessionStorage</code>）。デフォルトは <code>localStorage</code> です。',
+        '値の保存先。<code>sessionStorage</code> に保存するには <code>safeSessionStorage</code> を渡します。ブラウザーのストレージが使えない場合は、どちらもメモリに保存します。',
     },
     {
       name: 'options.defaultValue',
