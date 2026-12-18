@@ -64,7 +64,8 @@ import { useMediaQuery } from 'react-simplikit';
 
 function Confetti() {
   const prefersReducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)'
+    '(prefers-reduced-motion: reduce)',
+    { defaultValue: true }
   );
 
   if (prefersReducedMotion) {
@@ -75,7 +76,7 @@ function Confetti() {
 }
 ```
 
-## 注意事項
+## 注意点
 
 - **SSR の安全性**：サーバーでのレンダリングとハイドレーション時のレンダリングはどちらも `defaultValue` を返すため、マークアップは常に一致します。ハイドレーションの直後に実際の値へ切り替わります。
-- **クライアントでのちらつきなし**：ハイドレーション後にマウントされるコンポーネントや、クライアントのみのアプリでは、最初のレンダリングから実際の値を返します。
+- **後からのマウントではちらつきなし**：ハイドレーション後にマウントされるコンポーネントや、クライアントのみのアプリでは、最初のレンダリングから実際の値を返します。

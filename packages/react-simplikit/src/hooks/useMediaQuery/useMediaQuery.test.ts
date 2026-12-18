@@ -72,13 +72,14 @@ describe('useMediaQuery', () => {
       mockMatchMedia({ [MOBILE]: true });
       const renders: boolean[] = [];
 
-      const { result } = renderHookSSR(() => {
+      const { result, onRecoverableError } = renderHookSSR.hydrated(() => {
         const matches = useMediaQuery(MOBILE);
         renders.push(matches);
         return matches;
       });
 
-      expect(renders[0]).toBe(false);
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(renders.slice(0, 2)).toEqual([false, false]);
       expect(result.current).toBe(true);
     });
   });

@@ -65,7 +65,8 @@ import { useMediaQuery } from 'react-simplikit';
 
 function Confetti() {
   const prefersReducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)'
+    '(prefers-reduced-motion: reduce)',
+    { defaultValue: true }
   );
 
   if (prefersReducedMotion) {
@@ -79,4 +80,4 @@ function Confetti() {
 ## Notes
 
 - **SSR safety**: The server and the hydration render both return `defaultValue`, so the markup always matches. The hook switches to the real value right after hydration.
-- **No flash on the client**: A component that mounts after hydration, or in a client-only app, returns the real value from its first render.
+- **No flash on later mounts**: A component that mounts after hydration, or in a client-only app, returns the real value from its first render.

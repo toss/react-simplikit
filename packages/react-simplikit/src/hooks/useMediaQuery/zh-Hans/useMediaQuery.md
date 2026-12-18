@@ -28,7 +28,7 @@ function useMediaQuery(query: string, options?: UseMediaQueryOptions): boolean;
       required: false,
       defaultValue: 'false',
       description:
-        '无法计算查询结果时返回的值：服务端渲染期间、水合期间，以及没有 <code>window.matchMedia</code> 的环境。',
+        '无法计算查询结果时返回的值：服务端渲染期间、hydration 期间，以及没有 <code>window.matchMedia</code> 的环境。',
     },
   ]"
 />
@@ -62,7 +62,8 @@ import { useMediaQuery } from 'react-simplikit';
 
 function Confetti() {
   const prefersReducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)'
+    '(prefers-reduced-motion: reduce)',
+    { defaultValue: true }
   );
 
   if (prefersReducedMotion) {
@@ -75,5 +76,5 @@ function Confetti() {
 
 ## 备注
 
-- **服务端渲染安全性**：服务端渲染和水合渲染都返回 `defaultValue`，因此标记始终一致。水合完成后，该 Hook 会立即切换为真实值。
-- **客户端无闪烁**：在水合之后挂载的组件，或纯客户端应用中的组件，从首次渲染起就返回真实值。
+- **SSR 安全性**：服务端渲染和 hydration 渲染都返回 `defaultValue`，因此标记始终一致。hydration 完成后，该 Hook 会立即切换为真实值。
+- **后续挂载无闪烁**：在 hydration 之后挂载的组件，或纯客户端应用中的组件，从首次渲染起就返回真实值。

@@ -1,8 +1,6 @@
 # useMediaQuery
 
-`useMediaQuery`는 문서가 CSS 미디어 쿼리와 일치하는지 알려주는 리액트 훅이에요.
-결과가 바뀔 때만 다시 렌더링해서, `resize` 이벤트마다 창 크기를 비교하는 방식보다 비용이 적어요.
-화면 크기에 따라 다른 컴포넌트를 렌더링하거나, 터치 기기에서만 동작하는 인터랙션을 넣거나, `prefers-reduced-motion`을 따르는 애니메이션을 만들 때처럼 결과에 따라 렌더링하거나 실행할 내용이 달라질 때 사용해요. 스타일만 바꾼다면 CSS를 사용하는 편이 좋아요.
+`useMediaQuery`는 문서가 CSS 미디어 쿼리와 일치하는지 알려주는 리액트 훅이에요. 결과가 바뀔 때만 다시 렌더링해서, `resize` 이벤트마다 창 크기를 비교하는 방식보다 비용이 적어요. 화면 크기에 따라 다른 컴포넌트를 렌더링하거나, 터치 기기에서만 동작하는 인터랙션을 넣거나, `prefers-reduced-motion`을 따르는 애니메이션을 만들 때처럼 결과에 따라 렌더링하거나 실행할 내용이 달라질 때 사용해요. 스타일만 바꾼다면 CSS를 사용하는 편이 좋아요.
 
 ## 인터페이스
 
@@ -40,7 +38,7 @@ function useMediaQuery(query: string, options?: UseMediaQueryOptions): boolean;
 <Interface
   name=""
   type="boolean"
-  description="문서가 현재 미디어 쿼리와 일치하면 <code>true</code>, 아니면 <code>false</code>예요."
+  description="문서가 현재 미디어 쿼리와 일치하면 <code>true</code>를, 그렇지 않으면 <code>false</code>를 반환해요."
 />
 
 ## 예시
@@ -64,7 +62,8 @@ import { useMediaQuery } from 'react-simplikit';
 
 function Confetti() {
   const prefersReducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)'
+    '(prefers-reduced-motion: reduce)',
+    { defaultValue: true }
   );
 
   if (prefersReducedMotion) {
@@ -78,4 +77,4 @@ function Confetti() {
 ## 참고사항
 
 - **SSR 안전성**: 서버 렌더링과 하이드레이션 렌더링 모두 `defaultValue`를 반환해서 마크업이 항상 일치해요. 하이드레이션 직후에 실제 값으로 바뀌어요.
-- **클라이언트에서 깜빡임 없음**: 하이드레이션 이후에 마운트되는 컴포넌트나 클라이언트 전용 앱에서는 첫 렌더링부터 실제 값을 반환해요.
+- **이후 마운트에서 깜빡임 없음**: 하이드레이션 이후에 마운트되는 컴포넌트나 클라이언트 전용 앱에서는 첫 렌더링부터 실제 값을 반환해요.

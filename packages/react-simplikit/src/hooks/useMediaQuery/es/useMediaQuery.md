@@ -41,7 +41,7 @@ function useMediaQuery(query: string, options?: UseMediaQueryOptions): boolean;
 <Interface
   name=""
   type="boolean"
-  description="<code>true</code> si el documento coincide actualmente con la media query; de lo contrario, <code>false</code>."
+  description="<code>true</code> si el documento coincide actualmente con la media query; <code>false</code> en caso contrario."
 />
 
 ## Ejemplo
@@ -65,7 +65,8 @@ import { useMediaQuery } from 'react-simplikit';
 
 function Confetti() {
   const prefersReducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)'
+    '(prefers-reduced-motion: reduce)',
+    { defaultValue: true }
   );
 
   if (prefersReducedMotion) {
@@ -78,5 +79,5 @@ function Confetti() {
 
 ## Notas
 
-- **Uso seguro durante el SSR**: Tanto el renderizado en el servidor como el de la hidratación devuelven `defaultValue`, por lo que el marcado siempre coincide. El Hook cambia al valor real justo después de la hidratación.
-- **Sin parpadeo en el cliente**: Un componente que se monta después de la hidratación, o en una aplicación que solo se ejecuta en el cliente, devuelve el valor real desde su primer renderizado.
+- **Seguridad en SSR**: Tanto el renderizado en el servidor como el de la hidratación devuelven `defaultValue`, por lo que el marcado siempre coincide. El Hook cambia al valor real justo después de la hidratación.
+- **Sin parpadeo en montajes posteriores**: Un componente que se monta después de la hidratación, o en una aplicación que solo se ejecuta en el cliente, devuelve el valor real desde su primer renderizado.
