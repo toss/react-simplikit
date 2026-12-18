@@ -117,10 +117,12 @@ describe('useImpressionRef', () => {
 
   it('should not call any handler when the element leaves before timeThresholdMs', async () => {
     const { observerCallback } = await setup();
-
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
       vi.advanceTimersByTime(50);
+    });
+
+    await act(async () => {
       observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null);
       vi.runAllTimers();
     });
@@ -129,12 +131,14 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).not.toHaveBeenCalled();
   });
 
-  it('should keep counting when the observer reports intersecting again before timeThresholdMs', async () => {
+  it('should not restart the wait when the observer reports intersecting again before timeThresholdMs', async () => {
     const { observerCallback } = await setup();
-
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
       vi.advanceTimersByTime(50);
+    });
+
+    await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.8 }], null);
       vi.advanceTimersByTime(50);
     });
@@ -212,7 +216,7 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 
-  it('should call onImpressionStart again after timeThresholdMs once the tab is visible again', async () => {
+  it('should start a new impression once the tab is visible again', async () => {
     const { observerCallback } = await setup();
     await act(async () => {
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
