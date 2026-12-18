@@ -79,7 +79,7 @@ function useStorageState<T>(
       name: 'actions.refresh',
       type: '() => void',
       required: false,
-      description: '저장소에 저장하지 않고 저장소에서 값을 다시 읽어 오는 함수예요.',
+      description: '저장하지 않고 저장소에서 값을 다시 읽어 오는 함수예요.',
     },
   ]"
 />
