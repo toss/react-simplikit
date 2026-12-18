@@ -35,9 +35,9 @@ function useStorageState<T>(
       name: 'options.storage',
       type: 'Storage',
       required: false,
-      defaultValue: 'localStorage',
+      defaultValue: 'safeLocalStorage',
       description:
-        'The storage type (<code>localStorage</code> or <code>sessionStorage</code>). Defaults to <code>localStorage</code>.',
+        'Where the value is stored. Pass <code>safeSessionStorage</code> to keep it in <code>sessionStorage</code>. Both fall back to memory when the browser storage is unavailable.',
     },
     {
       name: 'options.defaultValue',

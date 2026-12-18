@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'v
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
+import { safeLocalStorage } from './safeLocalStorage.ts';
+import { safeSessionStorage } from './safeSessionStorage.ts';
 import {
   generateSessionStorage,
   generateStorage,
   LocalStorage,
   MemoStorage,
-  safeLocalStorage,
-  safeSessionStorage,
   SessionStorage,
   Storage,
 } from './storage.ts';
