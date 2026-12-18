@@ -58,36 +58,36 @@ export function useImpressionRef<Element extends HTMLElement>({
   const impressionStartTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const startImpression = () => {
-    impressionStartTimerRef.current = undefined;
     hasImpressionStartedRef.current = true;
     impressionStartHandler();
   };
 
-  const requestImpressionChange = (isVisible: boolean) => {
-    const hasImpressionStarted = hasImpressionStartedRef.current;
-    const isImpressionStartPending = impressionStartTimerRef.current !== undefined;
-
-    if (isVisible && (hasImpressionStarted || isImpressionStartPending)) {
+  const handleElementShown = () => {
+    if (hasImpressionStartedRef.current || impressionStartTimerRef.current !== undefined) {
       return;
     }
 
-    clearTimeout(impressionStartTimerRef.current);
-    impressionStartTimerRef.current = undefined;
-
-    if (isVisible && timeThresholdMs === 0) {
+    if (timeThresholdMs === 0) {
       startImpression();
       return;
     }
 
-    if (isVisible) {
-      impressionStartTimerRef.current = setTimeout(startImpression, timeThresholdMs);
+    impressionStartTimerRef.current = setTimeout(() => {
+      impressionStartTimerRef.current = undefined;
+      startImpression();
+    }, timeThresholdMs);
+  };
+
+  const handleElementHidden = () => {
+    clearTimeout(impressionStartTimerRef.current);
+    impressionStartTimerRef.current = undefined;
+
+    if (!hasImpressionStartedRef.current) {
       return;
     }
 
-    if (hasImpressionStarted) {
-      hasImpressionStartedRef.current = false;
-      impressionEndHandler();
-    }
+    hasImpressionStartedRef.current = false;
+    impressionEndHandler();
   };
 
   useEffect(function cancelImpressionStartOnUnmount() {
@@ -103,7 +103,12 @@ export function useImpressionRef<Element extends HTMLElement>({
         return;
       }
 
-      requestImpressionChange(documentVisible === 'visible');
+      if (documentVisible === 'visible') {
+        handleElementShown();
+        return;
+      }
+
+      handleElementHidden();
     },
   });
 
@@ -117,7 +122,13 @@ export function useImpressionRef<Element extends HTMLElement>({
       const isIntersecting = areaThreshold === 0 ? entry.isIntersecting : currentRatio >= areaThreshold;
 
       isIntersectingRef.current = isIntersecting;
-      requestImpressionChange(isIntersecting);
+
+      if (isIntersecting) {
+        handleElementShown();
+        return;
+      }
+
+      handleElementHidden();
     },
     rootMargin,
     threshold: areaThreshold,

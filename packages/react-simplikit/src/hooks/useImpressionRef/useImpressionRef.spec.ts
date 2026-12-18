@@ -212,6 +212,24 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 
+  it('should call onImpressionStart again after timeThresholdMs once the tab is visible again', async () => {
+    const { observerCallback } = await setup();
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
+      vi.advanceTimersByTime(100);
+    });
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', writable: true });
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(2);
+  });
+
   it('should not call handlers if element is not intersecting on visibility change', async () => {
     const { observerCallback } = await setup();
     await act(async () => {
