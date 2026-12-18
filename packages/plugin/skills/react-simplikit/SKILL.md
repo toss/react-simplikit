@@ -97,6 +97,7 @@ Backticks in this table mark catalog entries only.
 | [`useLoading`](references/useLoading.md) | `useLoading` is a React hook that simplifies managing the loading state of a `Promise`. |
 | [`useLongPress`](references/useLongPress.md) | `useLongPress` is a React hook that detects when an element is pressed and held for a specified duration. |
 | [`useMap`](references/useMap.md) | A React hook that manages a key-value Map as state. |
+| [`useMediaQuery`](references/useMediaQuery.md) | `useMediaQuery` is a React hook that tells whether the document matches a CSS media query. |
 | [`useNetworkStatus`](references/useNetworkStatus.md) | `useNetworkStatus` is a React hook that provides access to the Network Information API. |
 | [`useOutsideClickEffect`](references/useOutsideClickEffect.md) | `useOutsideClickEffect` is a React hook that triggers a callback when a click event occurs outside the specified container(s). |
 | [`useOutsideClickRef`](references/useOutsideClickRef.md) | `useOutsideClickRef` is a React hook that returns a callback ref and calls `onOutsideClick` when a click happens outside every element the ref is attached to. |
