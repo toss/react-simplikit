@@ -63,30 +63,31 @@ export function useImpressionRef<Element extends HTMLElement>({
     impressionStartHandler();
   };
 
-  const requestImpressionChange = (impressed: boolean) => {
-    if (impressed && (hasImpressionStartedRef.current || impressionStartTimerRef.current !== undefined)) {
+  const requestImpressionChange = (isVisible: boolean) => {
+    const hasImpressionStarted = hasImpressionStartedRef.current;
+    const isImpressionStartPending = impressionStartTimerRef.current !== undefined;
+
+    if (isVisible && (hasImpressionStarted || isImpressionStartPending)) {
       return;
     }
 
     clearTimeout(impressionStartTimerRef.current);
     impressionStartTimerRef.current = undefined;
 
-    if (impressed && timeThresholdMs === 0) {
+    if (isVisible && timeThresholdMs === 0) {
       startImpression();
       return;
     }
 
-    if (impressed) {
+    if (isVisible) {
       impressionStartTimerRef.current = setTimeout(startImpression, timeThresholdMs);
       return;
     }
 
-    if (!hasImpressionStartedRef.current) {
-      return;
+    if (hasImpressionStarted) {
+      hasImpressionStartedRef.current = false;
+      impressionEndHandler();
     }
-
-    hasImpressionStartedRef.current = false;
-    impressionEndHandler();
   };
 
   useEffect(function cancelImpressionStartOnUnmount() {
