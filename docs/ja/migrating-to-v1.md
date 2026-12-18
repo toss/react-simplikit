@@ -95,10 +95,6 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 
 `startTracking()` で始めた watch は、`enableHighAccuracy`、`maximumAge`、`timeout` が変わると新しいオプションで開始し直すようになりました。`mountBehavior: 'watch'` はもともとこの動作です。
 
-### `useImpressionRef` と `ImpressionArea` がエフェクトの再実行後に表示開始をもう一度通知する
-
-`<Activity mode="hidden">` の中のように、状態を保ったままエフェクトだけがクリーンアップされて再実行されるとき、クリーンアップ時に終了を通知していれば、要素が再び見えたときに `onImpressionStart` がもう一度呼ばれるようになりました。
-
 ## 非推奨の名前
 
 次の名前は v1 でもそのまま動作し、エディタに非推奨の表示が出るだけです。引数も変わりませんが、`useThrottle` の `edges` オプションだけは変わり、この書き換えは codemod が行います。都合のよいときに書き換えてください。

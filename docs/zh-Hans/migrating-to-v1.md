@@ -95,10 +95,6 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 
 通过 `startTracking()` 开始的 watch，现在会在 `enableHighAccuracy`、`maximumAge` 或 `timeout` 变化时用新选项重新开始，与 `mountBehavior: 'watch'` 原本的行为一致。
 
-### `useImpressionRef` 和 `ImpressionArea` 在 effect 重新运行后会再次通知曝光开始
-
-当状态保留、effect 被清理后重新运行时（例如在 `<Activity mode="hidden">` 内），如果清理时通知了曝光结束，现在元素再次可见时会再调用一次 `onImpressionStart`。
-
 ## 已弃用的名称
 
 这些名称在 v1 中仍然可用，只会在编辑器中显示弃用提示。它们的参数也没有变化，只有 `useThrottle` 的 `edges` 选项会改变，这一改动由 codemod 完成。方便时再替换即可。
