@@ -27,25 +27,25 @@ function Modal() {
 }
 ```
 
-### 여러 모달 - 단일 잠금 패턴
+### 중첩 모달
 
 ```tsx
-// 겹치는 모달마다 잠그지 말고 부모 레벨에서 한 번만 잠가요
-function BodyScrollLock() {
+// 오버레이마다 각자 잠가요. 다이얼로그를 닫아도 모달이 열려 있는 동안은 body가 계속 잠겨 있어요
+function Modal() {
   useBodyScrollLock();
-  return null;
-}
-
-function App() {
-  const hasModal = showModal1 || showModal2;
+  const [confirming, setConfirming] = useState(false);
 
   return (
-    <>
-      {hasModal && <BodyScrollLock />}
-      {showModal1 && <Modal1 />}
-      {showModal2 && <Modal2 />}
-    </>
+    <div className="modal">
+      <button onClick={() => setConfirming(true)}>Delete</button>
+      {confirming && <ConfirmDialog onClose={() => setConfirming(false)} />}
+    </div>
   );
+}
+
+function ConfirmDialog({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock();
+  return <button onClick={onClose}>Cancel</button>;
 }
 ```
 
@@ -53,5 +53,5 @@ function App() {
 
 - **SSR 안전성**: 잠금은 클라이언트에서만 실행되는 `useEffect` 안에서 적용돼요. 그래서 서버 사이드 렌더링(SSR) 중에도 안전하게 사용할 수 있어요.
 - **자동 정리**: 컴포넌트가 언마운트될 때 스크롤 잠금이 해제돼요.
-- **여러 모달**: 여러 모달이 겹쳐 표시되면 모달마다 잠그지 말고 부모 레벨에서 한 번만 잠그세요. 그래야 충돌을 피하고 동작을 일관되게 유지할 수 있어요.
+- **여러 모달**: 이 훅을 쓰는 컴포넌트가 동시에 여러 개 마운트돼 있으면, 마지막 컴포넌트가 언마운트될 때까지 `body`가 계속 잠겨 있어요. 이 훅만 잠금 횟수를 세고, `enableBodyScrollLock`이나 `disableBodyScrollLock`을 직접 호출한 것은 세지 않아요. 그래서 `disableBodyScrollLock`을 직접 호출하면 이 훅이 잠그고 있어도 `body` 잠금이 해제돼요.
 - **잠금 방식**: `enableBodyScrollLock`이 `body`를 `position: fixed`와 `overflow: hidden`으로 고정하고 스크롤 위치를 data 속성에 저장해요. `disableBodyScrollLock`이 잠그기 전에 `body`에 있던 inline 스타일을 되돌려요. 잠겨 있는 동안 다른 코드가 바꾼 스타일은 그대로 둬요. 루트 요소(`html`)에 `scroll-behavior: smooth`가 있어도 저장한 위치로 바로 이동해요.

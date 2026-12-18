@@ -29,25 +29,25 @@ function Modal() {
 }
 ```
 
-### Varios modales: patrón de bloqueo único
+### Modales anidados
 
 ```tsx
-// Bloquea una sola vez en el componente padre en lugar de en cada modal superpuesto
-function BodyScrollLock() {
+// Cada componente superpuesto aplica su propio bloqueo; al cerrar el diálogo, el body sigue bloqueado mientras el modal esté abierto
+function Modal() {
   useBodyScrollLock();
-  return null;
-}
-
-function App() {
-  const hasModal = showModal1 || showModal2;
+  const [confirming, setConfirming] = useState(false);
 
   return (
-    <>
-      {hasModal && <BodyScrollLock />}
-      {showModal1 && <Modal1 />}
-      {showModal2 && <Modal2 />}
-    </>
+    <div className="modal">
+      <button onClick={() => setConfirming(true)}>Delete</button>
+      {confirming && <ConfirmDialog onClose={() => setConfirming(false)} />}
+    </div>
   );
+}
+
+function ConfirmDialog({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock();
+  return <button onClick={onClose}>Cancel</button>;
 }
 ```
 
@@ -55,5 +55,5 @@ function App() {
 
 - **Seguridad en SSR**: El bloqueo se aplica dentro de `useEffect`, que solo se ejecuta en el cliente, por lo que el Hook es seguro durante el renderizado en el servidor.
 - **Limpieza automática**: El bloqueo se libera cuando el componente se desmonta.
-- **Varios modales**: Cuando varios modales se superponen, bloquea una sola vez en el componente padre en lugar de en cada modal para evitar conflictos y mantener un comportamiento coherente.
+- **Varios modales**: Cuando varios componentes que usan el Hook están montados a la vez, el `body` sigue bloqueado hasta que se desmonte el último. Solo el Hook cuenta sus bloqueos; las llamadas directas a `enableBodyScrollLock` o `disableBodyScrollLock` no se cuentan, así que una llamada directa a `disableBodyScrollLock` desbloquea el `body` de todos modos.
 - **Cómo funciona el bloqueo**: `enableBodyScrollLock` fija el `body` en su lugar (`position: fixed` con `overflow: hidden`) y guarda la posición de desplazamiento en un atributo de datos; `disableBodyScrollLock` devuelve al `body` los estilos en línea que tenía antes del bloqueo, salvo los que otro código cambió mientras estaba bloqueado, y vuelve de inmediato a la posición guardada, aunque el elemento raíz (`html`) use `scroll-behavior: smooth`.
