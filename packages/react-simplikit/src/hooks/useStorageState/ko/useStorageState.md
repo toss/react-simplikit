@@ -33,7 +33,7 @@ function useStorageState<T>(
       required: false,
       defaultValue: 'safeLocalStorage',
       description:
-        '값을 저장할 곳이에요. <code>sessionStorage</code>에 저장하려면 <code>safeSessionStorage</code>를 전달하세요. 브라우저 저장소를 쓸 수 없으면 둘 다 메모리에 저장해요.',
+        '값을 저장할 곳이에요. <code>sessionStorage</code>에 저장하려면 <code>safeSessionStorage</code>를 전달하세요. 브라우저 저장소를 사용할 수 없으면 둘 다 메모리에 저장해요.',
     },
     {
       name: 'options.defaultValue',
