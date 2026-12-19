@@ -11,6 +11,11 @@ const SCROLL_POSITION_ATTR = 'data-simplikit-scroll-y';
 const BODY_STYLE_ATTR = 'data-simplikit-body-style';
 
 /**
+ * Data attribute key for storing the `padding-right` value the lock applied to reserve the scrollbar gap
+ */
+const PADDING_RIGHT_ATTR = 'data-simplikit-body-padding-right';
+
+/**
  * Inline style properties the lock overrides.
  * `overflow` comes first so that its longhands, which keep a value set only on one axis, are applied after it.
  */
@@ -71,6 +76,16 @@ function restoreBodyStyles(savedScrollY: string): void {
   for (const property of untouched) {
     body.style.setProperty(property, saved.getPropertyValue(property), saved.getPropertyPriority(property));
   }
+
+  // `padding-right` is only part of the lock when the scrollbar gap was reserved, and, like the properties above,
+  // it is left alone when other code changed it during the lock.
+  if (body.getAttribute(PADDING_RIGHT_ATTR) === body.style.getPropertyValue('padding-right')) {
+    body.style.setProperty(
+      'padding-right',
+      saved.getPropertyValue('padding-right'),
+      saved.getPropertyPriority('padding-right')
+    );
+  }
 }
 
 function restoreScrollPosition(savedScrollY: string): void {
@@ -88,4 +103,5 @@ function restoreScrollPosition(savedScrollY: string): void {
 function clearSavedScrollPosition(): void {
   document.body.removeAttribute(SCROLL_POSITION_ATTR);
   document.body.removeAttribute(BODY_STYLE_ATTR);
+  document.body.removeAttribute(PADDING_RIGHT_ATTR);
 }

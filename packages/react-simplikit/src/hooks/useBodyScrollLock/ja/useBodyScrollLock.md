@@ -7,12 +7,26 @@
 ## インターフェース
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
 ```
 
 ### パラメータ
 
-この関数はパラメータを受け取りません。
+<Interface
+  name="options"
+  type="EnableBodyScrollLockOptions"
+  description="ロックのオプションです。"
+  :nested="[
+    {
+      name: 'options.reserveScrollbarGap',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'false',
+      description:
+        'ロック中、スクロールバーの幅を body の <code>padding-right</code> として保持し、スクロールバーが消えてもページが横にずれないようにします。',
+    },
+  ]"
+/>
 
 ### 戻り値
 
@@ -25,6 +39,15 @@ function useBodyScrollLock(): void;
 ```tsx
 function Modal() {
   useBodyScrollLock();
+  return <div className="modal">Modal content</div>;
+}
+```
+
+### スクロールバーが消えてもページがずれないようにする
+
+```tsx
+function Modal() {
+  useBodyScrollLock({ reserveScrollbarGap: true });
   return <div className="modal">Modal content</div>;
 }
 ```
@@ -56,4 +79,5 @@ function App() {
 - **SSR の安全性**：ロックはクライアントでのみ実行される `useEffect` 内で適用されるため、サーバーサイドレンダリングでも安全に使えます。
 - **自動クリーンアップ**：コンポーネントのアンマウント時にロックを解除します。
 - **複数のモーダル**：複数のモーダルが重なる場合は、競合を避けて一貫した動作を保つために、各モーダルではなく親で一度だけロックします。
+- **スクロールバーの余白**: `reserveScrollbarGap` を有効にすると、ロック中は `body` の `padding-right` がスクロールバーの幅だけ増え、解除すると以前のインライン値に戻ります。スクロールバーのために `body` へ自前で padding を指定しているページでは、余白が二重にならないようオフのままにしてください。`position: fixed` の要素は動かしません。
 - **ロックの仕組み**：`enableBodyScrollLock` は `body` をその場に固定し（`position: fixed` と `overflow: hidden`）、スクロール位置を data 属性に保存します。`disableBodyScrollLock` はロック前に `body` にあったインラインスタイルを元に戻します（ロック中に他のコードが変更したスタイルはそのままにします）。ルート要素（`html`）に `scroll-behavior: smooth` が指定されていても、保存したスクロール位置へすぐに戻ります。

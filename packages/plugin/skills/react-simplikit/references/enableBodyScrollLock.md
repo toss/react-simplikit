@@ -10,12 +10,26 @@ Calling multiple times has no effect until unlocked.
 ## Interface
 
 ```ts
-function enableBodyScrollLock(): void;
+function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
 ```
 
 ### Parameters
 
-This function does not accept any parameters.
+<Interface
+  name="options"
+  type="EnableBodyScrollLockOptions"
+  description="Options for the lock."
+  :nested="[
+    {
+      name: 'options.reserveScrollbarGap',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'false',
+      description:
+        'Keeps the scrollbar\'s width as <code>padding-right</code> on the body while locked, so the page does not shift sideways when the scrollbar disappears.',
+    },
+  ]"
+/>
 
 ### Return Value
 
@@ -30,3 +44,13 @@ enableBodyScrollLock();
 // When modal closes
 disableBodyScrollLock();
 ```
+
+### Keep the page from shifting when the scrollbar disappears
+
+```tsx
+enableBodyScrollLock({ reserveScrollbarGap: true });
+```
+
+## Notes
+
+- **Scrollbar gap**: With `reserveScrollbarGap`, the body's `padding-right` grows by the scrollbar width while locked and goes back to its previous inline value on unlock. Pages that already pad the body themselves for the scrollbar should leave it off to avoid reserving the gap twice. It does not move `position: fixed` elements.

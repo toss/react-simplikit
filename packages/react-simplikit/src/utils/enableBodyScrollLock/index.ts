@@ -1,1 +1,1 @@
-export { enableBodyScrollLock } from './enableBodyScrollLock.ts';
+export { enableBodyScrollLock, type EnableBodyScrollLockOptions } from './enableBodyScrollLock.ts';

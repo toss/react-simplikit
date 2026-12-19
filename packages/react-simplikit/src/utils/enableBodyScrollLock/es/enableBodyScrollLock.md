@@ -10,12 +10,26 @@ Las llamadas adicionales no tienen ningún efecto hasta que desbloqueas el despl
 ## Interfaz
 
 ```ts
-function enableBodyScrollLock(): void;
+function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
 ```
 
 ### Parámetros
 
-Esta función no acepta ningún parámetro.
+<Interface
+  name="options"
+  type="EnableBodyScrollLockOptions"
+  description="Opciones del bloqueo."
+  :nested="[
+    {
+      name: 'options.reserveScrollbarGap',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'false',
+      description:
+        'Mantiene el ancho de la barra de desplazamiento como <code>padding-right</code> del body mientras está bloqueado, para que la página no se desplace hacia un lado cuando la barra desaparece.',
+    },
+  ]"
+/>
 
 ### Valor de retorno
 
@@ -30,3 +44,13 @@ enableBodyScrollLock();
 // Cuando cierras el modal
 disableBodyScrollLock();
 ```
+
+### Evitar que la página se desplace al desaparecer la barra
+
+```tsx
+enableBodyScrollLock({ reserveScrollbarGap: true });
+```
+
+## Notas
+
+- **Espacio de la barra de desplazamiento**: Con `reserveScrollbarGap`, el `padding-right` del `body` aumenta el ancho de la barra mientras está bloqueado y vuelve a su valor en línea anterior al desbloquear. Si tu página ya añade padding al `body` por la barra, deja la opción desactivada para no reservar el espacio dos veces. No mueve los elementos con `position: fixed`.
