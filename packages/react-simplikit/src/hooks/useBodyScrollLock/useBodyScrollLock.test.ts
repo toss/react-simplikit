@@ -89,4 +89,49 @@ describe('useBodyScrollLock', () => {
     expect(document.body.style.overflowY).toBe('scroll');
     expect(document.body.style.position).toBe('relative');
   });
+
+  describe('reserveScrollbarGap', () => {
+    beforeEach(() => {
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1000 });
+      Object.defineProperty(document.documentElement, 'clientWidth', {
+        writable: true,
+        configurable: true,
+        value: 985,
+      });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    });
+
+    it('should not reserve the scrollbar gap by default', () => {
+      renderHook(() => useBodyScrollLock());
+
+      expect(document.body.style.paddingRight).toBe('');
+    });
+
+    it('should reserve the scrollbar gap while mounted and restore it on unmount', () => {
+      document.body.style.paddingRight = '20px';
+
+      const { unmount } = renderHook(() => useBodyScrollLock({ reserveScrollbarGap: true }));
+
+      expect(document.body.style.paddingRight).toBe('35px');
+
+      unmount();
+
+      expect(document.body.style.paddingRight).toBe('20px');
+    });
+
+    it('should apply the option again when it changes', () => {
+      const { rerender } = renderHook(({ reserve }) => useBodyScrollLock({ reserveScrollbarGap: reserve }), {
+        initialProps: { reserve: false },
+      });
+
+      expect(document.body.style.paddingRight).toBe('');
+
+      rerender({ reserve: true });
+
+      expect(document.body.style.paddingRight).toBe('15px');
+    });
+  });
 });
