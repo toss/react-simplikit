@@ -101,6 +101,105 @@ describe('enableBodyScrollLock', () => {
     });
   });
 
+  describe('reserveScrollbarGap', () => {
+    const PADDING_RIGHT_ATTR = 'data-simplikit-body-padding-right';
+
+    function mockHtmlWidth({ before, after }: { before: number; after: number }) {
+      vi.spyOn(document.documentElement, 'getBoundingClientRect').mockImplementation(
+        () => ({ width: document.body.style.position === 'fixed' ? after : before }) as DOMRect
+      );
+    }
+
+    beforeEach(() => {
+      document.body.removeAttribute(PADDING_RIGHT_ATTR);
+      mockHtmlWidth({ before: 985, after: 1000 });
+    });
+
+    it('should not touch padding-right by default', () => {
+      enableBodyScrollLock();
+
+      expect(document.body.style.paddingRight).toBe('');
+      expect(document.body.getAttribute(PADDING_RIGHT_ATTR)).toBeNull();
+    });
+
+    it('should add the scrollbar width to padding-right', () => {
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+
+      expect(document.body.style.paddingRight).toBe('15px');
+      expect(document.body.getAttribute(PADDING_RIGHT_ATTR)).toBe('15px');
+    });
+
+    it('should add the scrollbar width to the padding the body already has', () => {
+      document.body.style.paddingRight = '20px';
+
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+
+      expect(document.body.style.paddingRight).toBe('35px');
+    });
+
+    it('should not change padding-right when the lock does not widen the html element', () => {
+      // Overlay scrollbars, `overflow-y: scroll` or `scrollbar-gutter: stable` on the html element
+      mockHtmlWidth({ before: 985, after: 985 });
+      document.body.style.paddingRight = '20px';
+
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+
+      expect(document.body.style.paddingRight).toBe('20px');
+      expect(document.body.getAttribute(PADDING_RIGHT_ATTR)).toBeNull();
+    });
+
+    it('should not reserve a gap for an element wider than the mobile viewport', () => {
+      // `innerWidth` follows the wide element, but the html element keeps the viewport width
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 900 });
+      mockHtmlWidth({ before: 390, after: 390 });
+
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+
+      expect(document.body.style.paddingRight).toBe('');
+    });
+
+    it('should treat a padding that cannot be parsed as 0', () => {
+      vi.spyOn(window, 'getComputedStyle').mockReturnValue({ paddingRight: '' } as CSSStyleDeclaration);
+
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+
+      expect(document.body.style.paddingRight).toBe('15px');
+    });
+
+    it('should restore padding-right on unlock', () => {
+      document.body.style.paddingRight = '20px';
+
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+      disableBodyScrollLock();
+
+      expect(document.body.style.paddingRight).toBe('20px');
+      expect(document.body.getAttribute(PADDING_RIGHT_ATTR)).toBeNull();
+    });
+
+    it('should remove padding-right on unlock when the body had none', () => {
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+      disableBodyScrollLock();
+
+      expect(document.body.style.paddingRight).toBe('');
+    });
+
+    it('should keep a padding-right changed during the lock', () => {
+      enableBodyScrollLock({ reserveScrollbarGap: true });
+      document.body.style.paddingRight = '40px';
+      disableBodyScrollLock();
+
+      expect(document.body.style.paddingRight).toBe('40px');
+    });
+
+    it('should leave padding-right alone on unlock when the gap was not reserved', () => {
+      enableBodyScrollLock();
+      document.body.style.paddingRight = '40px';
+      disableBodyScrollLock();
+
+      expect(document.body.style.paddingRight).toBe('40px');
+    });
+  });
+
   describe('edge cases', () => {
     it('should handle zero scroll position', () => {
       Object.defineProperty(window, 'scrollY', { value: 0 });

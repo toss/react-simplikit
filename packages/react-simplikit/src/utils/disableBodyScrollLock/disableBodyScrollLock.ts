@@ -2,6 +2,7 @@ import {
   applyScrollLockStyles,
   BODY_STYLE_ATTR,
   LOCKED_STYLE_PROPERTIES,
+  PADDING_RIGHT_ATTR,
   SCROLL_POSITION_ATTR,
 } from '../enableBodyScrollLock/enableBodyScrollLock.ts';
 import { isServer } from '../isServer/index.ts';
@@ -56,6 +57,16 @@ function restoreBodyStyles(savedScrollY: string): void {
   for (const property of untouched) {
     body.style.setProperty(property, saved.getPropertyValue(property), saved.getPropertyPriority(property));
   }
+
+  // `padding-right` is only part of the lock when the scrollbar gap was reserved, and, like the properties above,
+  // it is left alone when other code changed it during the lock.
+  if (body.getAttribute(PADDING_RIGHT_ATTR) === body.style.getPropertyValue('padding-right')) {
+    body.style.setProperty(
+      'padding-right',
+      saved.getPropertyValue('padding-right'),
+      saved.getPropertyPriority('padding-right')
+    );
+  }
 }
 
 function restoreScrollPosition(savedScrollY: string): void {
@@ -73,4 +84,5 @@ function restoreScrollPosition(savedScrollY: string): void {
 function clearSavedScrollPosition(): void {
   document.body.removeAttribute(SCROLL_POSITION_ATTR);
   document.body.removeAttribute(BODY_STYLE_ATTR);
+  document.body.removeAttribute(PADDING_RIGHT_ATTR);
 }
