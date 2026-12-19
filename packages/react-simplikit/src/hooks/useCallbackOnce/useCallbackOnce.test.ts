@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { DependencyList, useEffect } from 'react';
+import { createElement, DependencyList, useEffect, useLayoutEffect } from 'react';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
@@ -56,6 +57,54 @@ describe('useCallbackOnce', () => {
     const { result } = await renderHookSSR(() => useCallbackOnce(mockFn, []));
     result.current('test', 123);
     expect(mockFn).toHaveBeenCalledWith('test', 123);
+  });
+
+  it('should execute once per dependencies when a layout effect calls it', () => {
+    const mockFn = vi.fn();
+    const { rerender } = renderHookSSR(
+      ({ id, tick }) => {
+        const callOnce = useCallbackOnce(mockFn, [id]);
+
+        useLayoutEffect(() => {
+          callOnce(id);
+        }, [callOnce, id, tick]);
+      },
+      { initialProps: { id: 'a', tick: 0 } }
+    );
+
+    rerender({ id: 'a', tick: 1 });
+    expect(mockFn).toHaveBeenCalledTimes(1);
+
+    rerender({ id: 'b', tick: 1 });
+    expect(mockFn).toHaveBeenCalledTimes(2);
+    expect(mockFn).toHaveBeenLastCalledWith('b');
+  });
+
+  it('should execute once per dependencies when the effect of a child component calls it', () => {
+    const mockFn = vi.fn();
+
+    function Child({ id, tick, onVisit }: { id: string; tick: number; onVisit: (id: string) => void }) {
+      useEffect(() => {
+        onVisit(id);
+      }, [id, tick, onVisit]);
+
+      return null;
+    }
+
+    function Parent({ id, tick }: { id: string; tick: number }) {
+      const callOnce = useCallbackOnce(mockFn, [id]);
+
+      return createElement(Child, { id, tick, onVisit: callOnce });
+    }
+
+    const { rerender } = render(createElement(Parent, { id: 'a', tick: 0 }));
+
+    rerender(createElement(Parent, { id: 'a', tick: 1 }));
+    expect(mockFn).toHaveBeenCalledTimes(1);
+
+    rerender(createElement(Parent, { id: 'b', tick: 1 }));
+    expect(mockFn).toHaveBeenCalledTimes(2);
+    expect(mockFn).toHaveBeenLastCalledWith('b');
   });
 
   it('is also exported under the deprecated name useCallbackOncePerRender', () => {
