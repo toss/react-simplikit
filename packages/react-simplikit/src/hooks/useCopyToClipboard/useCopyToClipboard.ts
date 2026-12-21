@@ -28,19 +28,21 @@ export type UseCopyToClipboardOptions = {
  * }
  *
  * @example
- * <caption>Show a toast with the result</caption>
+ * <caption>Show a toast only when the copy fails</caption>
  * import { useCopyToClipboard } from 'react-simplikit';
  *
  * function InviteLink({ url }: { url: string }) {
- *   const [, copy] = useCopyToClipboard();
+ *   const [isCopied, copy] = useCopyToClipboard();
  *
  *   const handleClick = async () => {
  *     const succeeded = await copy(url);
  *
- *     toast(succeeded ? 'Link copied' : 'Could not copy the link');
+ *     if (!succeeded) {
+ *       toast('Could not copy the link');
+ *     }
  *   };
  *
- *   return <button onClick={handleClick}>Copy invite link</button>;
+ *   return <button onClick={handleClick}>{isCopied ? 'Link copied' : 'Copy invite link'}</button>;
  * }
  *
  * @remarks

@@ -70,21 +70,27 @@ function AccountNumber({ accountNumber }: { accountNumber: string }) {
 }
 ```
 
-### 用 Toast 显示结果
+### 仅在复制失败时显示 Toast
 
 ```tsx
 import { useCopyToClipboard } from 'react-simplikit';
 
 function InviteLink({ url }: { url: string }) {
-  const [, copy] = useCopyToClipboard();
+  const [isCopied, copy] = useCopyToClipboard();
 
   const handleClick = async () => {
     const succeeded = await copy(url);
 
-    toast(succeeded ? 'Link copied' : 'Could not copy the link');
+    if (!succeeded) {
+      toast('Could not copy the link');
+    }
   };
 
-  return <button onClick={handleClick}>Copy invite link</button>;
+  return (
+    <button onClick={handleClick}>
+      {isCopied ? 'Link copied' : 'Copy invite link'}
+    </button>
+  );
 }
 ```
 
