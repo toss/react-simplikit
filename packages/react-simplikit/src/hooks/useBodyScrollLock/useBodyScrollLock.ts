@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { disableBodyScrollLock } from '../../utils/disableBodyScrollLock/index.ts';
 import { enableBodyScrollLock } from '../../utils/enableBodyScrollLock/index.ts';
 
+const LOCK_COUNT_ATTR = 'data-simplikit-scroll-lock-count';
+
 /**
  * @description
  * `useBodyScrollLock` is a React hook that locks body scroll while the component is mounted.
@@ -17,37 +19,55 @@ import { enableBodyScrollLock } from '../../utils/enableBodyScrollLock/index.ts'
  * }
  *
  * @example
- * <caption>Multiple modals - single lock pattern</caption>
- * // Lock once at the parent level instead of in every overlapping modal
- * function BodyScrollLock() {
+ * <caption>Nested modals</caption>
+ * // Each overlay locks on its own; closing the dialog keeps the body locked while the modal is open
+ * function Modal() {
  *   useBodyScrollLock();
- *   return null;
- * }
- *
- * function App() {
- *   const hasModal = showModal1 || showModal2;
+ *   const [confirming, setConfirming] = useState(false);
  *
  *   return (
- *     <>
- *       {hasModal && <BodyScrollLock />}
- *       {showModal1 && <Modal1 />}
- *       {showModal2 && <Modal2 />}
- *     </>
+ *     <div className="modal">
+ *       <button onClick={() => setConfirming(true)}>Delete</button>
+ *       {confirming && <ConfirmDialog onClose={() => setConfirming(false)} />}
+ *     </div>
  *   );
+ * }
+ *
+ * function ConfirmDialog({ onClose }: { onClose: () => void }) {
+ *   useBodyScrollLock();
+ *   return <button onClick={onClose}>Cancel</button>;
  * }
  *
  * @remarks
  * - **SSR safety**: The lock is applied inside `useEffect`, which only runs on the client, so the hook is safe during server-side rendering.
  * - **Automatic cleanup**: The lock is released when the component unmounts.
- * - **Multiple modals**: When several modals overlap, lock once at the parent level instead of in each modal to avoid conflicts and keep the behaviour consistent.
+ * - **Multiple modals**: When several components using the hook are mounted at once, the `body` stays locked until the last of them unmounts. Only the hook counts its locks; calling `enableBodyScrollLock` or `disableBodyScrollLock` directly is not counted, so a direct `disableBodyScrollLock` call still unlocks the `body`.
  * - **How it locks**: `enableBodyScrollLock` fixes the `body` in place (`position: fixed` with `overflow: hidden`) and saves the scroll position in a data attribute; `disableBodyScrollLock` puts back the inline styles the `body` had before the lock, except those other code changed while it was locked, and jumps back to the saved position, even when the root element (`html`) has `scroll-behavior: smooth`.
  */
 export function useBodyScrollLock(): void {
-  useEffect(() => {
+  useEffect(function lockBodyScroll() {
     enableBodyScrollLock();
+    setLockCount(getLockCount() + 1);
 
-    return () => {
+    return function releaseBodyScrollLock() {
+      const count = getLockCount() - 1;
+
+      if (count > 0) {
+        setLockCount(count);
+        return;
+      }
+
+      document.body.removeAttribute(LOCK_COUNT_ATTR);
       disableBodyScrollLock();
     };
   }, []);
+}
+
+function getLockCount(): number {
+  const count = Number(document.body.getAttribute(LOCK_COUNT_ATTR));
+  return Number.isNaN(count) ? 0 : count;
+}
+
+function setLockCount(count: number): void {
+  document.body.setAttribute(LOCK_COUNT_ATTR, count.toString());
 }

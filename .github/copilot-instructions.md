@@ -1,6 +1,6 @@
 # Copilot Instructions for react-simplikit
 
-> Full coding standards with examples: see [AGENTS.md](../../AGENTS.md)
+> Full coding standards with examples: see [AGENTS.md](../AGENTS.md)
 
 ## Quick Reference
 
