@@ -1,16 +1,30 @@
 # useBodyScrollLock
 
-`useBodyScrollLock`은 컴포넌트가 마운트되어 있는 동안 body 스크롤을 잠그는 React 훅이에요. 마운트될 때 자동으로 잠그고 언마운트될 때 해제해요. 모달이나 드로어처럼 뒤에 있는 페이지가 스크롤되지 않아야 하는 오버레이 컴포넌트에 유용해요.
+`useBodyScrollLock`은 컴포넌트가 마운트되어 있고 `enabled`가 `true`인 동안 body 스크롤을 잠그는 React 훅이에요. 모달이나 드로어처럼 뒤에 있는 페이지가 스크롤되지 않아야 하는 오버레이 컴포넌트에 유용해요.
 
 ## 인터페이스
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: Object): void;
 ```
 
 ### 파라미터
 
-이 함수는 파라미터를 받지 않아요.
+<Interface
+  name="options"
+  type="Object"
+  description="스크롤 잠금 옵션이에요."
+  :nested="[
+    {
+      name: 'options.enabled',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'true',
+      description:
+        'body 스크롤을 잠글지 여부예요. <code>false</code>로 바꾸면 컴포넌트를 언마운트하지 않아도 잠금이 해제돼요.',
+    },
+  ]"
+/>
 
 ### 반환 값
 
@@ -27,10 +41,21 @@ function Modal() {
 }
 ```
 
+### 계속 마운트되어 있는 오버레이
+
+```tsx
+function Drawer({ isOpen }: { isOpen: boolean }) {
+  useBodyScrollLock({ enabled: isOpen });
+  return (
+    <aside className={isOpen ? 'drawer open' : 'drawer'}>Drawer content</aside>
+  );
+}
+```
+
 ### 중첩 모달
 
 ```tsx
-// 오버레이마다 각자 잠가요. 다이얼로그를 닫아도 모달이 열려 있는 동안은 body가 계속 잠겨 있어요
+// 모달과 다이얼로그가 각각 잠가요. 다이얼로그를 닫아도 모달이 열려 있으면 body는 잠긴 채로 있어요
 function Modal() {
   useBodyScrollLock();
   const [confirming, setConfirming] = useState(false);
@@ -52,6 +77,6 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 ## 참고사항
 
 - **SSR 안전성**: 잠금은 클라이언트에서만 실행되는 `useEffect` 안에서 적용돼요. 그래서 서버 사이드 렌더링(SSR) 중에도 안전하게 사용할 수 있어요.
-- **자동 정리**: 컴포넌트가 언마운트될 때 스크롤 잠금이 해제돼요.
-- **여러 모달**: 이 훅을 쓰는 컴포넌트가 동시에 여러 개 마운트돼 있으면, 마지막 컴포넌트가 언마운트될 때까지 `body`가 계속 잠겨 있어요. 이 훅만 잠금 횟수를 세고, `enableBodyScrollLock`이나 `disableBodyScrollLock`을 직접 호출한 것은 세지 않아요. 그래서 `disableBodyScrollLock`을 직접 호출하면 이 훅이 잠그고 있어도 `body` 잠금이 해제돼요.
+- **자동 정리**: 컴포넌트가 언마운트되거나 `enabled`가 `false`로 바뀌면 스크롤 잠금이 해제돼요.
+- **여러 모달**: 이 훅으로 잠근 컴포넌트가 여러 개 있으면 마지막 잠금이 풀릴 때까지 `body`가 잠겨 있어요. 잠금 횟수는 이 훅만 세기 때문에, `disableBodyScrollLock`을 직접 호출하면 남은 잠금과 관계없이 해제돼요.
 - **잠금 방식**: `enableBodyScrollLock`이 `body`를 `position: fixed`와 `overflow: hidden`으로 고정하고 스크롤 위치를 data 속성에 저장해요. `disableBodyScrollLock`이 잠그기 전에 `body`에 있던 inline 스타일을 되돌려요. 잠겨 있는 동안 다른 코드가 바꾼 스타일은 그대로 둬요. 루트 요소(`html`)에 `scroll-behavior: smooth`가 있어도 저장한 위치로 바로 이동해요.

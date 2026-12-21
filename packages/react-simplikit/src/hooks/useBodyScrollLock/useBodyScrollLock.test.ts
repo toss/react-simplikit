@@ -160,4 +160,61 @@ describe('useBodyScrollLock', () => {
 
     expect(document.body.style.position).toBe('');
   });
+
+  it('should not lock while enabled is false', () => {
+    const { unmount } = renderHook(() => useBodyScrollLock({ enabled: false }));
+
+    expect(document.body.style.position).toBe('');
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
+
+    unmount();
+
+    expect(document.body.style.position).toBe('');
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('should lock when enabled turns true and release when it turns false', () => {
+    Object.defineProperty(window, 'scrollY', { value: 300 });
+
+    const { rerender, unmount } = renderHook(({ enabled }) => useBodyScrollLock({ enabled }), {
+      initialProps: { enabled: false },
+    });
+
+    rerender({ enabled: true });
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.style.top).toBe('-300px');
+
+    rerender({ enabled: false });
+
+    expect(document.body.style.position).toBe('');
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 300, left: 0, behavior: 'instant' });
+
+    unmount();
+
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('should release only its own lock when enabled turns false while another hook holds the lock', () => {
+    const other = renderHook(() => useBodyScrollLock());
+    const { rerender, unmount } = renderHook(({ enabled }) => useBodyScrollLock({ enabled }), {
+      initialProps: { enabled: true },
+    });
+
+    rerender({ enabled: false });
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.getAttribute('data-simplikit-scroll-lock-count')).toBe('1');
+
+    unmount();
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.getAttribute('data-simplikit-scroll-lock-count')).toBe('1');
+
+    other.unmount();
+
+    expect(document.body.style.position).toBe('');
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
+  });
 });
