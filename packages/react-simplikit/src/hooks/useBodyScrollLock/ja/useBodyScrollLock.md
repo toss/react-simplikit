@@ -29,25 +29,25 @@ function Modal() {
 }
 ```
 
-### 複数のモーダルで一度だけロックするパターン
+### ネストしたモーダル
 
 ```tsx
-// 重なり合う各モーダルではなく、親で一度だけロックします
-function BodyScrollLock() {
+// オーバーレイはそれぞれ個別にロックします。ダイアログを閉じても、モーダルが開いている間は body のロックが保たれます
+function Modal() {
   useBodyScrollLock();
-  return null;
-}
-
-function App() {
-  const hasModal = showModal1 || showModal2;
+  const [confirming, setConfirming] = useState(false);
 
   return (
-    <>
-      {hasModal && <BodyScrollLock />}
-      {showModal1 && <Modal1 />}
-      {showModal2 && <Modal2 />}
-    </>
+    <div className="modal">
+      <button onClick={() => setConfirming(true)}>Delete</button>
+      {confirming && <ConfirmDialog onClose={() => setConfirming(false)} />}
+    </div>
   );
+}
+
+function ConfirmDialog({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock();
+  return <button onClick={onClose}>Cancel</button>;
 }
 ```
 
@@ -55,5 +55,5 @@ function App() {
 
 - **SSR の安全性**：ロックはクライアントでのみ実行される `useEffect` 内で適用されるため、サーバーサイドレンダリングでも安全に使えます。
 - **自動クリーンアップ**：コンポーネントのアンマウント時にロックを解除します。
-- **複数のモーダル**：複数のモーダルが重なる場合は、競合を避けて一貫した動作を保つために、各モーダルではなく親で一度だけロックします。
+- **複数のモーダル**：このフックを使うコンポーネントが同時に複数マウントされている場合、最後の 1 つがアンマウントされるまで `body` はロックされたままです。ロックを数えるのはこのフックだけです。`enableBodyScrollLock` や `disableBodyScrollLock` の直接呼び出しは数えないため、`disableBodyScrollLock` を直接呼び出すと、フックによるロックが残っていても `body` のロックは解除されます。
 - **ロックの仕組み**：`enableBodyScrollLock` は `body` をその場に固定し（`position: fixed` と `overflow: hidden`）、スクロール位置を data 属性に保存します。`disableBodyScrollLock` はロック前に `body` にあったインラインスタイルを元に戻します（ロック中に他のコードが変更したスタイルはそのままにします）。ルート要素（`html`）に `scroll-behavior: smooth` が指定されていても、保存したスクロール位置へすぐに戻ります。
