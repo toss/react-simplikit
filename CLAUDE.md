@@ -12,7 +12,9 @@ React utility hooks/components library. Two published packages and an agent plug
 
 ```bash
 yarn build          # Build all packages (tsdown)
-yarn test           # Run tests (Vitest)
+yarn test           # Lint + format check + typecheck
+yarn test:spec      # Run tests (Vitest)
+yarn test:coverage  # Run tests with the coverage threshold
 yarn fix            # Auto-fix lint + format (ESLint + Prettier)
 yarn typecheck      # Type check (tsc --noEmit) - alias: yarn run test:type
 yarn changeset      # Create a changeset
@@ -139,7 +141,7 @@ Format: `<type>(<scope>): <description>`
 
 ## PR Checklist
 
-- [ ] Tests pass (`yarn test`)
+- [ ] Tests pass (`yarn test:coverage`)
 - [ ] Lint/format pass (`yarn fix`)
 - [ ] 100% coverage maintained
 - [ ] JSDoc with `@description` + `@example`
