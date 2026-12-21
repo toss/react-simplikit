@@ -44,6 +44,7 @@ describe('useCopyToClipboard', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     removeClipboard();
     vi.restoreAllMocks();
@@ -139,6 +140,13 @@ describe('useCopyToClipboard', () => {
       await expect(copy(result, 'text')).resolves.toBe(false);
 
       expect(result.current[0]).toBe(false);
+    });
+
+    it('resolves to false when navigator does not exist', async () => {
+      const { result } = renderHook(() => useCopyToClipboard());
+      vi.stubGlobal('navigator', undefined);
+
+      await expect(copy(result, 'text')).resolves.toBe(false);
     });
 
     it('clears isCopied when a later copy fails', async () => {

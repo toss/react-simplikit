@@ -90,10 +90,6 @@ export function useCopyToClipboard({ resetDelayMs = 2000 }: UseCopyToClipboardOp
 }
 
 async function writeToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard === undefined) {
-    return false;
-  }
-
   try {
     await navigator.clipboard.writeText(text);
 
