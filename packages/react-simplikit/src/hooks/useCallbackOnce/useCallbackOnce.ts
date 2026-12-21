@@ -1,4 +1,4 @@
-import { DependencyList, useEffect, useRef } from 'react';
+import { DependencyList, useInsertionEffect, useRef } from 'react';
 
 import type { CallerTypedArgs } from '../../_internal/types.ts';
 import { usePreservedCallback } from '../usePreservedCallback/index.ts';
@@ -41,16 +41,10 @@ import { usePreservedCallback } from '../usePreservedCallback/index.ts';
  * }
  */
 export function useCallbackOnce<F extends (...args: CallerTypedArgs) => void>(callback: F, deps: DependencyList) {
-  // Same reason as `useAsyncEffect`: the body itself is compiler-clean, but React Compiler
-  // bails on any function carrying a React ESLint suppression, and the
-  // `react-hooks/exhaustive-deps` suppression below is unavoidable for a caller-supplied `deps`.
-  'use no memo';
-
   const hasFired = useRef(false);
 
-  useEffect(() => {
+  useInsertionEffect(function resetHasFired() {
     hasFired.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
   return usePreservedCallback({
