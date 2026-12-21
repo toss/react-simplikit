@@ -141,9 +141,8 @@ Format: `<type>(<scope>): <description>`
 
 ## PR Checklist
 
-- [ ] Tests pass (`yarn test:coverage`)
-- [ ] Lint/format pass (`yarn fix`)
-- [ ] 100% coverage maintained
+- [ ] Lint, format and types pass (`yarn test`)
+- [ ] Tests pass with 100% coverage (`yarn test:coverage`)
 - [ ] JSDoc with `@description` + `@example`
 - [ ] Changeset added (if user-facing change)
 
