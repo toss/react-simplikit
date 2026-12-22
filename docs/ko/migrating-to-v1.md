@@ -45,7 +45,7 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 |                                                                                             | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout`이 옵션 객체 하나를 받음                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`와 `useIntersectionObserver`와 `usePreservedCallback`이 옵션 객체 하나를 받음 | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                             | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                             | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                             | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | 값 뒤나 콜백과 의존성 배열 뒤에 오는 인자를 옵션 객체로 받음                                | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                             | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -62,6 +62,16 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | `useDebouncedCallback`과 `useThrottledCallback`이 감싸는 함수의 타입을 타입 인자로 받음     | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 변경됨                                     | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick`의 옵션 이름이 변경됨                                                       | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+v0은 일부 콜백을 이후 렌더링에서도 다시 실행했지만 v1은 그렇지 않아요. codemod는 이 차이가 영향을 줄 수 있는 호출에 v0의 동작을 유지하는 코드를 추가해요. 다시 실행할 필요가 없다면 추가된 코드를 지우고 v1 호출만 남겨도 돼요.
+
+| 호출                                                        | v0의 콜백 실행 시점                | v1의 콜백 실행 시점                    | codemod의 처리                               |
+| ----------------------------------------------------------- | ---------------------------------- | -------------------------------------- | -------------------------------------------- |
+| `immediate`와 `enabled`를 함께 쓰는 `useInterval`           | `enabled`가 켜질 때마다            | `enabled`가 처음 켜질 때만             | `enabled` 값을 `immediate`에도 전달해요      |
+| 렌더링 중에 만든 옵션 객체를 쓰는 `useIntersectionObserver` | 요소가 보이는 동안 렌더링할 때마다 | 요소의 노출 여부나 옵션 값이 변경될 때 | `.bind(null)`로 렌더링마다 새 ref를 반환해요 |
+| `immediate`를 쓰는 `useVisibilityEvent`                     | 콜백이 변경될 때마다               | 마운트될 때 한 번                      | 즉시 실행하는 부분을 `useEffect`로 옮겨요    |
+
+콜백이 변경되지 않거나 자신의 상태만 설정하는 경우처럼 다시 실행해도 결과가 같은 호출은 그대로 둬요. 이 방식으로 변환할 수 없는 호출은 `REP` 줄에 출력해요.
 
 ## 3. 직접 확인할 변경
 
@@ -88,6 +98,8 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 상태 타입은 `Serializable<T>`에서 `T`로 변경됐어요. 따라서 `defaultValue: null`을 전달한 `useStorageState<string | null>`의 상태 타입이 `string`에서 `string | null`로 변경돼요.
 
 `refresh`는 이제 저장된 문자열이 변경되지 않았더라도 값을 다시 역직렬화해요.
+
+TypeScript에서는 타입 인자에 `Date` 같은 타입이나 다른 파일에서 선언한 타입이 있으면 codemod가 v0이 사용하던 `JSON.stringify`와 `JSON.parse`를 전달해요. 타입 인자가 없는 호출과 `NaN`이 될 수 있는 숫자는 직접 확인해 주세요.
 
 ### 구독 직후 콜백을 실행하는 `subscribeKeyboardHeight`
 

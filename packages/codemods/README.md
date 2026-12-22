@@ -97,7 +97,7 @@ Run `mobile-to-root` first if the project still imports `@react-simplikit/mobile
 | `useDoubleClick`                         | `{ click, doubleClick, delay }`                           | `{ onClick, onDoubleClick, delayMs }`                          |
 | `useImpressionRef`, `<ImpressionArea>`   | `timeThreshold`                                           | `timeThresholdMs`                                              |
 | `useLongPress`                           | `useLongPress(open, { delay: 800 })`                      | `useLongPress({ onLongPress: open, delayMs: 800 })`            |
-| `useIntersectionObserver`                | `useIntersectionObserver(onIntersect, { threshold })`     | `useIntersectionObserver({ onIntersect, threshold })`          |
+| `useIntersectionObserver`                | `useIntersectionObserver(onIntersect)`                    | `useIntersectionObserver({ onIntersect })`                     |
 | `usePreservedCallback`                   | `usePreservedCallback(submit)`                            | `usePreservedCallback({ callback: submit })`                   |
 | `useInputState`                          | `useInputState('', trim)`                                 | `useInputState('', { transformValue: trim })`                  |
 | `usePrevious`, `usePreservedReference`   | `usePrevious(user, isSameUser)`                           | `usePrevious(user, { equalityFn: isSameUser })`                |
@@ -118,6 +118,11 @@ It also:
 - treats an imported `useInterval` delay as a number in TypeScript files, where the type checker rejects it if it is an options object
 - narrows a DOM `Event` parameter of a `useThrottle` or `useDebounce` callback to the members it reads, as in `Pick<Event, 'target'>`, when a JSX handler calls it. v0 accepted a React event there and v1 does not
 - destructures the return value of a state hook even when the hook is called with spread arguments
+- passes the `enabled` value of `useInterval` to `immediate` too, as in `immediate: enabled !== false`. v0 ran the immediate call each time `enabled` turned on, and v1 runs it only the first time
+- adds `.bind(null)` to `useIntersectionObserver` when its options object is created during render. v0 observed the element again on every render there, which infinite scroll on a short list relies on, and v1 compares the options by value
+- moves the immediate call of `useVisibilityEvent(callback, { immediate: true })` into a `useEffect`. v0 ran it each time the callback changed, and v1 runs it once
+- leaves those `useIntersectionObserver` and `useVisibilityEvent` calls as they are when the extra runs changed nothing: the options or the callback stay the same between renders, or the callback only sets a `useState` value that no other code sets
+- passes `serializer: JSON.stringify, deserializer: JSON.parse` to `useStorageState<T>` when `T` holds a type that is not plain JSON, such as `Date`, or one declared outside the file. v0 stored those values, and v1 throws without both functions
 - edits by offset like `mobile-to-root`, so the rest of the file keeps its formatting
 
 Run it on v0 code. Running it again on its own output changes nothing, but it can mistake code you already moved to v1 by hand for v0: an options object passed in a variable to `useTimeout` or another hook that now takes its callback, comparer or delay as an option, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter.
@@ -143,6 +148,7 @@ Each of these prints a `REP` line with the file and line:
 - A `vi.mock` or `jest.mock` factory it cannot read, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
 - A changed API used as a value instead of called or rendered, such as `const alias = useTimeout`, `[close].map(useTimeout)`, an exported `styled(ImpressionArea)` or `module.exports = { useTimeout }`, since what calls or renders it through that value is not migrated
 - A `subscribeKeyboardHeight` call that does not set `immediate` in an object literal, since v1 calls back right after subscribing
+- A `useInterval` whose `enabled` option calls a hook, a `useIntersectionObserver` whose options may be a new object on every render, such as a parameter, and an immediate `useVisibilityEvent` that is not a statement of its own, holds a comment or takes its options in a variable, since v1 runs their callback less often
 - A re-export of a changed API, including `export default` or `export =` of an imported name, the namespace or a namespace member and `export * from 'react-simplikit'`, since files importing it from there are not migrated, and `import simplikit = require('react-simplikit')` and `import('react-simplikit')`, which it does not follow
 - A file that still imports or re-exports `@react-simplikit/mobile`
 

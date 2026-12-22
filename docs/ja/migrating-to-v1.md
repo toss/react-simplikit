@@ -41,7 +41,7 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 |                                                                                                             | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` が 1 つのオプションオブジェクトを受け取る                                                      | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`、`useIntersectionObserver`、`usePreservedCallback` が 1 つのオプションオブジェクトを受け取る | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                                             | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                                             | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                                             | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | 値、またはコールバックと deps の後ろの引数がオプションオブジェクトに入る                                    | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                                             | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +58,16 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 | `useDebouncedCallback` と `useThrottledCallback` がラップする関数の型を受け取る                             | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | スロットルフックの `edges` が `leading` と `trailing` に変わる                                              | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` のオプション名が変わる                                                                     | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+v0 は一部のコールバックをその後のレンダリングでも再び実行していましたが、v1 は実行しません。codemod は、この違いが影響しうる呼び出しに v0 の動作を保つコードを追加します。再実行が不要なら、追加されたコードを消して v1 の呼び出しだけに戻してください。
+
+| 呼び出し                                                                       | v0 の実行タイミング                    | v1 の実行タイミング                        | codemod の処理                                          |
+| ------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
+| `immediate` と `enabled` を渡した `useInterval`                                | `enabled` がオンになるたび             | `enabled` が初めてオンになったとき         | `enabled` の値を `immediate` にも渡します               |
+| レンダリング中に作ったオプションオブジェクトを渡した `useIntersectionObserver` | 要素が見えている間、レンダリングのたび | 表示状態またはオプションの値が変わったとき | `.bind(null)` でレンダリングごとに新しい ref を返します |
+| `immediate` を渡した `useVisibilityEvent`                                      | コールバックが変わるたび               | マウント時に 1 回                          | すぐに実行する部分を `useEffect` に移します             |
+
+コールバックが変わらない場合や自身の状態を設定するだけの場合など、再実行しても結果が同じ呼び出しはそのまま残します。この方法で書き換えられない呼び出しは `REP` の行に表示します。
 
 ## 3. 手で確認すること
 
@@ -78,6 +88,8 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 ### `useStorageState` が JSON の値を検査する
 
 `serializer` と `deserializer` を渡さずに、`Date`、`Map`、`NaN`、関数を含むオブジェクトなど JSON で表せない値を設定すると、その値のパスを含むエラーを投げるようになりました。`defaultValue` もマウント時に同じように検査され、ストレージにすでに値がある場合も対象です。こうした値は `serializer` と `deserializer` の両方を渡して保存してください。この 2 つは必ず一緒に渡す必要があり、片方だけを渡すと型エラーになり、実行時には無視されます。状態の型も `Serializable<T>` から `T` に変わり、`defaultValue: null` を渡した `useStorageState<string | null>` の状態の型は `string` ではなく `string | null` になります。v1 の `refresh` は、保存された文字列が変わっていなくても値をデシリアライズし直します。
+
+TypeScript では、型引数に `Date` のような型や別のファイルで宣言された型が含まれていると、codemod が v0 で使われていた `JSON.stringify` と `JSON.parse` を渡します。型引数のない呼び出しと、`NaN` になりうる数値は手で確認してください。
 
 ### `subscribeKeyboardHeight` がすぐにコールバックを呼ぶ
 

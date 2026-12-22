@@ -41,7 +41,7 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 |                                                                                                       | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` recibe un solo objeto de opciones                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`, `useIntersectionObserver` y `usePreservedCallback` reciben un solo objeto de opciones | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                                       | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                                       | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                                       | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | Los argumentos que siguen a un valor, o a un callback y sus deps, pasan a un objeto de opciones       | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                                       | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +58,16 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 | `useDebouncedCallback` y `useThrottledCallback` reciben el tipo de la función que envuelven           | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | `edges` pasa a ser `leading` y `trailing` en los Hooks de throttle                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | Las opciones de `useDoubleClick` cambian de nombre                                                    | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+v0 volvía a ejecutar algunos callbacks en renderizados posteriores y v1 no lo hace. El codemod añade código que mantiene el comportamiento de v0 donde esa diferencia puede importar. Si no necesitas esas ejecuciones adicionales, quita ese código y deja solo la llamada de v1.
+
+| Llamada                                                                           | Cuándo ejecutaba v0 el callback                              | Cuándo lo ejecuta v1                                  | Qué hace el codemod                                          |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------ |
+| `useInterval` con `immediate` y `enabled`                                         | cada vez que `enabled` se activaba                           | la primera vez que `enabled` se activa                | pasa el valor de `enabled` también a `immediate`             |
+| `useIntersectionObserver` con un objeto de opciones creado durante el renderizado | después de cada renderizado mientras el elemento era visible | cuando cambia la visibilidad o el valor de una opción | devuelve una ref nueva en cada renderizado con `.bind(null)` |
+| `useVisibilityEvent` con `immediate`                                              | cada vez que cambiaba el callback                            | una vez al montar                                     | mueve la ejecución inmediata a un `useEffect`                |
+
+Una llamada se queda como está cuando volver a ejecutar el callback no cambia nada, por ejemplo si este nunca cambia o solo actualiza su propio estado. Las llamadas que el codemod no puede reescribir así aparecen en una línea `REP`.
 
 ## 3. Qué revisar a mano
 
@@ -78,6 +88,8 @@ Con estos cambios el código sigue igual pero se comporta de otra forma, así qu
 ### `useStorageState` valida los valores JSON
 
 Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado.
+
+En TypeScript, el codemod pasa `JSON.stringify` y `JSON.parse`, que es lo que usaba v0, cuando el argumento de tipo contiene un tipo como `Date` o un tipo declarado en otro archivo. Revisa a mano las llamadas sin argumento de tipo y los números que puedan ser `NaN`.
 
 ### `subscribeKeyboardHeight` ejecuta el callback de inmediato
 

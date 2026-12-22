@@ -65,6 +65,18 @@ describe('v0-to-v1 — rewrites', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it('keeps the v0 behavior of calls that v1 runs less often or rejects', () => {
+    const report = vi.fn();
+    const expected = readFixture('behavior.output.tsx');
+
+    const output = migrate('behavior.tsx', readFixture('behavior.input.tsx'), report);
+    const secondRun = migrate('behavior.tsx', expected);
+
+    expect(output).toBe(expected);
+    expect(secondRun).toBe(expected);
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('follows aliases, namespaces and require, and skips other sources and shadowing names', () => {
     const report = vi.fn();
     const expected = readFixture('imports.output.tsx');
@@ -1020,5 +1032,115 @@ describe('v0-to-v1 — what it leaves alone', () => {
     const output = migrate('v1-type-argument.ts', input);
 
     expect(output).toBe(input);
+  });
+});
+
+describe('v0-to-v1 — the effect that keeps the immediate call of useVisibilityEvent', () => {
+  const component = [`function Ad({ load }) {`, `  useVisibilityEvent(load, { immediate: true });`, `}`, ``];
+  const migrated = (effect: string) => [
+    `function Ad({ load }) {`,
+    `  useVisibilityEvent(load);`,
+    `  ${effect}(() => {`,
+    `    load(document.visibilityState);`,
+    `  }, [load]);`,
+    `}`,
+    ``,
+  ];
+
+  it('calls the useEffect the file already imports', () => {
+    const imports = [
+      `import { useEffect as useMount } from 'react';`,
+      `import { useVisibilityEvent } from 'react-simplikit';`,
+    ];
+
+    const output = migrate('ad.jsx', [...imports, ...component].join('\n'));
+
+    expect(output).toBe([...imports, ...migrated('useMount')].join('\n'));
+  });
+
+  it('calls useEffect through a default import of React', () => {
+    const imports = [`import React from 'react';`, `import { useVisibilityEvent } from 'react-simplikit';`];
+
+    const output = migrate('ad.jsx', [...imports, ...component].join('\n'));
+
+    expect(output).toBe([...imports, ...migrated('React.useEffect')].join('\n'));
+  });
+
+  it('imports useEffect when the file only imports types from react', () => {
+    const imports = [`import type { FC } from 'react';`, `import { useVisibilityEvent } from 'react-simplikit';`];
+
+    const output = migrate('ad.tsx', [...imports, ...component].join('\r\n'));
+
+    expect(output).toBe([`import { useEffect } from 'react';`, ...imports, ...migrated('useEffect')].join('\r\n'));
+  });
+
+  it('imports useEffect in a file that requires react-simplikit', () => {
+    const imports = [`const { useVisibilityEvent } = require('react-simplikit');`];
+
+    const output = migrate('ad.js', [...imports, ...component].join('\n'));
+
+    expect(output).toBe([`const { useEffect } = require('react');`, ...imports, ...migrated('useEffect')].join('\n'));
+  });
+});
+
+describe('v0-to-v1 — calls whose v0 behavior it cannot keep', () => {
+  it('reports a useInterval whose `enabled` calls a hook', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useInterval } from 'react-simplikit';`,
+      `useInterval(tick, { delay: 100, immediate: true, enabled: useVisible() });`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('interval.ts', input, report);
+
+    expect(output).toContain('immediate: true, enabled: useVisible()');
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: useInterval: v1 runs the immediate call only the first time `enabled` turns on. Keep `enabled` in a variable and pass it to `immediate` too.',
+    ]);
+  });
+
+  it('reports observer options that may be a new object on every render', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useIntersectionObserver } from 'react-simplikit';`,
+      `const useSeen = (onSeen, options) => useIntersectionObserver(onSeen, options);`,
+      `const useRoot = onSeen => useIntersectionObserver(onSeen, createOptions());`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('observer.js', input, report);
+
+    expect(output).toContain('useIntersectionObserver({ onIntersect: onSeen, ...options })');
+    expect(report.mock.calls.map(([message]) => message)).toEqual(
+      [2, 3].map(
+        line =>
+          `line ${line}: useIntersectionObserver: v1 compares the options by value, so a new options object no longer observes the element again. Check that the callback does not rely on it.`
+      )
+    );
+  });
+
+  it('reports an immediate useVisibilityEvent it cannot split into two statements', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useVisibilityEvent } from 'react-simplikit';`,
+      `const useLoad = load => useVisibilityEvent(load, { immediate: true });`,
+      `function useAd(load, options) {`,
+      `  useVisibilityEvent(load, options);`,
+      `  useVisibilityEvent(load, { immediate: true /* first ad */ });`,
+      `  if (load) useVisibilityEvent(load, { immediate: true });`,
+      `}`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('visibility.js', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual(
+      [2, 4, 5, 6].map(
+        line =>
+          `line ${line}: useVisibilityEvent: with \`immediate\`, v1 calls back once on mount and not again when the callback changes. If the callback must run again, call it from a \`useEffect\` that depends on it.`
+      )
+    );
   });
 });

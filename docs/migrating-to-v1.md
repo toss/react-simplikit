@@ -41,7 +41,7 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 |                                                                                              | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` takes one options object                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`, `useIntersectionObserver` and `usePreservedCallback` take one options object | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                              | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                              | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                              | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | Arguments after a value, or after a callback and its deps, move into an options object       | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                              | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +58,16 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 | `useDebouncedCallback` and `useThrottledCallback` take the type of the function they wrap    | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+v0 ran some callbacks again on later renders, and v1 does not. The codemod adds code that keeps the v0 behavior where it can matter. If you do not need the extra runs, go back to the plain v1 call.
+
+| Call                                                                   | v0 ran the callback                              | v1 runs it                                     | The codemod                                          |
+| ---------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------- |
+| `useInterval` with `immediate` and `enabled`                           | each time `enabled` turned on                    | the first time `enabled` turns on              | passes the `enabled` value to `immediate` too        |
+| `useIntersectionObserver` with an options object created during render | after every render while the element was visible | when the visibility or an option value changes | returns a new ref on every render with `.bind(null)` |
+| `useVisibilityEvent` with `immediate`                                  | each time the callback changed                   | once on mount                                  | moves the immediate call into a `useEffect`          |
+
+A call is left as is when the extra runs changed nothing, such as a callback that never changes or one that only sets its own state. A call the codemod cannot rewrite this way is printed on a `REP` line.
 
 ## 3. What to check by hand
 
@@ -78,6 +88,8 @@ These changes keep the same code but behave differently, so no codemod can make 
 ### `useStorageState` checks JSON values
 
 Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed.
+
+In TypeScript, the codemod passes `JSON.stringify` and `JSON.parse`, which is what v0 used, when the type argument holds a type such as `Date` or a type declared in another file. Check a call without a type argument, and a number that can be `NaN`, by hand.
 
 ### `subscribeKeyboardHeight` calls back immediately
 

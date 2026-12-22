@@ -41,7 +41,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 |                                                                                      | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` 接收一个选项对象                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`、`useIntersectionObserver` 和 `usePreservedCallback` 接收一个选项对象 | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                      | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                      | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                      | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | 值之后或回调及其 deps 之后的参数移入选项对象                                         | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                      | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +58,16 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | `useDebouncedCallback` 和 `useThrottledCallback` 的类型参数改为所包装函数的类型      | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+v0 会在之后的渲染中再次执行某些回调，而 v1 不会。对于可能受此影响的调用，codemod 会添加代码来保持 v0 的行为。如果不需要这些额外的执行，可以删除添加的代码，只保留 v1 的调用。
+
+| 调用                                                   | v0 执行回调的时机        | v1 执行回调的时机         | codemod 的处理                              |
+| ------------------------------------------------------ | ------------------------ | ------------------------- | ------------------------------------------- |
+| 同时使用 `immediate` 和 `enabled` 的 `useInterval`     | 每次 `enabled` 开启时    | 仅在 `enabled` 首次开启时 | 将 `enabled` 的值也传给 `immediate`         |
+| 使用渲染期间创建的选项对象的 `useIntersectionObserver` | 元素可见期间的每次渲染后 | 可见状态或选项的值变化时  | 通过 `.bind(null)` 在每次渲染时返回新的 ref |
+| 使用 `immediate` 的 `useVisibilityEvent`               | 每次回调变化时           | 仅在挂载时执行一次        | 将立即执行的部分移到 `useEffect` 中         |
+
+如果再次执行不会改变结果，例如回调始终不变或只设置自身的状态，调用会保持原样。无法以这种方式改写的调用会输出在 `REP` 行中。
 
 ## 3. 需要手动检查的内容
 
@@ -78,6 +88,8 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 ### `useStorageState` 会检查 JSON 值
 
 不传 `serializer` 和 `deserializer` 时，如果设置的值无法用 JSON 表示，例如 `Date`、`Map`、`NaN` 或包含函数的对象，现在会抛出错误并指出该值所在的路径。`defaultValue` 也会在挂载时以同样的方式检查，即使存储中已经有值。存储这类值时，请同时传入 `serializer` 和 `deserializer`。两者必须一起传入，只传其中一个会产生类型错误，并在运行时被忽略。状态的类型也从 `Serializable<T>` 改为 `T`，所以传入 `defaultValue: null` 时，`useStorageState<string | null>` 的状态类型从 `string` 变为 `string | null`。现在即使存储的字符串没有变化，`refresh` 也会重新反序列化该值。
+
+在 TypeScript 中，如果类型参数包含 `Date` 之类的类型或在其他文件中声明的类型，codemod 会传入 v0 所使用的 `JSON.stringify` 和 `JSON.parse`。没有类型参数的调用，以及可能为 `NaN` 的数字，请手动检查。
 
 ### `subscribeKeyboardHeight` 会立即调用回调
 

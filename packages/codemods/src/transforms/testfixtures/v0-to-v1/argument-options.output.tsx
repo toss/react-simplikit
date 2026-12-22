@@ -4,7 +4,7 @@ const observerOptions = { threshold: 0.5 };
 const longPressOptions = { onLongPress: open, delayMs: 500 };
 
 export function Feed({ query, filters, onLongPress }: Props) {
-  const ref = useIntersectionObserver<HTMLDivElement>({ onIntersect, rootMargin: '100px', threshold: 0.5 });
+  const ref = useIntersectionObserver<HTMLDivElement>({ onIntersect, rootMargin: '100px', threshold: 0.5 }).bind(null /* observe again on every render, as in v0 */);
   const shared = useIntersectionObserver({ onIntersect, ...observerOptions });
   const migratedRef = useIntersectionObserver({ onIntersect, threshold: 0.5 });
   const press = useLongPress({ onLongPress, delayMs: 800, moveThreshold: { x: 10 } });

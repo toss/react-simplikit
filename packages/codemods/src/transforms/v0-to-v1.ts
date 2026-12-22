@@ -1,4 +1,11 @@
-import j, { type API, type ASTNode, type ASTPath, type FileInfo } from 'jscodeshift';
+import j, {
+  type API,
+  type ASTNode,
+  type ASTPath,
+  type CallExpression,
+  type FileInfo,
+  type ObjectExpression,
+} from 'jscodeshift';
 
 import { MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from './utils/constants.ts';
 import { applySplices, lineOf, parseSource, spanOf, type Splice } from './utils/source.ts';
@@ -99,6 +106,19 @@ const VAR_BLOCKS = new Set(['Program', 'StaticBlock', 'TSModuleBlock']);
 const NAMESPACE = '*';
 const REEXPORT_MESSAGE =
   'This file re-exports react-simplikit APIs that changed in v1. Files importing them from here are not migrated; update those by hand.';
+const JSON_TYPES = new Set([
+  'Array',
+  'Exclude',
+  'Extract',
+  'NonNullable',
+  'Omit',
+  'Partial',
+  'Pick',
+  'Readonly',
+  'ReadonlyArray',
+  'Record',
+  'Required',
+]);
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
 
 type Node = ASTNode & { type: string };
@@ -513,6 +533,107 @@ export default function transform(file: FileInfo, api: API) {
     return isNumber(init, unwrap(init.node), seen);
   }
 
+  function isBoolean(path: ASTPath, node: Node): boolean {
+    if (j.LogicalExpression.check(node)) {
+      return isBoolean(path, unwrap(node.left)) && isBoolean(path, unwrap(node.right));
+    }
+
+    const init = initOf(path, node);
+
+    if (init !== undefined && init.parent.parent.node.kind === 'const') {
+      return !j.Identifier.check(init.node) && isBoolean(init, unwrap(init.node));
+    }
+
+    return (
+      j.BooleanLiteral.check(node) ||
+      (j.UnaryExpression.check(node) && node.operator === '!') ||
+      (j.BinaryExpression.check(node) && /^([=!]==?|[<>]=?|in|instanceof)$/.test(node.operator))
+    );
+  }
+
+  function isStateSetter({ node, parent }: ASTPath) {
+    const declarator: Node | undefined = parent.parent?.node;
+
+    return (
+      j.ArrayPattern.check(parent.node) &&
+      parent.node.elements[1] === node &&
+      j.VariableDeclarator.check(declarator) &&
+      j.CallExpression.check(declarator.init) &&
+      /^(React\.)?useState$/.test(text(declarator.init.callee))
+    );
+  }
+
+  function isStable(path: ASTPath, node: Node): boolean {
+    const binding = j.Identifier.check(node) ? declarationOf(path, node.name) : undefined;
+
+    if (binding === undefined) {
+      return false;
+    }
+
+    const { parent } = binding;
+    const isId = 'id' in parent.node && parent.node.id === binding.node;
+    const isModuleLevel = j(isId ? parent : binding).closest(j.Function).length === 0;
+    const init = initOf(path, node);
+    const call = init !== undefined && unwrap(init.node);
+
+    if (isModuleLevel || isStateSetter(binding)) {
+      return true;
+    }
+
+    if (init === undefined || !j.CallExpression.check(call)) {
+      return false;
+    }
+
+    const deps = call.arguments[1];
+
+    return (
+      exportedName(path, call.callee) === 'usePreservedCallback' ||
+      /^(React\.)?useRef$/.test(text(call.callee)) ||
+      (/^(React\.)?use(Callback|Memo)$/.test(text(call.callee)) &&
+        j.ArrayExpression.check(deps) &&
+        deps.elements.every(dep => dep !== null && isStable(init, dep)))
+    );
+  }
+
+  function onlySetsOwnState(callback: ASTPath) {
+    return (
+      j.Function.check(callback.node) &&
+      j(callback).find(j.Function).length === 0 &&
+      j(callback)
+        .find(j.Identifier)
+        .every(reference => {
+          const { node, parent } = reference;
+
+          if (/^TS/.test(parent.node.type)) {
+            return true;
+          }
+
+          if (
+            ('property' in parent.node && parent.node.property === node) ||
+            ('key' in parent.node && parent.node.key === node)
+          ) {
+            return node.name === 'isIntersecting';
+          }
+
+          const binding = declarationOf(reference, node.name);
+
+          return (
+            binding !== undefined &&
+            (isInside(binding, callback) ||
+              (isStateSetter(binding) &&
+                root
+                  .find(j.Identifier, { name: node.name })
+                  .every(
+                    other =>
+                      other.node === binding.node ||
+                      isInside(other, callback) ||
+                      declarationOf(other, node.name)?.node !== binding.node
+                  )))
+          );
+        })
+    );
+  }
+
   function isDelay(path: ASTPath, node: Node) {
     if (isNumber(path, node)) {
       return true;
@@ -699,6 +820,49 @@ export default function transform(file: FileInfo, api: API) {
     replace(spanOf(delay).end, spanOf(delay).end, ' }');
   }
 
+  function keepImmediateOnEnable(path: ASTPath, options: ObjectExpression) {
+    const [immediate, enabled] = ['immediate', 'enabled'].map(name =>
+      options.properties.find(property => 'key' in property && keyName(property.key) === name)
+    );
+
+    if (immediate === undefined || !('value' in immediate) || enabled === undefined || !('value' in enabled)) {
+      return;
+    }
+
+    const isImmediate = text(immediate.value);
+    const isEnabled = unwrap(enabled.value);
+
+    if (isImmediate === 'false') {
+      return;
+    }
+
+    if (/\buse[A-Z]\w*\(/.test(text(isEnabled))) {
+      report(
+        immediate,
+        'useInterval: v1 runs the immediate call only the first time `enabled` turns on. Keep `enabled` in a variable and pass it to `immediate` too.'
+      );
+      return;
+    }
+
+    const wrap = (node: Node) => (isPlainReference(node) ? text(node) : `(${text(node)})`);
+    const isOn = isBoolean(path, isEnabled);
+
+    if (isImmediate === 'true') {
+      replace(
+        spanOf(immediate).start,
+        spanOf(immediate).end,
+        `immediate: ${isOn ? text(isEnabled) : `${wrap(isEnabled)} !== false`}`
+      );
+      return;
+    }
+
+    replace(
+      spanOf(immediate).start,
+      spanOf(immediate).end,
+      `immediate: ${wrap(immediate.value)} && ${wrap(isEnabled)}${isOn ? '' : ' !== false'}`
+    );
+  }
+
   function migrateInterval(path: ASTPath, args: Node[]) {
     const [callback, delay] = args;
 
@@ -719,6 +883,7 @@ export default function transform(file: FileInfo, api: API) {
     if (j.ObjectExpression.check(options)) {
       prependToOptions(callback, options, 'onTick: ');
       renameOptions(path, 'useInterval', { index: 1, renames: { delay: 'delayMs' } }, delay);
+      keepImmediateOnEnable(path, options);
       return;
     }
 
@@ -790,6 +955,196 @@ export default function transform(file: FileInfo, api: API) {
     replace(start, start, `{ ${entry}`);
     replace(end, spanOf(options).start, ', ...');
     replace(spanOf(options).end, spanOf(options).end, ' }');
+  }
+
+  function keepObservingEachRender(path: ASTPath<CallExpression>, options: Node) {
+    if (isStable(path, options) || onlySetsOwnState(path.get('arguments', 0))) {
+      return;
+    }
+
+    if (!holdsObject(path, options)) {
+      report(
+        options,
+        'useIntersectionObserver: v1 compares the options by value, so a new options object no longer observes the element again. Check that the callback does not rely on it.'
+      );
+      return;
+    }
+
+    const { end } = spanOf(path.node);
+
+    replace(end, end, '.bind(null /* observe again on every render, as in v0 */)');
+  }
+
+  let effect = '';
+  const usedNames = new Set(
+    root
+      .find(j.Identifier)
+      .nodes()
+      .map(({ name }) => name)
+  );
+
+  function importEffect() {
+    const declarations = root.find(j.ImportDeclaration).nodes();
+    const specifiers = declarations
+      .filter(({ source, importKind }) => source.value === 'react' && importKind !== 'type')
+      .flatMap(({ specifiers = [] }) => specifiers);
+    const imported = specifiers.find(
+      specifier => specifier.type === 'ImportSpecifier' && specifier.imported.name === 'useEffect'
+    );
+    const named = specifiers.findLast(specifier => specifier.type === 'ImportSpecifier');
+    const whole = specifiers.find(specifier => specifier.type !== 'ImportSpecifier');
+
+    if (imported !== undefined) {
+      return String(imported.local?.name);
+    }
+
+    if (named !== undefined) {
+      replace(spanOf(named).end, spanOf(named).end, ', useEffect');
+      return 'useEffect';
+    }
+
+    if (whole !== undefined) {
+      return `${whole.local?.name}.useEffect`;
+    }
+
+    const eol = code.includes('\r\n') ? '\r\n' : '\n';
+    const [first] = root.find(j.Program).get().node.body;
+    const statement =
+      declarations.length === 0 ? `const { useEffect } = require('react');` : `import { useEffect } from 'react';`;
+
+    replace(spanOf(first).start, spanOf(first).start, `${statement}${eol}`);
+
+    return 'useEffect';
+  }
+
+  function keepImmediateOnCallbackChange(path: ASTPath<CallExpression>, [callback, options]: Node[]) {
+    const immediate =
+      j.ObjectExpression.check(options) && options.properties.length === 1 ? text(options.properties[0]) : undefined;
+
+    if (
+      options === undefined ||
+      immediate === 'immediate: false' ||
+      isStable(path, callback) ||
+      onlySetsOwnState(path.get('arguments', 0))
+    ) {
+      return;
+    }
+
+    const statement: ASTPath = path.parent;
+    const outer = spanOf(statement.node);
+    const { start, end } = spanOf(callback);
+
+    if (
+      immediate !== 'immediate: true' ||
+      !j.ExpressionStatement.check(statement.node) ||
+      !j.BlockStatement.check(statement.parent.node) ||
+      comments.some(
+        comment =>
+          comment.start >= outer.start && comment.end <= outer.end && !(comment.start >= start && comment.end <= end)
+      )
+    ) {
+      report(
+        path.node,
+        'useVisibilityEvent: with `immediate`, v1 calls back once on mount and not again when the callback changes. If the callback must run again, call it from a `useEffect` that depends on it.'
+      );
+      return;
+    }
+
+    effect ||= importEffect();
+
+    const eol = code.includes('\r\n') ? '\r\n' : '\n';
+    const indent = code.slice(code.lastIndexOf('\n', outer.start) + 1, outer.start).replace(/\S.*/, '');
+    const isInline = j.Function.check(callback);
+    const declared = initOf(path, callback)?.node ?? callback;
+    const fn =
+      j.CallExpression.check(declared) && /^(React\.)?useCallback$/.test(text(declared.callee))
+        ? declared.arguments[0]
+        : declared;
+    const state = j.Function.check(fn) && fn.params.length === 0 ? '' : 'document.visibilityState';
+    let name = j.Identifier.check(callback) ? callback.name : 'handleVisibilityChange';
+
+    for (let count = 2; !j.Identifier.check(callback) && usedNames.has(name); count++) {
+      name = `handleVisibilityChange${count}`;
+    }
+
+    usedNames.add(name);
+
+    const calls = [
+      `${text(path.node.callee)}(${name});`,
+      `${effect}(() => {`,
+      `  ${name}(${state});`,
+      j.Function.check(declared) ? '});' : `}, [${name}]);`,
+    ].join(`${eol}${indent}`);
+
+    if (j.Identifier.check(callback)) {
+      replace(outer.start, outer.end, calls);
+      return;
+    }
+
+    replace(outer.start, start, `const ${name} = `);
+    replace(end, outer.end, `;${eol}${indent}${calls}`);
+
+    const param = isInline ? callback.params[0] : undefined;
+
+    if (isTypeScript && j.Identifier.check(param) && param.typeAnnotation == null) {
+      const typed = `${param.name}: DocumentVisibilityState`;
+      const hasParentheses = code.slice(start, spanOf(param).start).includes('(');
+
+      replace(spanOf(param).start, spanOf(param).end, hasParentheses ? typed : `(${typed})`);
+    }
+  }
+
+  function mayHoldNonJson(node: Node, seen = new Set<string>()): boolean {
+    return [
+      ...j(node)
+        .find(j.TSTypeReference)
+        .nodes()
+        .map(({ typeName }) => text(typeName)),
+      ...j(node)
+        .find(j.TSExpressionWithTypeArguments)
+        .nodes()
+        .map(({ expression }) => text(expression)),
+    ].some(name => {
+      if (seen.has(name) || JSON_TYPES.has(name) || root.find(j.TSEnumDeclaration, { id: { name } }).length > 0) {
+        return false;
+      }
+
+      seen.add(name);
+
+      const declarations = [
+        ...root.find(j.TSTypeAliasDeclaration, { id: { name } }).nodes(),
+        ...root.find(j.TSInterfaceDeclaration, { id: { name } }).nodes(),
+      ];
+
+      return declarations.length === 0 || declarations.some(declaration => mayHoldNonJson(declaration, seen));
+    });
+  }
+
+  function keepJsonCodec(path: ASTPath<CallExpression>, [key, options]: Node[]) {
+    const types = path.node.typeParameters ?? path.node.typeArguments;
+
+    if (types == null || key === undefined || !mayHoldNonJson(types)) {
+      return;
+    }
+
+    const codec = 'serializer: JSON.stringify, deserializer: JSON.parse';
+
+    if (options === undefined) {
+      replace(spanOf(key).end, spanOf(key).end, `, { ${codec} }`);
+      return;
+    }
+
+    const { start, end } = spanOf(options);
+
+    if (!j.ObjectExpression.check(options)) {
+      replace(start, start, `{ ${codec}, ...`);
+      replace(end, end, ' }');
+      return;
+    }
+
+    if (!options.properties.some(property => 'key' in property && /^(de)?serializer$/.test(keyName(property.key)))) {
+      replace(start + 1, start + 1, options.properties.length === 0 ? ` ${codec} ` : ` ${codec},`);
+    }
   }
 
   function declaratorOf(path: ASTPath, hook: string) {
@@ -1043,12 +1398,15 @@ export default function transform(file: FileInfo, api: API) {
     });
   }
 
-  const CALL_MIGRATIONS: Record<string, (path: ASTPath, args: Node[]) => void> = {
+  const CALL_MIGRATIONS: Record<string, (path: ASTPath<CallExpression>, args: Node[]) => void> = {
     useInterval: migrateInterval,
     useTimeout: migrateTimeout,
     useCounter: migrateCounter,
     useBooleanState: path => migrateTuple(path, 'useBooleanState'),
-    useStorageState: path => migrateTuple(path, 'useStorageState'),
+    useStorageState: (path, args) => {
+      migrateTuple(path, 'useStorageState');
+      keepJsonCodec(path, args);
+    },
     subscribeKeyboardHeight: (path, [options]) => {
       const object = options !== undefined && unwrap(options);
       const setsImmediate =
@@ -1073,6 +1431,10 @@ export default function transform(file: FileInfo, api: API) {
 
     const args = path.node.arguments as Node[];
 
+    if (hook === 'useVisibilityEvent') {
+      keepImmediateOnCallbackChange(path, args);
+    }
+
     if (hook === undefined || !CHANGED_EXPORTS.has(hook)) {
       return;
     }
@@ -1094,6 +1456,10 @@ export default function transform(file: FileInfo, api: API) {
 
     if (argumentChange !== undefined) {
       moveIntoOptions(path, hook, argumentChange, args);
+
+      if (hook === 'useIntersectionObserver' && args[1] !== undefined) {
+        keepObservingEachRender(path, args[1]);
+      }
       return;
     }
 
