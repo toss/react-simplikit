@@ -37,23 +37,20 @@ export function buildContext<ContextValuesType extends object>(
   const Context = createContext<ContextValuesType | undefined>(defaultContextValues ?? undefined);
 
   function Provider({ children, ...contextValues }: ProviderProps<ContextValuesType>) {
-    const [value, setValue] = useState(contextValues);
+    const [preservedValues, setPreservedValues] = useState(contextValues);
 
-    const entries = Object.entries(contextValues);
-    const previousEntries = Object.entries(value);
+    const keysAndValues = Object.entries(contextValues).flat();
+    const preservedKeysAndValues = Object.entries(preservedValues).flat();
 
     if (
-      entries.length !== previousEntries.length ||
-      entries.some(([key, item], index) => {
-        const [previousKey, previousItem] = previousEntries[index];
-        return key !== previousKey || !Object.is(item, previousItem);
-      })
+      keysAndValues.length !== preservedKeysAndValues.length ||
+      keysAndValues.some((item, index) => !Object.is(item, preservedKeysAndValues[index]))
     ) {
-      setValue(contextValues);
+      setPreservedValues(contextValues);
     }
 
     return (
-      <Context.Provider value={entries.length > 0 ? (value as ContextValuesType) : undefined}>
+      <Context.Provider value={keysAndValues.length > 0 ? (preservedValues as ContextValuesType) : undefined}>
         {children}
       </Context.Provider>
     );
