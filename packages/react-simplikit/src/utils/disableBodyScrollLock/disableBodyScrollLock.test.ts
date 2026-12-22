@@ -40,6 +40,13 @@ describe('disableBodyScrollLock', () => {
     expect(document.body.style.bottom).toBe('');
   });
 
+  it('should leave no inline styles behind after unlock', () => {
+    enableBodyScrollLock();
+    disableBodyScrollLock();
+
+    expect(document.body.style.cssText).toBe('');
+  });
+
   it('should restore scroll position', () => {
     Object.defineProperty(window, 'scrollY', { value: 300 });
 

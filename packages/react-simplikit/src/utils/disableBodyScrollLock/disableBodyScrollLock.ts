@@ -1,20 +1,10 @@
+import {
+  applyScrollLockStyles,
+  BODY_STYLE_ATTR,
+  LOCKED_STYLE_PROPERTIES,
+  SCROLL_POSITION_ATTR,
+} from '../enableBodyScrollLock/enableBodyScrollLock.ts';
 import { isServer } from '../isServer/index.ts';
-
-/**
- * Data attribute key for storing scroll position
- */
-const SCROLL_POSITION_ATTR = 'data-simplikit-scroll-y';
-
-/**
- * Data attribute key for storing the inline styles the lock overrides
- */
-const BODY_STYLE_ATTR = 'data-simplikit-body-style';
-
-/**
- * Inline style properties the lock overrides.
- * `overflow` comes first so that its longhands, which keep a value set only on one axis, are applied after it.
- */
-const LOCKED_STYLE_PROPERTIES = ['overflow', 'overflow-x', 'overflow-y', 'position', 'top', 'left', 'right', 'bottom'];
 
 /**
  * @description
@@ -55,12 +45,7 @@ function restoreBodyStyles(savedScrollY: string): void {
   saved.cssText = body.getAttribute(BODY_STYLE_ATTR) ?? '';
   // The values the lock applied, serialized the same way the body serializes them (e.g. `-0px` becomes `0px`).
   const locked = document.createElement('div').style;
-  locked.overflow = 'hidden';
-  locked.position = 'fixed';
-  locked.top = `-${savedScrollY}px`;
-  locked.left = '0px';
-  locked.right = '0px';
-  locked.bottom = '0px';
+  applyScrollLockStyles(locked, savedScrollY);
 
   // A property that no longer holds the lock value was changed by other code during the lock, so it is left alone.
   // Compare before restoring anything: restoring `overflow` also changes its longhands.
