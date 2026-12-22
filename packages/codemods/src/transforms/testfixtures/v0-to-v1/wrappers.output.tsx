@@ -7,9 +7,11 @@ import DEFAULT_MS from './delay';
 const LEADING = ['leading' as const];
 
 type AreaProps = ComponentProps<typeof ImpressionArea>;
+
 interface BannerProps extends AreaProps {
   title: string;
 }
+
 type SlideProps = (BannerProps | { timeThreshold?: number }) & { index: number };
 type RevealProps = { impressionOptions?: Pick<AreaProps, 'timeThreshold'> };
 
