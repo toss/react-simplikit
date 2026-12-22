@@ -114,14 +114,14 @@ export function useImpressionRef<Element extends HTMLElement>({
 
   return useIntersectionObserver<Element>({
     onIntersect: entry => {
-      if (document.visibilityState === 'hidden') {
-        return;
-      }
-
       const currentRatio = Math.fround(entry.intersectionRatio);
       const isIntersecting = areaThreshold === 0 ? entry.isIntersecting : currentRatio >= Math.fround(areaThreshold);
 
       isIntersectingRef.current = isIntersecting;
+
+      if (document.visibilityState === 'hidden') {
+        return;
+      }
 
       if (isIntersecting) {
         handleElementShown();
