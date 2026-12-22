@@ -1,4 +1,4 @@
-export type Storage = {
+export type StorageAdapter = {
   get(key: string): string | null;
 
   set(key: string, value: string): void;
@@ -8,7 +8,7 @@ export type Storage = {
   clear(): void;
 };
 
-export class MemoStorage implements Storage {
+export class MemoStorage implements StorageAdapter {
   private storage = new Map<string, string>();
 
   public get(key: string) {
@@ -28,7 +28,7 @@ export class MemoStorage implements Storage {
   }
 }
 
-export class LocalStorage implements Storage {
+export class LocalStorage implements StorageAdapter {
   public static canUse(): boolean {
     const TEST_KEY = generateTestKey();
 
@@ -59,7 +59,7 @@ export class LocalStorage implements Storage {
   }
 }
 
-export class SessionStorage implements Storage {
+export class SessionStorage implements StorageAdapter {
   public static canUse(): boolean {
     const TEST_KEY = generateTestKey();
 
@@ -97,20 +97,16 @@ function generateTestKey() {
     .join('');
 }
 
-export function generateStorage(): Storage {
+export function generateStorage(): StorageAdapter {
   if (LocalStorage.canUse()) {
     return new LocalStorage();
   }
   return new MemoStorage();
 }
 
-export function generateSessionStorage(): Storage {
+export function generateSessionStorage(): StorageAdapter {
   if (SessionStorage.canUse()) {
     return new SessionStorage();
   }
   return new MemoStorage();
 }
-
-export const safeLocalStorage = generateStorage();
-
-export const safeSessionStorage = generateSessionStorage();

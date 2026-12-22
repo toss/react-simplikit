@@ -7,12 +7,26 @@ Te resulta útil para componentes superpuestos, como modales y paneles deslizant
 ## Interfaz
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: Object): void;
 ```
 
 ### Parámetros
 
-Esta función no acepta parámetros.
+<Interface
+  name="options"
+  type="Object"
+  description="Opciones para el bloqueo del desplazamiento."
+  :nested="[
+    {
+      name: 'options.enabled',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'true',
+      description:
+        'Indica si se bloquea el desplazamiento del body. Si pasa a <code>false</code>, el bloqueo se libera sin desmontar el componente.',
+    },
+  ]"
+/>
 
 ### Valor de retorno
 
@@ -26,6 +40,19 @@ Esta función no devuelve ningún valor.
 function Modal() {
   useBodyScrollLock();
   return <div className="modal">Contenido del modal</div>;
+}
+```
+
+### Componente superpuesto que sigue montado
+
+```tsx
+function Drawer({ isOpen }: { isOpen: boolean }) {
+  useBodyScrollLock({ enabled: isOpen });
+  return (
+    <aside className={isOpen ? 'drawer open' : 'drawer'}>
+      Contenido del panel
+    </aside>
+  );
 }
 ```
 
@@ -55,5 +82,5 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 
 - **Seguridad en SSR**: El bloqueo se aplica dentro de `useEffect`, que solo se ejecuta en el cliente, por lo que el Hook es seguro durante el renderizado en el servidor.
 - **Limpieza automática**: El bloqueo se libera cuando el componente se desmonta.
-- **Varios modales**: Cuando varios componentes que usan el Hook están montados a la vez, el `body` sigue bloqueado hasta que se desmonte el último. Solo el Hook cuenta sus bloqueos; las llamadas directas a `enableBodyScrollLock` o `disableBodyScrollLock` no se cuentan, así que una llamada directa a `disableBodyScrollLock` desbloquea el `body` de todos modos.
+- **Varios modales**: Cuando varios componentes que usan el Hook mantienen el bloqueo a la vez, el `body` sigue bloqueado hasta que se libere el último bloqueo. Solo el Hook cuenta sus bloqueos, así que llamar directamente a `disableBodyScrollLock` desbloquea el `body` de todos modos.
 - **Cómo funciona el bloqueo**: `enableBodyScrollLock` fija el `body` en su lugar (`position: fixed` con `overflow: hidden`) y guarda la posición de desplazamiento en un atributo de datos; `disableBodyScrollLock` devuelve al `body` los estilos en línea que tenía antes del bloqueo, salvo los que otro código cambió mientras estaba bloqueado, y vuelve de inmediato a la posición guardada, aunque el elemento raíz (`html`) use `scroll-behavior: smooth`.

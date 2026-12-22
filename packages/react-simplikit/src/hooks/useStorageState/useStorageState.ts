@@ -2,10 +2,11 @@ import { SetStateAction, useCallback, useInsertionEffect, useMemo, useRef, useSy
 
 import { usePreservedReference } from '../usePreservedReference/index.ts';
 
-import { safeLocalStorage, Storage } from './storage.ts';
+import { safeLocalStorage } from './safeLocalStorage.ts';
+import { StorageAdapter } from './storage.ts';
 
 type StorageStateOptions<T> = {
-  storage?: Storage;
+  storage?: StorageAdapter;
   defaultValue?: T;
 };
 
@@ -101,7 +102,7 @@ function assertJson(value: unknown, name: string): void {
  * @template T - The type of the stored value.
  * @param {string} key - The key used to store the value in storage.
  * @param {Object} [options] - Configuration options for storage behavior.
- * @param {Storage} [options.storage=localStorage] - The storage type (`localStorage` or `sessionStorage`). Defaults to `localStorage`.
+ * @param {StorageAdapter} [options.storage=safeLocalStorage] - Where the value is stored. Pass `safeSessionStorage` to keep it in `sessionStorage`. Both fall back to memory when the browser storage is unavailable.
  * @param {T} [options.defaultValue] - The initial value if no existing value is found.
  * @param {(value: T) => string} [options.serializer] - Converts the value to a string. Pass it together with `deserializer`.
  * @param {(value: string) => T} [options.deserializer] - Converts the stored string back to a value. Pass it together with `serializer`.

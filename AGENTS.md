@@ -165,7 +165,9 @@ Scope: the hook, component, util or area the change touches (`useToggle`, `docs`
 
 ```bash
 yarn build          # Build all packages (tsdown)
-yarn test           # Run tests (Vitest)
+yarn test           # Lint + format check + typecheck
+yarn test:spec      # Run tests (Vitest)
+yarn test:coverage  # Run tests with the coverage threshold
 yarn fix            # Auto-fix lint + format
 yarn typecheck      # Type check (tsc --noEmit)
 ```

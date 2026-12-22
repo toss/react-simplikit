@@ -3,7 +3,7 @@ export { Separated } from './components/Separated/index.ts';
 export { SwitchCase } from './components/SwitchCase/index.ts';
 export { useAsyncEffect } from './hooks/useAsyncEffect/index.ts';
 export { useAvoidKeyboard } from './hooks/useAvoidKeyboard/index.ts';
-export { useBodyScrollLock } from './hooks/useBodyScrollLock/index.ts';
+export { useBodyScrollLock, type UseBodyScrollLockOptions } from './hooks/useBodyScrollLock/index.ts';
 export { useBooleanState } from './hooks/useBooleanState/index.ts';
 export { useCallbackOnce, useCallbackOncePerRender } from './hooks/useCallbackOnce/index.ts';
 export { useConditionalEffect } from './hooks/useConditionalEffect/index.ts';
@@ -45,7 +45,12 @@ export { useRefEffect } from './hooks/useRefEffect/index.ts';
 export { useSafeAreaInset } from './hooks/useSafeAreaInset/index.ts';
 export { useScrollDirection } from './hooks/useScrollDirection/index.ts';
 export { useSet } from './hooks/useSet/index.ts';
-export { useStorageState } from './hooks/useStorageState/index.ts';
+export {
+  safeLocalStorage,
+  safeSessionStorage,
+  type StorageAdapter,
+  useStorageState,
+} from './hooks/useStorageState/index.ts';
 export { useThrottle } from './hooks/useThrottle/index.ts';
 export { useThrottledCallback } from './hooks/useThrottledCallback/index.ts';
 export { useThrottledState } from './hooks/useThrottledState/index.ts';

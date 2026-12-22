@@ -4,15 +4,15 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'v
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
+import { safeLocalStorage } from './safeLocalStorage.ts';
+import { safeSessionStorage } from './safeSessionStorage.ts';
 import {
   generateSessionStorage,
   generateStorage,
   LocalStorage,
   MemoStorage,
-  safeLocalStorage,
-  safeSessionStorage,
   SessionStorage,
-  Storage,
+  StorageAdapter,
 } from './storage.ts';
 import { useStorageState } from './useStorageState.ts';
 
@@ -146,7 +146,7 @@ describe('Storage', () => {
 
 describe('useStorageState', () => {
   // 공통 테스트 함수
-  const runCommonTests = (storage: Storage) => {
+  const runCommonTests = (storage: StorageAdapter) => {
     it('is safe on server side rendering', () => {
       const result = renderHookSSR.serverOnly(() => useStorageState('test-key', { defaultValue: 'default', storage }));
 
