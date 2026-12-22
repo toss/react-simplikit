@@ -8,6 +8,7 @@ export { useBooleanState } from './hooks/useBooleanState/index.ts';
 export { useCallbackOnce, useCallbackOncePerRender } from './hooks/useCallbackOnce/index.ts';
 export { useConditionalEffect } from './hooks/useConditionalEffect/index.ts';
 export { useControlledState } from './hooks/useControlledState/index.ts';
+export { useCopyToClipboard } from './hooks/useCopyToClipboard/index.ts';
 export { useCounter } from './hooks/useCounter/index.ts';
 export { useDebounce } from './hooks/useDebounce/index.ts';
 export { useDebouncedCallback } from './hooks/useDebouncedCallback/index.ts';
