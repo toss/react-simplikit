@@ -118,8 +118,8 @@ export function useImpressionRef<Element extends HTMLElement>({
         return;
       }
 
-      const currentRatio = entry.intersectionRatio;
-      const isIntersecting = areaThreshold === 0 ? entry.isIntersecting : currentRatio >= areaThreshold;
+      const currentRatio = Math.fround(entry.intersectionRatio);
+      const isIntersecting = areaThreshold === 0 ? entry.isIntersecting : currentRatio >= Math.fround(areaThreshold);
 
       isIntersectingRef.current = isIntersecting;
 

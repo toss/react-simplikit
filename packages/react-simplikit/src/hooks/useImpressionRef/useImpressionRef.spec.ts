@@ -171,6 +171,28 @@ describe('useImpressionRef', () => {
     expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
   });
 
+  it('should call onImpressionStart when the ratio equals areaThreshold in single precision', async () => {
+    const { observerCallback } = await setup({ ...defaultOptions, areaThreshold: 0.7 });
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: Math.fround(0.7) }], null);
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not call onImpressionStart when the ratio is below areaThreshold', async () => {
+    const { observerCallback } = await setup({ ...defaultOptions, areaThreshold: 0.7 });
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.69 }], null);
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(mockOnImpressionStart).not.toHaveBeenCalled();
+  });
+
   it('should handle default options without errors', async () => {
     const { observerCallback } = await setup({});
     await act(async () => {
