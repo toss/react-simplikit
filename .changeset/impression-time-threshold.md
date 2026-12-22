@@ -8,4 +8,4 @@ If the element leaves, or the tab is hidden, before `timeThresholdMs` has passed
 
 An element whose visible ratio is exactly `areaThreshold` is now always counted as visible. Chrome reports the ratio in single precision, so values such as `0.7` or `0.9` could miss it.
 
-If the element enters or leaves the viewport just as the tab is hidden, coming back to the tab now reports its current state. Previously the change was ignored, so `onImpressionStart` could be missed or called for an element that had already left.
+When the tab becomes visible again, the element's current position is checked before `onImpressionStart` is called. Previously a change that happened while the tab was hidden could be ignored, so `onImpressionStart` could be missed or called for an element that had already left.

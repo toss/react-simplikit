@@ -246,6 +246,9 @@ describe('useImpressionRef', () => {
     });
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', writable: true });
     await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    mockInstances[0].observe.mockImplementationOnce(() =>
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null)
+    );
 
     Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
     await act(async () => {
@@ -267,6 +270,9 @@ describe('useImpressionRef', () => {
       document.dispatchEvent(new Event('visibilitychange'));
       observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null);
     });
+    mockInstances[0].observe.mockImplementationOnce(() =>
+      observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null)
+    );
 
     Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
     await act(async () => {
@@ -288,6 +294,9 @@ describe('useImpressionRef', () => {
       document.dispatchEvent(new Event('visibilitychange'));
       observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null);
     });
+    mockInstances[0].observe.mockImplementationOnce(() =>
+      observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null)
+    );
 
     Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
     await act(async () => {
@@ -296,6 +305,22 @@ describe('useImpressionRef', () => {
     });
 
     expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not call any handler on returning to the tab if the element left without a report while it was hidden', async () => {
+    const { observerCallback } = await setup({ ...defaultOptions, timeThresholdMs: 0 });
+    await act(async () => observerCallback([{ isIntersecting: true, intersectionRatio: 0.6 }], null));
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', writable: true });
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    mockInstances[0].observe.mockImplementationOnce(() =>
+      observerCallback([{ isIntersecting: false, intersectionRatio: 0 }], null)
+    );
+
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+
+    expect(mockOnImpressionStart).toHaveBeenCalledTimes(1);
+    expect(mockOnImpressionEnd).toHaveBeenCalledTimes(1);
   });
 
   it('should not call handlers if element is not intersecting on visibility change', async () => {

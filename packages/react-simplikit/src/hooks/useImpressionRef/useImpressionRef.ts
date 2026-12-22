@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { useIntersectionObserver } from '../useIntersectionObserver/index.ts';
 import { usePageVisibilityEffect } from '../usePageVisibilityEffect/index.ts';
@@ -51,7 +51,7 @@ export function useImpressionRef<Element extends HTMLElement>({
   const impressionStartHandler = usePreservedCallback({ callback: onImpressionStart });
   const impressionEndHandler = usePreservedCallback({ callback: onImpressionEnd });
 
-  const isIntersectingRef = useRef(false);
+  const elementRef = useRef<Element | null>(null);
   // Whether the last emitted event was a start. An element that was never impressed can still report `false`
   // (it starts outside the viewport, or the tab is hidden before it ever intersects), so an end needs a start.
   const hasImpressionStartedRef = useRef(false);
@@ -97,31 +97,14 @@ export function useImpressionRef<Element extends HTMLElement>({
     };
   }, []);
 
-  usePageVisibilityEffect({
-    onChange: documentVisible => {
-      if (!isIntersectingRef.current) {
-        return;
-      }
-
-      if (documentVisible === 'visible') {
-        handleElementShown();
-        return;
-      }
-
-      handleElementHidden();
-    },
-  });
-
-  return useIntersectionObserver<Element>({
+  const observeElement = useIntersectionObserver<Element>({
     onIntersect: entry => {
-      const currentRatio = Math.fround(entry.intersectionRatio);
-      const isIntersecting = areaThreshold === 0 ? entry.isIntersecting : currentRatio >= Math.fround(areaThreshold);
-
-      isIntersectingRef.current = isIntersecting;
-
       if (document.visibilityState === 'hidden') {
         return;
       }
+
+      const currentRatio = Math.fround(entry.intersectionRatio);
+      const isIntersecting = areaThreshold === 0 ? entry.isIntersecting : currentRatio >= Math.fround(areaThreshold);
 
       if (isIntersecting) {
         handleElementShown();
@@ -133,4 +116,23 @@ export function useImpressionRef<Element extends HTMLElement>({
     rootMargin,
     threshold: areaThreshold,
   });
+
+  usePageVisibilityEffect({
+    onChange: documentVisible => {
+      if (documentVisible === 'visible') {
+        observeElement(elementRef.current);
+        return;
+      }
+
+      handleElementHidden();
+    },
+  });
+
+  return useCallback(
+    (element: Element | null) => {
+      elementRef.current = element;
+      observeElement(element);
+    },
+    [observeElement]
+  );
 }
