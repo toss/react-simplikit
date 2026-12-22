@@ -18,7 +18,7 @@ codemod를 실행하려면 Node.js 22 이상이 필요해요. 추적하지 않�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-0.4.1보다 낮은 버전을 사용하고 있다면 `--from 0.0.42`처럼 현재 버전을 함께 전달해 주세요. 그래야 codemod가 그 버전의 콜백 실행 시점을 유지할 수 있어요.
+0.4.1보다 낮은 버전을 사용하고 있다면 `--from 0.0.42`처럼 현재 버전을 함께 전달해 주세요. codemod가 해당 버전의 콜백 실행 시점을 유지하도록 코드를 변환해요.
 
 `--dry --print`를 함께 전달하면 파일을 수정하지 않고 변경될 내용만 출력해요. codemod는 `react-simplikit`에서 import한 훅의 호출만 변환해요.
 
