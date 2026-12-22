@@ -18,6 +18,8 @@ codemod를 실행하려면 Node.js 22 이상이 필요해요. 추적하지 않�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+0.4.1보다 낮은 버전에서 업그레이드한다면 `--from 0.0.42`처럼 지금 쓰는 버전을 함께 전달해 주세요. 이 버전들은 일부 콜백을 더 자주 실행했고 codemod는 버전을 알아야 그 동작을 유지할 수 있어요.
+
 `--dry --print`를 함께 전달하면 파일을 수정하지 않고 변경될 내용만 출력해요. codemod는 `react-simplikit`에서 import한 훅의 호출만 변환해요.
 
 이름이 변경된 옵션을 변수에 담아 전달하는 경우처럼 안전하게 변환할 수 없는 코드는 변경하지 않고 `REP` 줄에 파일과 줄 번호를 출력해요. 이 코드는 직접 수정해 주세요. namespace import에서 `const { useTimeout } = simplikit`로 훅을 구조 분해하는 경우처럼 `REP` 줄을 출력하지 않고 변환에서 제외하는 형태도 있어요. 전체 목록은 [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1)에서 확인할 수 있어요.
@@ -63,13 +65,13 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 변경됨                                     | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick`의 옵션 이름이 변경됨                                                       | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-v0은 일부 콜백을 이후 렌더링에서도 다시 실행했지만 v1은 그렇지 않아요. codemod는 이 차이가 영향을 줄 수 있는 호출에 v0의 동작을 유지하는 코드를 추가해요. 다시 실행할 필요가 없다면 추가된 코드를 지우고 v1 호출만 남겨도 돼요.
+오래된 v0 버전은 일부 콜백을 이후 렌더링에서도 다시 실행했지만 v1은 그렇지 않아요. `--from`에 그런 버전을 전달하면 codemod는 이 차이가 영향을 줄 수 있는 호출에 v0의 동작을 유지하는 코드를 추가해요. 다시 실행할 필요가 없다면 추가된 코드를 지우고 v1 호출만 남겨도 돼요.
 
-| 호출                                                        | v0의 콜백 실행 시점                | v1의 콜백 실행 시점                    | codemod의 처리                               |
-| ----------------------------------------------------------- | ---------------------------------- | -------------------------------------- | -------------------------------------------- |
-| `immediate`와 `enabled`를 함께 쓰는 `useInterval`           | `enabled`가 켜질 때마다            | `enabled`가 처음 켜질 때만             | `enabled` 값을 `immediate`에도 전달해요      |
-| 렌더링 중에 만든 옵션 객체를 쓰는 `useIntersectionObserver` | 요소가 보이는 동안 렌더링할 때마다 | 요소의 노출 여부나 옵션 값이 변경될 때 | `.bind(null)`로 렌더링마다 새 ref를 반환해요 |
-| `immediate`를 쓰는 `useVisibilityEvent`                     | 콜백이 변경될 때마다               | 마운트될 때 한 번                      | 즉시 실행하는 부분을 `useEffect`로 옮겨요    |
+| 호출                                                        | 해당하는 v0 버전 | v0의 콜백 실행 시점                | v1의 콜백 실행 시점                    | codemod의 처리                           |
+| ----------------------------------------------------------- | ---------------- | ---------------------------------- | -------------------------------------- | ---------------------------------------- |
+| `immediate`와 `enabled`를 함께 쓰는 `useInterval`           | 0.0.51 미만      | `enabled`가 켜질 때마다            | `enabled`가 처음 켜질 때만             | `enabled` 값을 `immediate`에도 전달      |
+| 렌더링 중에 만든 옵션 객체를 쓰는 `useIntersectionObserver` | 0.3.0 미만       | 요소가 보이는 동안 렌더링할 때마다 | 요소의 노출 여부나 옵션 값이 변경될 때 | `.bind(null)`로 렌더링마다 새 ref를 반환 |
+| `immediate`를 쓰는 `useVisibilityEvent`                     | 0.4.1 미만       | 콜백이 변경될 때마다               | 마운트될 때 한 번                      | 즉시 실행하는 부분을 `useEffect`로 이동  |
 
 콜백이 변경되지 않거나 자신의 상태만 설정하는 경우처럼 다시 실행해도 결과가 같은 호출은 그대로 둬요. 이 방식으로 변환할 수 없는 호출은 `REP` 줄에 출력해요.
 

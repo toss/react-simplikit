@@ -6,6 +6,7 @@ import j, {
   type FileInfo,
   type ObjectExpression,
 } from 'jscodeshift';
+import semver from 'semver';
 
 import { MOBILE_PACKAGE_NAME, ROOT_PACKAGE_NAME } from './utils/constants.ts';
 import { applySplices, lineOf, parseSource, spanOf, type Splice } from './utils/source.ts';
@@ -127,8 +128,9 @@ function unwrap(node: Node): Node {
   return TYPE_WRAPPERS.has(node.type) ? unwrap((node as Node & { expression: Node }).expression) : node;
 }
 
-export default function transform(file: FileInfo, api: API) {
+export default function transform(file: FileInfo, api: API, { from }: { from?: string } = {}) {
   const code = file.source;
+  const eol = code.includes('\r\n') ? '\r\n' : '\n';
 
   if (!code.includes(ROOT_PACKAGE_NAME)) {
     return code;
@@ -164,6 +166,10 @@ export default function transform(file: FileInfo, api: API) {
           .filter(({ node, parent }) => !('key' in parent.node && parent.node.key === node))
       )
     );
+
+  function isUpgradingFromBefore(version: string) {
+    return from !== undefined && semver.lt(from, version);
+  }
 
   function text(node: Node) {
     const { start, end } = spanOf(node);
@@ -239,11 +245,26 @@ export default function transform(file: FileInfo, api: API) {
   function mockEdits(name: string, mock: Node): Splice[] | undefined {
     const changesReturn = Object.hasOwn(TUPLE_ACTIONS, name) || name === 'useCounter';
 
+    if (
+      name === 'useIntersectionObserver' &&
+      isUpgradingFromBefore('0.3.0') &&
+      !(
+        j.Function.check(mock) &&
+        returnedValues(mock).every(value => j.Function.check(value) || /^(vi|jest)\.fn\(/.test(text(value)))
+      )
+    ) {
+      return undefined;
+    }
+
     if (/^(vi|jest)\.fn\(\)$/.test(text(mock))) {
       return changesReturn ? undefined : [];
     }
 
     if (!j.Function.check(mock) || name === 'useCounter') {
+      return undefined;
+    }
+
+    if (changesReturn && mock.returnType != null) {
       return undefined;
     }
 
@@ -720,11 +741,16 @@ export default function transform(file: FileInfo, api: API) {
       const name = keyName(key);
 
       if (name === 'edges' && change.edges === true) {
-        const edgesValue = 'value' in property && unwrap(property.value);
-        const edges = j.ArrayExpression.check(edgesValue) ? edgesValue.elements : [undefined];
+        const passed = 'value' in property ? property.value : property;
+        const declared = initOf(path, passed)?.node;
+        const isLiteralTyped = declared !== undefined && /\bas const\b/.test(text(declared));
+        const edgesValue = unwrap(isLiteralTyped ? declared : passed);
+        const edges = j.ArrayExpression.check(edgesValue)
+          ? edgesValue.elements.map(edge => edge && unwrap(edge))
+          : [undefined];
 
-        if ('value' in property && isPlainReference(property.value) && !containsComment(property)) {
-          const value = text(property.value);
+        if (isPlainReference(passed) && !isLiteralTyped && !containsComment(property)) {
+          const value = text(passed);
 
           replace(
             spanOf(property).start,
@@ -832,14 +858,14 @@ export default function transform(file: FileInfo, api: API) {
     const isImmediate = text(immediate.value);
     const isEnabled = unwrap(enabled.value);
 
-    if (isImmediate === 'false') {
+    if (isImmediate === 'false' || isImmediate === text(enabled.value)) {
       return;
     }
 
-    if (/\buse[A-Z]\w*\(/.test(text(isEnabled))) {
+    if (/\buse[A-Z]\w*[(<]/.test(`${isImmediate} ${text(isEnabled)}`)) {
       report(
         immediate,
-        'useInterval: v1 runs the immediate call only the first time `enabled` turns on. Keep `enabled` in a variable and pass it to `immediate` too.'
+        'useInterval: v1 runs the immediate call only the first time `enabled` turns on. Keep the hook results in variables and pass `enabled` to `immediate` too.'
       );
       return;
     }
@@ -859,7 +885,7 @@ export default function transform(file: FileInfo, api: API) {
     replace(
       spanOf(immediate).start,
       spanOf(immediate).end,
-      `immediate: ${wrap(immediate.value)} && ${wrap(isEnabled)}${isOn ? '' : ' !== false'}`
+      `immediate: ${wrap(isEnabled)}${isOn ? '' : ' !== false'} && ${wrap(immediate.value)}`
     );
   }
 
@@ -883,7 +909,10 @@ export default function transform(file: FileInfo, api: API) {
     if (j.ObjectExpression.check(options)) {
       prependToOptions(callback, options, 'onTick: ');
       renameOptions(path, 'useInterval', { index: 1, renames: { delay: 'delayMs' } }, delay);
-      keepImmediateOnEnable(path, options);
+
+      if (isUpgradingFromBefore('0.0.51')) {
+        keepImmediateOnEnable(path, options);
+      }
       return;
     }
 
@@ -958,7 +987,9 @@ export default function transform(file: FileInfo, api: API) {
   }
 
   function keepObservingEachRender(path: ASTPath<CallExpression>, options: Node) {
-    if (isStable(path, options) || onlySetsOwnState(path.get('arguments', 0))) {
+    const isBound = j.MemberExpression.check(path.parent.node) && text(path.parent.node.property) === 'bind';
+
+    if (isBound || isStable(path, options) || onlySetsOwnState(path.get('arguments', 0))) {
       return;
     }
 
@@ -1007,7 +1038,28 @@ export default function transform(file: FileInfo, api: API) {
       return `${whole.local?.name}.useEffect`;
     }
 
-    const eol = code.includes('\r\n') ? '\r\n' : '\n';
+    const [required] = root
+      .find(j.VariableDeclarator, { init: { callee: { name: 'require' }, arguments: [{ value: 'react' }] } })
+      .filter(path => j.Program.check(path.parent.parent.node))
+      .nodes();
+
+    if (required !== undefined && j.ObjectPattern.check(required.id)) {
+      const property = required.id.properties.find(
+        property => 'key' in property && 'value' in property && keyName(property.key) === 'useEffect'
+      );
+
+      if (property !== undefined && 'value' in property) {
+        return text(property.value);
+      }
+
+      replace(spanOf(required.id).start + 1, spanOf(required.id).start + 1, ' useEffect,');
+      return 'useEffect';
+    }
+
+    if (required !== undefined) {
+      return `${text(required.id)}.useEffect`;
+    }
+
     const [first] = root.find(j.Program).get().node.body;
     const statement =
       declarations.length === 0 ? `const { useEffect } = require('react');` : `import { useEffect } from 'react';`;
@@ -1018,12 +1070,17 @@ export default function transform(file: FileInfo, api: API) {
   }
 
   function keepImmediateOnCallbackChange(path: ASTPath<CallExpression>, [callback, options]: Node[]) {
+    const properties = j.ObjectExpression.check(options) ? options.properties : [];
+    const [property] = properties;
     const immediate =
-      j.ObjectExpression.check(options) && options.properties.length === 1 ? text(options.properties[0]) : undefined;
+      properties.length === 1 && 'value' in property && keyName(property.key) === 'immediate'
+        ? text(property.value)
+        : undefined;
 
     if (
       options === undefined ||
-      immediate === 'immediate: false' ||
+      text(options).replace(/\s/g, '') === '{}' ||
+      immediate === 'false' ||
       isStable(path, callback) ||
       onlySetsOwnState(path.get('arguments', 0))
     ) {
@@ -1035,7 +1092,7 @@ export default function transform(file: FileInfo, api: API) {
     const { start, end } = spanOf(callback);
 
     if (
-      immediate !== 'immediate: true' ||
+      immediate !== 'true' ||
       !j.ExpressionStatement.check(statement.node) ||
       !j.BlockStatement.check(statement.parent.node) ||
       comments.some(
@@ -1052,18 +1109,11 @@ export default function transform(file: FileInfo, api: API) {
 
     effect ||= importEffect();
 
-    const eol = code.includes('\r\n') ? '\r\n' : '\n';
     const indent = code.slice(code.lastIndexOf('\n', outer.start) + 1, outer.start).replace(/\S.*/, '');
-    const isInline = j.Function.check(callback);
-    const declared = initOf(path, callback)?.node ?? callback;
-    const fn =
-      j.CallExpression.check(declared) && /^(React\.)?useCallback$/.test(text(declared.callee))
-        ? declared.arguments[0]
-        : declared;
-    const state = j.Function.check(fn) && fn.params.length === 0 ? '' : 'document.visibilityState';
-    let name = j.Identifier.check(callback) ? callback.name : 'handleVisibilityChange';
+    const isNamed = j.Identifier.check(callback) && !isTypeScript;
+    let name = isNamed ? callback.name : 'handleVisibilityChange';
 
-    for (let count = 2; !j.Identifier.check(callback) && usedNames.has(name); count++) {
+    for (let count = 2; !isNamed && usedNames.has(name); count++) {
       name = `handleVisibilityChange${count}`;
     }
 
@@ -1072,29 +1122,44 @@ export default function transform(file: FileInfo, api: API) {
     const calls = [
       `${text(path.node.callee)}(${name});`,
       `${effect}(() => {`,
-      `  ${name}(${state});`,
-      j.Function.check(declared) ? '});' : `}, [${name}]);`,
+      `  ${name}(document.visibilityState);`,
+      `}, [${name}]);`,
     ].join(`${eol}${indent}`);
 
-    if (j.Identifier.check(callback)) {
+    if (isNamed) {
       replace(outer.start, outer.end, calls);
       return;
     }
 
-    replace(outer.start, start, `const ${name} = `);
+    const type = isTypeScript ? ': (state: DocumentVisibilityState) => void' : '';
+
+    replace(outer.start, start, `const ${name}${type} = `);
     replace(end, outer.end, `;${eol}${indent}${calls}`);
-
-    const param = isInline ? callback.params[0] : undefined;
-
-    if (isTypeScript && j.Identifier.check(param) && param.typeAnnotation == null) {
-      const typed = `${param.name}: DocumentVisibilityState`;
-      const hasParentheses = code.slice(start, spanOf(param).start).includes('(');
-
-      replace(spanOf(param).start, spanOf(param).end, hasParentheses ? typed : `(${typed})`);
-    }
   }
 
   function mayHoldNonJson(node: Node, seen = new Set<string>()): boolean {
+    const holdsNonJson = [
+      j.TSAnyKeyword,
+      j.TSUnknownKeyword,
+      j.TSObjectKeyword,
+      j.TSFunctionType,
+      j.TSMethodSignature,
+      j.TSTypeQuery,
+      j.TSImportType,
+    ].some(type => j(node).find<ASTNode>(type).length > 0);
+    const holdsUndefinedItem = [
+      ...j(node).find(j.TSArrayType).paths(),
+      ...j(node).find(j.TSTupleType).paths(),
+      ...j(node)
+        .find(j.TSTypeReference)
+        .paths()
+        .filter(({ node: { typeName } }) => /^(Readonly)?Array$/.test(text(typeName))),
+    ].some(items => j(items).find(j.TSUndefinedKeyword).length > 0);
+
+    if (holdsNonJson || holdsUndefinedItem) {
+      return true;
+    }
+
     return [
       ...j(node)
         .find(j.TSTypeReference)
@@ -1229,7 +1294,6 @@ export default function transform(file: FileInfo, api: API) {
       return false;
     }
 
-    const eol = code.includes('\r\n') ? '\r\n' : '\n';
     const line = code.slice(code.lastIndexOf('\n', outer.start) + 1);
     const indent = line.slice(0, line.length - line.trimStart().length) + (isArrowBody ? '  ' : '');
     const [value, ...actions] = names;
@@ -1431,7 +1495,7 @@ export default function transform(file: FileInfo, api: API) {
 
     const args = path.node.arguments as Node[];
 
-    if (hook === 'useVisibilityEvent') {
+    if (hook === 'useVisibilityEvent' && isUpgradingFromBefore('0.4.1')) {
       keepImmediateOnCallbackChange(path, args);
     }
 
@@ -1457,7 +1521,7 @@ export default function transform(file: FileInfo, api: API) {
     if (argumentChange !== undefined) {
       moveIntoOptions(path, hook, argumentChange, args);
 
-      if (hook === 'useIntersectionObserver' && args[1] !== undefined) {
+      if (hook === 'useIntersectionObserver' && args[1] !== undefined && isUpgradingFromBefore('0.3.0')) {
         keepObservingEachRender(path, args[1]);
       }
       return;
@@ -1515,7 +1579,7 @@ export default function transform(file: FileInfo, api: API) {
     .forEach(path => {
       let outer: ASTPath = path.parent;
 
-      while (['TaggedTemplateExpression', 'CallExpression', 'MemberExpression'].includes(outer.node.type)) {
+      while (['TaggedTemplateExpression', 'CallExpression'].includes(outer.node.type)) {
         outer = outer.parent;
       }
 
@@ -1538,49 +1602,94 @@ export default function transform(file: FileInfo, api: API) {
       }
     });
 
-  function propsTypeOf(binding: ASTPath) {
-    const { node, parent } = binding;
-    const isWhole = j.Function.check(parent.node);
-    const isRest = parent.node.type === 'RestElement';
-    const owner = isWhole ? node : isRest ? parent.parent.node : undefined;
+  function holdsThreshold(type: Node | null | undefined, seen = new Set<string>()): boolean {
+    if (j.TSTypeLiteral.check(type) || j.TSInterfaceBody.check(type)) {
+      const members = j.TSTypeLiteral.check(type) ? type.members : type.body;
 
-    if (owner === undefined) {
-      return root
-        .find(j.TSPropertySignature, { key: { name: (node as Node & { name: string }).name } })
-        .nodes()
-        .map(text)
-        .join(' ');
+      return members.some(member => 'key' in member && keyName(member.key) === 'timeThreshold');
     }
 
-    const seen = new Set<string>();
-
-    function expand(type: string): string {
-      const names = type.split(/\W+/).filter(name => !seen.has(name));
-
-      names.forEach(name => seen.add(name));
-
-      return [
-        type,
-        ...[...root.find(j.TSTypeAliasDeclaration).nodes(), ...root.find(j.TSInterfaceDeclaration).nodes()]
-          .filter(({ id }) => names.includes(text(id)))
-          .map(declaration => expand(text(declaration))),
-      ].join(' ');
+    if (j.TSIntersectionType.check(type)) {
+      return type.types.some(part => holdsThreshold(part, seen));
     }
 
-    return owner.typeAnnotation == null ? '' : expand(text(owner.typeAnnotation));
-  }
+    if (j.TSUnionType.check(type)) {
+      return type.types.every(part => j.TSUndefinedKeyword.check(part) || holdsThreshold(part, new Set(seen)));
+    }
 
-  function readSpreadThreshold(path: ASTPath, attribute: Node, argument: Node) {
-    const binding = j.Identifier.check(argument) ? declarationOf(path, argument.name) : undefined;
+    if (j.TSParenthesizedType.check(type)) {
+      return holdsThreshold(type.typeAnnotation, seen);
+    }
 
-    if (binding === undefined || !/\b(ImpressionArea|timeThreshold)\b/.test(propsTypeOf(binding))) {
+    if (j.TSTypeQuery.check(type)) {
+      return /\bImpressionArea$/.test(text(type));
+    }
+
+    if (!j.TSTypeReference.check(type) && !j.TSExpressionWithTypeArguments.check(type)) {
       return false;
     }
 
-    const isProps = j.Function.check(binding.parent.node) || binding.parent.node.type === 'RestElement';
-    const { start } = spanOf(attribute);
+    const name = text(j.TSTypeReference.check(type) ? type.typeName : type.expression);
+    const [first, keys] = type.typeParameters?.params ?? [];
+
+    if (keys !== undefined && (name === 'Omit' || name === 'Pick')) {
+      return (
+        /^[\s|]*['"][^<>()]*$/.test(text(keys)) &&
+        (name === 'Pick') === /['"]timeThreshold['"]/.test(text(keys)) &&
+        holdsThreshold(first, seen)
+      );
+    }
+
+    if (/^(React\.)?(ComponentProps(With(out)?Ref)?|PropsWithChildren|Partial|Readonly|Required)$/.test(name)) {
+      return holdsThreshold(first, seen);
+    }
+
+    if (seen.has(text(type))) {
+      return false;
+    }
+
+    seen.add(text(type));
+
+    return [
+      ...root
+        .find(j.TSTypeAliasDeclaration, { id: { name } })
+        .nodes()
+        .map(({ typeAnnotation }) => typeAnnotation),
+      ...root
+        .find(j.TSInterfaceDeclaration, { id: { name } })
+        .nodes()
+        .flatMap(declaration => [declaration.body, ...(declaration.extends ?? [])]),
+    ].some(part => holdsThreshold(part, seen));
+  }
+
+  function migrateSpreadThreshold(path: ASTPath, attribute: Node, argument: Node) {
+    const binding = j.Identifier.check(argument) ? declarationOf(path, argument.name) : undefined;
+
+    if (binding === undefined) {
+      return false;
+    }
+
+    const isRest = binding.parent.node.type === 'RestElement';
+    const isProps = isRest || j.Function.check(binding.parent.node);
+    const annotated: Node[] = isProps
+      ? [isRest ? binding.parent.parent.node : binding.node]
+      : root.find(j.TSPropertySignature, { key: { name: text(argument) } }).nodes();
+
+    if (
+      !annotated.some(
+        node =>
+          'typeAnnotation' in node &&
+          j.TSTypeAnnotation.check(node.typeAnnotation) &&
+          holdsThreshold(node.typeAnnotation.typeAnnotation)
+      )
+    ) {
+      return false;
+    }
+
+    const { start, end } = spanOf(attribute);
 
     replace(start, start, `timeThresholdMs={${text(argument)}${isProps ? '' : '?'}.timeThreshold} `);
+    replace(end, end, ' {...{ timeThreshold: undefined }}');
 
     return true;
   }
@@ -1601,6 +1710,13 @@ export default function transform(file: FileInfo, api: API) {
       attribute => attribute.type === 'JSXAttribute' && attribute.name.name === 'timeThresholdMs'
     );
 
+    const spreads = attributes.filter(
+      attribute =>
+        attribute.type === 'JSXSpreadAttribute' &&
+        !/^stylex\.props\(/.test(text(attribute.argument)) &&
+        !restExcludes(path, attribute.argument, ['timeThreshold'])
+    );
+
     attributes.forEach((attribute, index) => {
       if (attribute.type === 'JSXSpreadAttribute') {
         const { argument } = attribute;
@@ -1608,9 +1724,8 @@ export default function transform(file: FileInfo, api: API) {
         if (
           thresholdAt > index ||
           isMigrated ||
-          /^stylex\.props\(/.test(text(argument)) ||
-          restExcludes(path, argument, ['timeThreshold']) ||
-          (thresholdAt === -1 && readSpreadThreshold(path, attribute, argument))
+          !spreads.includes(attribute) ||
+          (thresholdAt === -1 && spreads.length === 1 && migrateSpreadThreshold(path, attribute, argument))
         ) {
           return;
         }

@@ -16,6 +16,8 @@ Now run `v0-to-v1` from your project root:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+If you upgrade from a version before 0.4.1, pass that version, as in `--from 0.0.42`. Those versions ran some callbacks more often, and the codemod keeps those runs only when it knows the version.
+
 Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`.
 
 Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand. A few forms, such as a hook destructured from a namespace import, as in `const { useTimeout } = simplikit`, are skipped without a report, and the [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) lists them. Run the codemod once on v0 code, because it can rewrite code you already moved to v1 by hand.
@@ -59,13 +61,13 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 | `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-v0 ran some callbacks again on later renders, and v1 does not. The codemod adds code that keeps the v0 behavior where it can matter. If you do not need the extra runs, go back to the plain v1 call.
+Older v0 versions ran some callbacks again on later renders, and v1 does not. When `--from` names one of those versions, the codemod adds code that keeps the v0 behavior where it can matter. If you do not need the extra runs, go back to the plain v1 call.
 
-| Call                                                                   | v0 ran the callback                              | v1 runs it                                     | The codemod                                          |
-| ---------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------- |
-| `useInterval` with `immediate` and `enabled`                           | each time `enabled` turned on                    | the first time `enabled` turns on              | passes the `enabled` value to `immediate` too        |
-| `useIntersectionObserver` with an options object created during render | after every render while the element was visible | when the visibility or an option value changes | returns a new ref on every render with `.bind(null)` |
-| `useVisibilityEvent` with `immediate`                                  | each time the callback changed                   | once on mount                                  | moves the immediate call into a `useEffect`          |
+| Call                                                                   | v0 versions   | v0 ran the callback                              | v1 runs it                                     | The codemod                                          |
+| ---------------------------------------------------------------------- | ------------- | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------- |
+| `useInterval` with `immediate` and `enabled`                           | before 0.0.51 | each time `enabled` turned on                    | the first time `enabled` turns on              | passes the `enabled` value to `immediate` too        |
+| `useIntersectionObserver` with an options object created during render | before 0.3.0  | after every render while the element was visible | when the visibility or an option value changes | returns a new ref on every render with `.bind(null)` |
+| `useVisibilityEvent` with `immediate`                                  | before 0.4.1  | each time the callback changed                   | once on mount                                  | moves the immediate call into a `useEffect`          |
 
 A call is left as is when the extra runs changed nothing, such as a callback that never changes or one that only sets its own state. A call the codemod cannot rewrite this way is printed on a `REP` line.
 

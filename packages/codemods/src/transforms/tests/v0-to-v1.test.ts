@@ -9,8 +9,8 @@ function readFixture(fileName: string) {
   return readFileSync(join(__dirname, '../testfixtures/v0-to-v1', fileName), 'utf8');
 }
 
-function migrate(path: string, source: string, report = vi.fn()) {
-  return transform({ path, source }, { report } as unknown as API);
+function migrate(path: string, source: string, report = vi.fn(), from?: string) {
+  return transform({ path, source }, { report } as unknown as API, { from });
 }
 
 describe('v0-to-v1 — rewrites', () => {
@@ -69,8 +69,8 @@ describe('v0-to-v1 — rewrites', () => {
     const report = vi.fn();
     const expected = readFixture('behavior.output.tsx');
 
-    const output = migrate('behavior.tsx', readFixture('behavior.input.tsx'), report);
-    const secondRun = migrate('behavior.tsx', expected);
+    const output = migrate('behavior.tsx', readFixture('behavior.input.tsx'), report, '0.0.42');
+    const secondRun = migrate('behavior.tsx', expected, report, '0.0.42');
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -651,6 +651,24 @@ describe('v0-to-v1 — manual review', () => {
       `export const Unrelated = ({ ...rest }: DivProps) => <ImpressionArea {...rest} />;`,
       `export const Before = (props: AreaProps) => <ImpressionArea timeThreshold={100} {...props} />;`,
       `export const Called = () => <ImpressionArea {...getProps()} />;`,
+      `export const Omitted = (props: Omit<AreaProps, 'timeThreshold'>) => <ImpressionArea {...props} />;`,
+      `export const Picked = (props: Pick<AreaProps, 'children'>) => <ImpressionArea {...props} />;`,
+      `export const Indexed = ({ ...rest }: { onShow: AreaProps['onImpressionStart'] }) => <ImpressionArea {...rest} />;`,
+      `interface TitleProps { title: string }`,
+      `export const Titled = ({ title, ...rest }: TitleProps) => <ImpressionArea {...rest} />;`,
+      `interface LoopProps extends Partial<LoopProps> { title: string }`,
+      `export const Loop = ({ title, ...rest }: LoopProps) => <ImpressionArea {...rest} />;`,
+      `type Boxed<T> = { area?: T };`,
+      `export const Box = ({ area, ...rest }: Boxed<AreaProps>) => <ImpressionArea {...rest} />;`,
+      `type Either = { kind: 'a'; timeThreshold?: number } | { kind: 'b' };`,
+      `export const One = ({ kind, ...rest }: Either) => <ImpressionArea {...rest} />;`,
+      `type Keys = 'timeThreshold';`,
+      `export const Aliased = (props: Omit<AreaProps, Keys>) => <ImpressionArea {...props} />;`,
+      `export const Loose = (props: any) => <ImpressionArea {...props} />;`,
+      `export const Nested = ({ ...rest }: { area: AreaProps }) => <ImpressionArea {...rest} />;`,
+      `export const Both = ({ area, ...rest }: AreaProps & { area: AreaProps }) => (`,
+      `  <ImpressionArea {...area} {...rest} />`,
+      `);`,
       ``,
     ].join('\n');
 
@@ -658,7 +676,7 @@ describe('v0-to-v1 — manual review', () => {
 
     expect(output).toBe(input.replace('timeThreshold={100}', 'timeThresholdMs={100}'));
     expect(report.mock.calls.map(([message]) => message)).toEqual(
-      [3, 4, 5, 6].map(
+      [3, 4, 5, 6, 7, 8, 9, 11, 13, 15, 17, 19, 20, 21, 23, 23].map(
         line =>
           `line ${line}: ImpressionArea: a \`timeThreshold\` inside these spread props is not renamed. Check it by hand.`
       )
@@ -673,6 +691,7 @@ describe('v0-to-v1 — manual review', () => {
       `const Passed = styled(ImpressionArea)({ height: 10 });`,
       `register(Passed);`,
       `register(styled(ImpressionArea)({ height: 10 }));`,
+      `const Attrs = styled(ImpressionArea).attrs({ timeThreshold: 100 })({ height: 10 });`,
       ``,
     ].join('\n');
 
@@ -680,7 +699,7 @@ describe('v0-to-v1 — manual review', () => {
 
     expect(output).toBe(input);
     expect(report.mock.calls.map(([message]) => message)).toEqual(
-      [2, 3, 5].map(
+      [2, 3, 5, 6].map(
         line =>
           `line ${line}: ImpressionArea is used as a value here. Code that calls or renders it through this value is not migrated; update it by hand.`
       )
@@ -712,6 +731,7 @@ describe('v0-to-v1 — manual review', () => {
     [`() => ({ useStorageState: vi.fn() })`],
     [`() => ({ useStorageState: mocks.useStorageState })`],
     [`() => ({ useStorageState: () => tuple })`],
+    [`() => ({ useStorageState: (): SavedTuple => ['a', set] })`],
     [`() => ({ useStorageState: () => { log(); } })`],
     [`() => ({ useStorageState: () => { return; } })`],
     [`() => ({ useStorageState: () => [...tuple] })`],
@@ -731,7 +751,7 @@ describe('v0-to-v1 — manual review', () => {
     const report = vi.fn();
     const input = `vi.mock('react-simplikit', ${factory});\n`;
 
-    const output = migrate('mock.js', input, report);
+    const output = migrate('mock.ts', input, report);
 
     expect(output).toBe(input);
     expect(report).toHaveBeenCalledOnce();
@@ -1053,7 +1073,7 @@ describe('v0-to-v1 — the effect that keeps the immediate call of useVisibility
       `import { useVisibilityEvent } from 'react-simplikit';`,
     ];
 
-    const output = migrate('ad.jsx', [...imports, ...component].join('\n'));
+    const output = migrate('ad.jsx', [...imports, ...component].join('\n'), vi.fn(), '0.4.0');
 
     expect(output).toBe([...imports, ...migrated('useMount')].join('\n'));
   });
@@ -1061,7 +1081,7 @@ describe('v0-to-v1 — the effect that keeps the immediate call of useVisibility
   it('calls useEffect through a default import of React', () => {
     const imports = [`import React from 'react';`, `import { useVisibilityEvent } from 'react-simplikit';`];
 
-    const output = migrate('ad.jsx', [...imports, ...component].join('\n'));
+    const output = migrate('ad.jsx', [...imports, ...component].join('\n'), vi.fn(), '0.4.0');
 
     expect(output).toBe([...imports, ...migrated('React.useEffect')].join('\n'));
   });
@@ -1069,18 +1089,202 @@ describe('v0-to-v1 — the effect that keeps the immediate call of useVisibility
   it('imports useEffect when the file only imports types from react', () => {
     const imports = [`import type { FC } from 'react';`, `import { useVisibilityEvent } from 'react-simplikit';`];
 
-    const output = migrate('ad.tsx', [...imports, ...component].join('\r\n'));
+    const output = migrate('ad.jsx', [...imports, ...component].join('\r\n'), vi.fn(), '0.4.0');
 
     expect(output).toBe([`import { useEffect } from 'react';`, ...imports, ...migrated('useEffect')].join('\r\n'));
   });
 
-  it('imports useEffect in a file that requires react-simplikit', () => {
+  it('keeps an inline callback in a variable without a type in JavaScript', () => {
+    const imports = [`import { useEffect } from 'react';`, `import { useVisibilityEvent } from 'react-simplikit';`];
+    const input = [
+      ...imports,
+      `function Ad({ load }) {`,
+      `  useVisibilityEvent(state => load(state), { immediate: true });`,
+      `}`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('ad.jsx', input, vi.fn(), '0.4.0');
+
+    expect(output).toBe(
+      [
+        ...imports,
+        `function Ad({ load }) {`,
+        `  const handleVisibilityChange = state => load(state);`,
+        `  useVisibilityEvent(handleVisibilityChange);`,
+        `  useEffect(() => {`,
+        `    handleVisibilityChange(document.visibilityState);`,
+        `  }, [handleVisibilityChange]);`,
+        `}`,
+        ``,
+      ].join('\n')
+    );
+  });
+
+  it('requires useEffect in a file that requires react-simplikit', () => {
     const imports = [`const { useVisibilityEvent } = require('react-simplikit');`];
 
-    const output = migrate('ad.js', [...imports, ...component].join('\n'));
+    const output = migrate('ad.js', [...imports, ...component].join('\n'), vi.fn(), '0.4.0');
 
     expect(output).toBe([`const { useEffect } = require('react');`, ...imports, ...migrated('useEffect')].join('\n'));
   });
+
+  it('imports useEffect when react is only required inside a mock factory', () => {
+    const simplikit = `import { useVisibilityEvent } from 'react-simplikit';`;
+    const mock = `jest.mock('./ad', () => { const React = require('react'); return { Ad: () => React.createElement('div') }; });`;
+    const input = [simplikit, mock, ...component].join('\n');
+
+    const output = migrate('ad.test.jsx', input, vi.fn(), '0.4.0');
+
+    expect(output).toBe([`import { useEffect } from 'react';`, simplikit, mock, ...migrated('useEffect')].join('\n'));
+  });
+
+  it('calls the useEffect the file already requires', () => {
+    const imports = [
+      `const { useState, useEffect: useMount } = require('react');`,
+      `const { useVisibilityEvent } = require('react-simplikit');`,
+    ];
+
+    const output = migrate('ad.js', [...imports, ...component].join('\n'), vi.fn(), '0.4.0');
+
+    expect(output).toBe([...imports, ...migrated('useMount')].join('\n'));
+  });
+
+  it('adds useEffect to the names the file requires from react', () => {
+    const simplikit = `const { useVisibilityEvent } = require('react-simplikit');`;
+    const input = [`const { useState } = require('react');`, simplikit, ...component].join('\n');
+
+    const output = migrate('ad.js', input, vi.fn(), '0.4.0');
+
+    expect(output).toBe(
+      [`const { useEffect, useState } = require('react');`, simplikit, ...migrated('useEffect')].join('\n')
+    );
+  });
+
+  it('calls useEffect through a required React', () => {
+    const imports = [`const React = require('react');`, `const { useVisibilityEvent } = require('react-simplikit');`];
+
+    const output = migrate('ad.js', [...imports, ...component].join('\n'), vi.fn(), '0.4.0');
+
+    expect(output).toBe([...imports, ...migrated('React.useEffect')].join('\n'));
+  });
+});
+
+describe('v0-to-v1 — the version it upgrades from', () => {
+  const input = [
+    `import { useEffect } from 'react';`,
+    `import { useInterval, useIntersectionObserver, useVisibilityEvent } from 'react-simplikit';`,
+    `function useFeed(load, enabled) {`,
+    `  useInterval(load, { delay: 100, immediate: true, enabled });`,
+    `  useVisibilityEvent(load, { immediate: true });`,
+    `  return useIntersectionObserver(load, { threshold: 0 });`,
+    `}`,
+    ``,
+  ].join('\n');
+
+  it('keeps no extra runs without a version or from a version that already runs like v1', () => {
+    const output = migrate('feed.js', input);
+    const latest = migrate('feed.js', input, vi.fn(), '0.4.1');
+
+    expect(output).toContain('immediate: true, enabled }');
+    expect(output).toContain('useVisibilityEvent(load, { immediate: true });');
+    expect(output).not.toContain('.bind(');
+    expect(latest).toBe(output);
+  });
+
+  it('keeps only the immediate call of useVisibilityEvent from 0.3.0', () => {
+    const output = migrate('feed.js', input, vi.fn(), '0.3.0');
+
+    expect(output).toContain('immediate: true, enabled }');
+    expect(output).toContain('}, [load]);');
+    expect(output).not.toContain('.bind(');
+  });
+
+  it('keeps the runs of useIntersectionObserver too from 0.0.51', () => {
+    const output = migrate('feed.js', input, vi.fn(), '0.0.51');
+
+    expect(output).toContain('immediate: true, enabled }');
+    expect(output).toContain('}, [load]);');
+    expect(output).toContain('.bind(');
+  });
+
+  it('keeps the immediate call of useInterval too from 0.0.50', () => {
+    const output = migrate('feed.js', input, vi.fn(), '0.0.50');
+
+    expect(output).toContain('immediate: enabled !== false, enabled }');
+    expect(output).toContain('}, [load]);');
+    expect(output).toContain('.bind(');
+  });
+
+  it.each([[`edges() {}`], [`edges: [, 'leading']`]])('reports %s, which is not a list of edges', option => {
+    const report = vi.fn();
+    const source = `import { useThrottle } from 'react-simplikit';\nconst useRun = run => useThrottle(run, 100, { ${option} });\n`;
+
+    const output = migrate('run.js', source, report);
+
+    expect(output).toBe(source);
+    expect(report).toHaveBeenCalledOnce();
+  });
+
+  it('reports an immediate option of useInterval that calls a hook', () => {
+    const report = vi.fn();
+    const source = [
+      `import { useInterval } from 'react-simplikit';`,
+      `const usePoll = (poll, on) => useInterval(poll, { delay: 100, immediate: useFlag(), enabled: on });`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('poll.js', source, report, '0.0.42');
+
+    expect(output).toContain('immediate: useFlag(), enabled: on }');
+    expect(report).toHaveBeenCalledOnce();
+  });
+
+  it('binds a useIntersectionObserver call it could not migrate only once', () => {
+    const source = [
+      `import { useIntersectionObserver } from 'react-simplikit';`,
+      `function useFeed(load) {`,
+      `  return useIntersectionObserver(`,
+      `    () => load(), // next page`,
+      `    { threshold: 0 }`,
+      `  );`,
+      `}`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('feed.js', source, vi.fn(), '0.0.42');
+    const secondRun = migrate('feed.js', output, vi.fn(), '0.0.42');
+
+    expect(output).toContain('.bind(null');
+    expect(secondRun).toBe(output);
+  });
+
+  it('leaves a useIntersectionObserver mock that returns a function', () => {
+    const report = vi.fn();
+    const mocks = [
+      `vi.mock('react-simplikit', () => ({ useIntersectionObserver: () => vi.fn() }));`,
+      `vi.mock('react-simplikit', () => ({ useIntersectionObserver: () => () => {} }));`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('mock.js', mocks, report, '0.0.42');
+
+    expect(output).toBe(mocks);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([[`vi.fn()`], [`() => ({ current: null })`]])(
+    'reports the useIntersectionObserver mock %s, whose ref the migrated call cannot bind',
+    mock => {
+      const report = vi.fn();
+      const mocks = `vi.mock('react-simplikit', () => ({ useIntersectionObserver: ${mock} }));\n`;
+
+      const output = migrate('mock.js', mocks, report, '0.0.42');
+
+      expect(output).toBe(mocks);
+      expect(report).toHaveBeenCalledOnce();
+    }
+  );
 });
 
 describe('v0-to-v1 — calls whose v0 behavior it cannot keep', () => {
@@ -1089,15 +1293,20 @@ describe('v0-to-v1 — calls whose v0 behavior it cannot keep', () => {
     const input = [
       `import { useInterval } from 'react-simplikit';`,
       `useInterval(tick, { delay: 100, immediate: true, enabled: useVisible() });`,
+      `useInterval(tick, { delay: 100, immediate: true, enabled: useFlag<boolean>('tick') });`,
       ``,
     ].join('\n');
 
-    const output = migrate('interval.ts', input, report);
+    const output = migrate('interval.ts', input, report, '0.0.42');
 
     expect(output).toContain('immediate: true, enabled: useVisible()');
-    expect(report.mock.calls.map(([message]) => message)).toEqual([
-      'line 2: useInterval: v1 runs the immediate call only the first time `enabled` turns on. Keep `enabled` in a variable and pass it to `immediate` too.',
-    ]);
+    expect(output).toContain(`immediate: true, enabled: useFlag<boolean>('tick')`);
+    expect(report.mock.calls.map(([message]) => message)).toEqual(
+      [2, 3].map(
+        line =>
+          `line ${line}: useInterval: v1 runs the immediate call only the first time \`enabled\` turns on. Keep the hook results in variables and pass \`enabled\` to \`immediate\` too.`
+      )
+    );
   });
 
   it('reports observer options that may be a new object on every render', () => {
@@ -1109,7 +1318,7 @@ describe('v0-to-v1 — calls whose v0 behavior it cannot keep', () => {
       ``,
     ].join('\n');
 
-    const output = migrate('observer.js', input, report);
+    const output = migrate('observer.js', input, report, '0.0.42');
 
     expect(output).toContain('useIntersectionObserver({ onIntersect: onSeen, ...options })');
     expect(report.mock.calls.map(([message]) => message)).toEqual(
@@ -1133,7 +1342,7 @@ describe('v0-to-v1 — calls whose v0 behavior it cannot keep', () => {
       ``,
     ].join('\n');
 
-    const output = migrate('visibility.js', input, report);
+    const output = migrate('visibility.js', input, report, '0.0.42');
 
     expect(output).toBe(input);
     expect(report.mock.calls.map(([message]) => message)).toEqual(

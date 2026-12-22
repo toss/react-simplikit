@@ -3,6 +3,7 @@ import { useInterval, useIntersectionObserver, usePreservedCallback, useStorageS
 import { SavedForm } from './forms';
 
 const observerOptions = { rootMargin: '200px' };
+const DEFAULT_VISIT = { at: new Date() };
 
 type Banner = 'welcome' | 'event';
 type ClickedAt = Record<Banner, Date | undefined>;
@@ -28,6 +29,7 @@ export function Timers({ visible, paused, startAt }: Props) {
   useInterval(tick, { delay: 1000, immediate: true, enabled: canTick({ startAt }) });
   useInterval(tick, { delay: 1000, immediate: visible, enabled: !paused });
   useInterval(tick, { delay: 1000, immediate: startAt > 0, enabled: paused });
+  useInterval(tick, { delay: 1000, immediate: visible, enabled: visible });
   useInterval(tick, { delay: 1000, immediate: true });
   useInterval(tick, { delay: 1000, immediate: false, enabled: visible });
 
@@ -72,6 +74,9 @@ export function Ads({ load, log, onShow }: Props) {
   const preserved = usePreservedCallback(() => load());
   const report = () => log();
   const guarded = withGuard(() => load());
+  function refresh() {
+    load();
+  }
 
   useVisibilityEvent(
     state => {
@@ -87,13 +92,16 @@ export function Ads({ load, log, onShow }: Props) {
   useVisibilityEvent(reload, {
     immediate: true,
   });
-  useVisibilityEvent(report, { immediate: true });
+  useVisibilityEvent(report, {immediate:true});
+  useVisibilityEvent(refresh, { immediate: true });
   useVisibilityEvent(guarded, { immediate: true });
+  useVisibilityEvent(useCallback(state => log(state), [log]), { immediate: true });
   useVisibilityEvent(state => setIsVisible(state === 'visible'), { immediate: true });
   useVisibilityEvent(mount, { immediate: true });
   useVisibilityEvent(preserved, { immediate: true });
   useVisibilityEvent(track, { immediate: true });
-  useVisibilityEvent(load, { immediate: false });
+  useVisibilityEvent(load, {immediate:false});
+  useVisibilityEvent(load, {});
   useVisibilityEvent(load);
 
   return null;
@@ -110,6 +118,13 @@ export function Storage<T>({ options }: Props) {
   const [generic] = useStorageState<T>('generic', options);
   const [custom] = useStorageState<Date>('custom', { serializer: String, deserializer: parse });
   const [visits] = useStorageState<Partial<Visit>[]>('visits', { defaultValue: [] });
+  const [visit] = useStorageState<typeof DEFAULT_VISIT>('visit');
+  const [profile] = useStorageState<import('./profile').Profile>('profile');
+  const [payload] = useStorageState<Record<string, unknown>>('payload');
+  const [handlers] = useStorageState<{ close: () => void }>('handlers');
+  const [slots] = useStorageState<Array<string | undefined>>('slots');
+  const [pairs] = useStorageState<{ list: (number | undefined)[]; pair: [string, undefined] }>('pairs');
+  const [note] = useStorageState<{ text: string | undefined }>('note');
   const [untyped] = useStorageState('untyped');
 
   return null;

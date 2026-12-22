@@ -4,7 +4,13 @@ import { ImpressionArea, useBooleanState, useImpressionRef, useInterval, useStor
 import { SECOND } from '@libs/datetime';
 import DEFAULT_MS from './delay';
 
+const LEADING = ['leading' as const];
+
 type AreaProps = ComponentProps<typeof ImpressionArea>;
+interface BannerProps extends AreaProps {
+  title: string;
+}
+type SlideProps = (BannerProps | { timeThreshold?: number }) & { index: number };
 type RevealProps = { impressionOptions?: Pick<AreaProps, 'timeThreshold'> };
 
 export function useDevTools() {
@@ -30,6 +36,10 @@ export function useQueue(options?: QueueOptions) {
   return useThrottle(add, 100, { edges: options?.edges });
 }
 
+export function useLeadingQueue() {
+  return useThrottle(add, 100, { edges: LEADING });
+}
+
 export function useQueueWithout({ edges, ...rest }: QueueOptions) {
   return useThrottle(add, 100, { ...rest });
 }
@@ -39,7 +49,7 @@ export function Segments() {
     mark(view, (e.target as HTMLElement).scrollTop > 0, e.target === e.currentTarget, count);
   }, 100);
 
-  return <div onScroll={e => handleScroll('all', e, 1)} />;
+  return <div onScroll={e => handleScroll('all', e, 1, item)} />;
 }
 
 export function LoggingImpression({ timeThreshold = 500, ...rest }: AreaProps) {
@@ -60,6 +70,22 @@ export function Once(props: AreaProps) {
 
 export function Reveal({ impressionOptions }: RevealProps) {
   return <ImpressionArea {...impressionOptions} />;
+}
+
+export function Narrowed(props: Omit<AreaProps, 'timeThreshold'> & { timeThreshold?: number }) {
+  return <ImpressionArea {...props} />;
+}
+
+export function Banner({ title, ...rest }: BannerProps) {
+  return <ImpressionArea {...rest} />;
+}
+
+export function Loose(rest: Partial<BannerProps> & Partial<AreaProps>) {
+  return <ImpressionArea {...rest} />;
+}
+
+export function Slide({ index, ...rest }: SlideProps) {
+  return <ImpressionArea {...rest} />;
 }
 
 export function Seen(props: AreaProps) {

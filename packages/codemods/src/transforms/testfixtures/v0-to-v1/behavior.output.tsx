@@ -3,6 +3,7 @@ import { useInterval, useIntersectionObserver, usePreservedCallback, useStorageS
 import { SavedForm } from './forms';
 
 const observerOptions = { rootMargin: '200px' };
+const DEFAULT_VISIT = { at: new Date() };
 
 type Banner = 'welcome' | 'event';
 type ClickedAt = Record<Banner, Date | undefined>;
@@ -26,8 +27,9 @@ export function Timers({ visible, paused, startAt }: Props) {
   useInterval({ onTick: tick, delayMs: 1000, immediate: aliased !== false, enabled: aliased });
   useInterval({ onTick: tick, delayMs: 1000, enabled: startAt != null, immediate: startAt != null });
   useInterval({ onTick: tick, delayMs: 1000, immediate: (canTick({ startAt })) !== false, enabled: canTick({ startAt }) });
-  useInterval({ onTick: tick, delayMs: 1000, immediate: visible && (!paused), enabled: !paused });
-  useInterval({ onTick: tick, delayMs: 1000, immediate: (startAt > 0) && paused !== false, enabled: paused });
+  useInterval({ onTick: tick, delayMs: 1000, immediate: (!paused) && visible, enabled: !paused });
+  useInterval({ onTick: tick, delayMs: 1000, immediate: paused !== false && (startAt > 0), enabled: paused });
+  useInterval({ onTick: tick, delayMs: 1000, immediate: visible, enabled: visible });
   useInterval({ onTick: tick, delayMs: 1000, immediate: true });
   useInterval({ onTick: tick, delayMs: 1000, immediate: false, enabled: visible });
 
@@ -71,8 +73,11 @@ export function Ads({ load, log, onShow }: Props) {
   const preserved = usePreservedCallback({ callback: () => load() });
   const report = () => log();
   const guarded = withGuard(() => load());
+  function refresh() {
+    load();
+  }
 
-  const handleVisibilityChange = (state: DocumentVisibilityState) => {
+  const handleVisibilityChange: (state: DocumentVisibilityState) => void = state => {
       if (state === 'visible') {
         load();
       }
@@ -80,39 +85,53 @@ export function Ads({ load, log, onShow }: Props) {
   useVisibilityEvent(handleVisibilityChange);
   useEffect(() => {
     handleVisibilityChange(document.visibilityState);
-  });
-  const handleVisibilityChange2 = (state: DocumentVisibilityState) => log(state);
+  }, [handleVisibilityChange]);
+  const handleVisibilityChange2: (state: DocumentVisibilityState) => void = (state) => log(state);
   useVisibilityEvent(handleVisibilityChange2);
   useEffect(() => {
     handleVisibilityChange2(document.visibilityState);
-  });
-  const handleVisibilityChange3 = () => log();
+  }, [handleVisibilityChange2]);
+  const handleVisibilityChange3: (state: DocumentVisibilityState) => void = () => log();
   useVisibilityEvent(handleVisibilityChange3);
   useEffect(() => {
-    handleVisibilityChange3();
-  });
-  const handleVisibilityChange4 = onShow.current;
+    handleVisibilityChange3(document.visibilityState);
+  }, [handleVisibilityChange3]);
+  const handleVisibilityChange4: (state: DocumentVisibilityState) => void = onShow.current;
   useVisibilityEvent(handleVisibilityChange4);
   useEffect(() => {
     handleVisibilityChange4(document.visibilityState);
   }, [handleVisibilityChange4]);
-  useVisibilityEvent(reload);
+  const handleVisibilityChange5: (state: DocumentVisibilityState) => void = reload;
+  useVisibilityEvent(handleVisibilityChange5);
   useEffect(() => {
-    reload();
-  }, [reload]);
-  useVisibilityEvent(report);
+    handleVisibilityChange5(document.visibilityState);
+  }, [handleVisibilityChange5]);
+  const handleVisibilityChange6: (state: DocumentVisibilityState) => void = report;
+  useVisibilityEvent(handleVisibilityChange6);
   useEffect(() => {
-    report();
-  });
-  useVisibilityEvent(guarded);
+    handleVisibilityChange6(document.visibilityState);
+  }, [handleVisibilityChange6]);
+  const handleVisibilityChange7: (state: DocumentVisibilityState) => void = refresh;
+  useVisibilityEvent(handleVisibilityChange7);
   useEffect(() => {
-    guarded(document.visibilityState);
-  }, [guarded]);
+    handleVisibilityChange7(document.visibilityState);
+  }, [handleVisibilityChange7]);
+  const handleVisibilityChange8: (state: DocumentVisibilityState) => void = guarded;
+  useVisibilityEvent(handleVisibilityChange8);
+  useEffect(() => {
+    handleVisibilityChange8(document.visibilityState);
+  }, [handleVisibilityChange8]);
+  const handleVisibilityChange9: (state: DocumentVisibilityState) => void = useCallback(state => log(state), [log]);
+  useVisibilityEvent(handleVisibilityChange9);
+  useEffect(() => {
+    handleVisibilityChange9(document.visibilityState);
+  }, [handleVisibilityChange9]);
   useVisibilityEvent(state => setIsVisible(state === 'visible'), { immediate: true });
   useVisibilityEvent(mount, { immediate: true });
   useVisibilityEvent(preserved, { immediate: true });
   useVisibilityEvent(track, { immediate: true });
-  useVisibilityEvent(load, { immediate: false });
+  useVisibilityEvent(load, {immediate:false});
+  useVisibilityEvent(load, {});
   useVisibilityEvent(load);
 
   return null;
@@ -129,6 +148,13 @@ export function Storage<T>({ options }: Props) {
   const [generic] = useStorageState<T>('generic', { serializer: JSON.stringify, deserializer: JSON.parse, ...options });
   const [custom] = useStorageState<Date>('custom', { serializer: String, deserializer: parse });
   const [visits] = useStorageState<Partial<Visit>[]>('visits', { defaultValue: [] });
+  const [visit] = useStorageState<typeof DEFAULT_VISIT>('visit', { serializer: JSON.stringify, deserializer: JSON.parse });
+  const [profile] = useStorageState<import('./profile').Profile>('profile', { serializer: JSON.stringify, deserializer: JSON.parse });
+  const [payload] = useStorageState<Record<string, unknown>>('payload', { serializer: JSON.stringify, deserializer: JSON.parse });
+  const [handlers] = useStorageState<{ close: () => void }>('handlers', { serializer: JSON.stringify, deserializer: JSON.parse });
+  const [slots] = useStorageState<Array<string | undefined>>('slots', { serializer: JSON.stringify, deserializer: JSON.parse });
+  const [pairs] = useStorageState<{ list: (number | undefined)[]; pair: [string, undefined] }>('pairs', { serializer: JSON.stringify, deserializer: JSON.parse });
+  const [note] = useStorageState<{ text: string | undefined }>('note');
   const [untyped] = useStorageState('untyped');
 
   return null;

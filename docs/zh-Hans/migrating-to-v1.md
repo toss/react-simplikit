@@ -16,6 +16,8 @@ v1 让 Hook 的接口更容易预测。这些改动大多是机械性的，所�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+如果从 0.4.1 之前的版本升级，请传入当前版本，例如 `--from 0.0.42`。这些版本会更频繁地执行某些回调，codemod 只有知道版本时才会保留这一行为。
+
 加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用。
 
 无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。请手动修复这些代码。少数写法（例如通过 `const { useTimeout } = simplikit` 从命名空间导入中取出 Hook）会被直接跳过而不输出提示，[codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) 列出了这些写法。请只对 v0 代码运行一次 codemod，因为你已经手动改为 v1 的代码可能会被再次改写。
@@ -59,13 +61,13 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-v0 会在之后的渲染中再次执行某些回调，而 v1 不会。对于可能受此影响的调用，codemod 会添加代码来保持 v0 的行为。如果不需要这些额外的执行，可以删除添加的代码，只保留 v1 的调用。
+较早的 v0 版本会在之后的渲染中再次执行某些回调，而 v1 不会。通过 `--from` 传入这些版本时，对于可能受此影响的调用，codemod 会添加代码来保持 v0 的行为。如果不需要这些额外的执行，可以删除添加的代码，只保留 v1 的调用。
 
-| 调用                                                   | v0 执行回调的时机        | v1 执行回调的时机         | codemod 的处理                              |
-| ------------------------------------------------------ | ------------------------ | ------------------------- | ------------------------------------------- |
-| 同时使用 `immediate` 和 `enabled` 的 `useInterval`     | 每次 `enabled` 开启时    | 仅在 `enabled` 首次开启时 | 将 `enabled` 的值也传给 `immediate`         |
-| 使用渲染期间创建的选项对象的 `useIntersectionObserver` | 元素可见期间的每次渲染后 | 可见状态或选项的值变化时  | 通过 `.bind(null)` 在每次渲染时返回新的 ref |
-| 使用 `immediate` 的 `useVisibilityEvent`               | 每次回调变化时           | 仅在挂载时执行一次        | 将立即执行的部分移到 `useEffect` 中         |
+| 调用                                                   | 涉及的 v0 版本 | v0 执行回调的时机        | v1 执行回调的时机         | codemod 的处理                              |
+| ------------------------------------------------------ | -------------- | ------------------------ | ------------------------- | ------------------------------------------- |
+| 同时使用 `immediate` 和 `enabled` 的 `useInterval`     | 0.0.51 之前    | 每次 `enabled` 开启时    | 仅在 `enabled` 首次开启时 | 将 `enabled` 的值也传给 `immediate`         |
+| 使用渲染期间创建的选项对象的 `useIntersectionObserver` | 0.3.0 之前     | 元素可见期间的每次渲染后 | 可见状态或选项的值变化时  | 通过 `.bind(null)` 在每次渲染时返回新的 ref |
+| 使用 `immediate` 的 `useVisibilityEvent`               | 0.4.1 之前     | 每次回调变化时           | 仅在挂载时执行一次        | 将立即执行的部分移到 `useEffect` 中         |
 
 如果再次执行不会改变结果，例如回调始终不变或只设置自身的状态，调用会保持原样。无法以这种方式改写的调用会输出在 `REP` 行中。
 

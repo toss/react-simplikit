@@ -213,6 +213,47 @@ describe('v0-to-v1', () => {
   });
 });
 
+describe('--from', () => {
+  const source = [
+    `import { useInterval } from 'react-simplikit';`,
+    `const usePoll = (poll, enabled) => useInterval(poll, { delay: 100, immediate: true, enabled });`,
+    ``,
+  ].join('\n');
+
+  it('keeps the runs of the version it is given', async () => {
+    const project = await createProject({ 'poll.js': source });
+
+    const result = runCli(['v0-to-v1', project, '--from', '0.0.42']);
+    const contents = await readProjectFile(project, 'poll.js');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toContain('No --from version given');
+    expect(contents).toContain('immediate: enabled !== false, enabled }');
+  });
+
+  it('migrates from the latest v0 and says so without a version', async () => {
+    const project = await createProject({ 'poll.js': source });
+
+    const result = runCli(['v0-to-v1', project]);
+    const contents = await readProjectFile(project, 'poll.js');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('No --from version given');
+    expect(contents).toContain('immediate: true, enabled }');
+  });
+
+  it('exits 1 on a version it cannot read and writes nothing', async () => {
+    const project = await createProject({ 'poll.js': source });
+
+    const result = runCli(['v0-to-v1', project, '--from', '^0.0.42']);
+    const contents = await readProjectFile(project, 'poll.js');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('Invalid --from version: ^0.0.42');
+    expect(contents).toBe(source);
+  });
+});
+
 describe('--dry and --print', () => {
   it('writes nothing and prints no next steps with --dry', async () => {
     const project = await createProject({ 'src/a.ts': MOBILE_IMPORT });

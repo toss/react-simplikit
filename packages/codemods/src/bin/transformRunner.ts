@@ -2,6 +2,7 @@ import execa from 'execa';
 import { statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import prompts from 'prompts';
+import semver from 'semver';
 
 export const TRANSFORMER_INQUIRER_CHOICES = [
   {
@@ -51,6 +52,7 @@ type TransformRunnerOptions = {
   dry?: boolean;
   print?: boolean;
   force?: boolean;
+  from?: string;
   jscodeshift?: string;
 };
 
@@ -101,6 +103,11 @@ export async function transformRunner(transform?: string, path?: string, options
     directory = res.path;
   }
 
+  if (options?.from !== undefined && semver.valid(options.from) === null) {
+    console.error(`Invalid --from version: ${options.from}. Pass a full version, such as 0.0.42.`);
+    process.exit(1);
+  }
+
   const args: string[] = [];
 
   if (options?.dry === true) {
@@ -108,6 +115,9 @@ export async function transformRunner(transform?: string, path?: string, options
   }
   if (options?.print === true) {
     args.push('--print');
+  }
+  if (options?.from !== undefined) {
+    args.push(`--from=${options.from}`);
   }
   args.push('--no-babel');
   args.push('--fail-on-error');
@@ -158,6 +168,12 @@ export async function transformRunner(transform?: string, path?: string, options
 
   args.push('--transform', join(transformerDirectory, `${transformer}.cjs`));
   args.push(stats.isDirectory() ? '.' : basename(target));
+
+  if (transformer === 'v0-to-v1' && options?.from === undefined) {
+    console.log(
+      'No --from version given, so calls are migrated from the behavior of 0.4.1 and later. Pass --from <version> when you upgrade from an older one.'
+    );
+  }
 
   console.log(`Executing command: jscodeshift ${args.join(' ')}`);
 

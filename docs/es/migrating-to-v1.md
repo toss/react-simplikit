@@ -16,6 +16,8 @@ Ahora ejecuta `v0-to-v1` desde la raíz de tu proyecto:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+Si actualizas desde una versión anterior a la 0.4.1, indícala, por ejemplo con `--from 0.0.42`. Esas versiones ejecutaban algunos callbacks más veces y el codemod solo mantiene esas ejecuciones si conoce la versión.
+
 Añade `--dry --print` para ver los cambios sin escribir archivos. El codemod solo modifica las llamadas importadas desde `react-simplikit`.
 
 El código que el codemod no puede reescribir con seguridad, como las opciones con claves renombradas pasadas en una variable, se queda como está y aparece en una línea `REP` con su archivo y su número de línea. Corrígelo a mano. Algunas formas, como un Hook tomado de una importación de espacio de nombres con `const { useTimeout } = simplikit`, se omiten sin aviso, y el [README del codemod](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) las enumera. Ejecuta el codemod una sola vez sobre código de v0, porque puede reescribir código que ya pasaste a v1 a mano.
@@ -59,13 +61,13 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 | `edges` pasa a ser `leading` y `trailing` en los Hooks de throttle                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | Las opciones de `useDoubleClick` cambian de nombre                                                    | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-v0 volvía a ejecutar algunos callbacks en renderizados posteriores y v1 no lo hace. El codemod añade código que mantiene el comportamiento de v0 donde esa diferencia puede importar. Si no necesitas esas ejecuciones adicionales, quita ese código y deja solo la llamada de v1.
+Las versiones antiguas de v0 volvían a ejecutar algunos callbacks en renderizados posteriores y v1 no lo hace. Cuando `--from` indica una de esas versiones, el codemod añade código que mantiene el comportamiento de v0 donde esa diferencia puede importar. Si no necesitas esas ejecuciones adicionales, quita ese código y deja solo la llamada de v1.
 
-| Llamada                                                                           | Cuándo ejecutaba v0 el callback                              | Cuándo lo ejecuta v1                                  | Qué hace el codemod                                          |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------ |
-| `useInterval` con `immediate` y `enabled`                                         | cada vez que `enabled` se activaba                           | la primera vez que `enabled` se activa                | pasa el valor de `enabled` también a `immediate`             |
-| `useIntersectionObserver` con un objeto de opciones creado durante el renderizado | después de cada renderizado mientras el elemento era visible | cuando cambia la visibilidad o el valor de una opción | devuelve una ref nueva en cada renderizado con `.bind(null)` |
-| `useVisibilityEvent` con `immediate`                                              | cada vez que cambiaba el callback                            | una vez al montar                                     | mueve la ejecución inmediata a un `useEffect`                |
+| Llamada                                                                           | Versiones de v0     | Cuándo ejecutaba v0 el callback                              | Cuándo lo ejecuta v1                                  | Qué hace el codemod                                          |
+| --------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------ |
+| `useInterval` con `immediate` y `enabled`                                         | anteriores a 0.0.51 | cada vez que `enabled` se activaba                           | la primera vez que `enabled` se activa                | pasa el valor de `enabled` también a `immediate`             |
+| `useIntersectionObserver` con un objeto de opciones creado durante el renderizado | anteriores a 0.3.0  | después de cada renderizado mientras el elemento era visible | cuando cambia la visibilidad o el valor de una opción | devuelve una ref nueva en cada renderizado con `.bind(null)` |
+| `useVisibilityEvent` con `immediate`                                              | anteriores a 0.4.1  | cada vez que cambiaba el callback                            | una vez al montar                                     | mueve la ejecución inmediata a un `useEffect`                |
 
 Una llamada se queda como está cuando volver a ejecutar el callback no cambia nada, por ejemplo si este nunca cambia o solo actualiza su propio estado. Las llamadas que el codemod no puede reescribir así aparecen en una línea `REP`.
 
