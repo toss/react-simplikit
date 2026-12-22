@@ -12,7 +12,9 @@ React utility hooks/components library. Two published packages and an agent plug
 
 ```bash
 yarn build          # Build all packages (tsdown)
-yarn test           # Run tests (Vitest)
+yarn test           # Lint + format check + typecheck
+yarn test:spec      # Run tests (Vitest)
+yarn test:coverage  # Run tests with the coverage threshold
 yarn fix            # Auto-fix lint + format (ESLint + Prettier)
 yarn typecheck      # Type check (tsc --noEmit) - alias: yarn run test:type
 yarn changeset      # Create a changeset
@@ -112,7 +114,7 @@ Never initialize state with browser API calls (causes hydration mismatch).
 - **Test file name**: `<name>.test.ts`; older folders still use `<name>.spec.ts` — keep whichever the folder has
 - **SSR pattern**:
   ```ts
-  import { renderHookSSR } from '../utils/renderHookSSR';
+  import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
   it('is safe on server side rendering', () => {
     const result = renderHookSSR.serverOnly(() => useHookName());
     expect(result.current).toBeDefined();
@@ -139,9 +141,8 @@ Format: `<type>(<scope>): <description>`
 
 ## PR Checklist
 
-- [ ] Tests pass (`yarn test`)
-- [ ] Lint/format pass (`yarn fix`)
-- [ ] 100% coverage maintained
+- [ ] Lint, format and types pass (`yarn test`)
+- [ ] Tests pass with 100% coverage (`yarn test:coverage`)
 - [ ] JSDoc with `@description` + `@example`
 - [ ] Changeset added (if user-facing change)
 

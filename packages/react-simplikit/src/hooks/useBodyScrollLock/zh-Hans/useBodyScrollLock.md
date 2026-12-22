@@ -5,12 +5,26 @@
 ## 接口
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: Object): void;
 ```
 
 ### 参数
 
-此函数不接受任何参数。
+<Interface
+  name="options"
+  type="Object"
+  description="滚动锁定的选项。"
+  :nested="[
+    {
+      name: 'options.enabled',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'true',
+      description:
+        '是否锁定 body 滚动。设为 <code>false</code> 时，无需卸载组件即可解除锁定。',
+    },
+  ]"
+/>
 
 ### 返回值
 
@@ -27,25 +41,36 @@ function Modal() {
 }
 ```
 
-### 多个模态框 - 单一锁定模式
+### 保持挂载的覆盖层
 
 ```tsx
-// Lock once at the parent level instead of in every overlapping modal
-function BodyScrollLock() {
-  useBodyScrollLock();
-  return null;
+function Drawer({ isOpen }: { isOpen: boolean }) {
+  useBodyScrollLock({ enabled: isOpen });
+  return (
+    <aside className={isOpen ? 'drawer open' : 'drawer'}>Drawer content</aside>
+  );
 }
+```
 
-function App() {
-  const hasModal = showModal1 || showModal2;
+### 嵌套模态框
+
+```tsx
+// 每个覆盖层各自锁定；关闭对话框后，只要模态框仍然打开，body 就保持锁定
+function Modal() {
+  useBodyScrollLock();
+  const [confirming, setConfirming] = useState(false);
 
   return (
-    <>
-      {hasModal && <BodyScrollLock />}
-      {showModal1 && <Modal1 />}
-      {showModal2 && <Modal2 />}
-    </>
+    <div className="modal">
+      <button onClick={() => setConfirming(true)}>Delete</button>
+      {confirming && <ConfirmDialog onClose={() => setConfirming(false)} />}
+    </div>
   );
+}
+
+function ConfirmDialog({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock();
+  return <button onClick={onClose}>Cancel</button>;
 }
 ```
 
@@ -53,5 +78,5 @@ function App() {
 
 - **SSR 安全性**：锁定是在 `useEffect` 内应用的，该 effect 只在客户端运行，因此此 Hook 在服务端渲染期间是安全的。
 - **自动清理**：当组件卸载时，锁会被释放。
-- **多个模态框**：当多个模态框重叠时，应在父级锁定一次，而不是在每个模态框中分别锁定，以避免冲突并保持行为一致。
+- **多个模态框**：当多个使用此 Hook 的组件同时持有锁时，`body` 会一直保持锁定，直到最后一个锁被释放。只有此 Hook 会对锁计数，因此直接调用 `disableBodyScrollLock` 无论如何都会解除 `body` 的锁定。
 - **锁定方式**：`enableBodyScrollLock` 将 `body` 固定在原位（`position: fixed` 配合 `overflow: hidden`），并将滚动位置保存在 data 属性中；`disableBodyScrollLock` 会还原锁定前 `body` 上的内联样式（锁定期间被其他代码修改的样式保持不变），并立即回到保存的位置，即使根元素（`html`）设置了 `scroll-behavior: smooth`。

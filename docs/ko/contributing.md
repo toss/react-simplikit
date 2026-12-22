@@ -66,7 +66,7 @@ JSDoc 주석은 `@description`과 `@example`을 반드시 포함해야 하고, �
      * @param {string} company.name - Name of the company.
      * @param {string} [company.address] - Address of the company.
      * @param {Object} [paymentMethod] - Payment information of the user.
-     * @param {string} [paymentMethod.type] - Payment method.
+     * @param {string} paymentMethod.type - Payment method.
      * @param {string} [paymentMethod.number] - Card or account number.
      *   -- Card or account number without `-`.
      *   -- If the number is a card number, it should be 15 or 16 digits.

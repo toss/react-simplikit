@@ -7,12 +7,26 @@ It is useful for overlay components such as modals and drawers that must keep th
 ## Interface
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: Object): void;
 ```
 
 ### Parameters
 
-This function does not accept any parameters.
+<Interface
+  name="options"
+  type="Object"
+  description="Options for the scroll lock."
+  :nested="[
+    {
+      name: 'options.enabled',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'true',
+      description:
+        'Whether to lock body scroll. Setting it to <code>false</code> releases the lock without unmounting the component.',
+    },
+  ]"
+/>
 
 ### Return Value
 
@@ -29,25 +43,36 @@ function Modal() {
 }
 ```
 
-### Multiple modals - single lock pattern
+### Overlay that stays mounted
 
 ```tsx
-// Lock once at the parent level instead of in every overlapping modal
-function BodyScrollLock() {
-  useBodyScrollLock();
-  return null;
+function Drawer({ isOpen }: { isOpen: boolean }) {
+  useBodyScrollLock({ enabled: isOpen });
+  return (
+    <aside className={isOpen ? 'drawer open' : 'drawer'}>Drawer content</aside>
+  );
 }
+```
 
-function App() {
-  const hasModal = showModal1 || showModal2;
+### Nested modals
+
+```tsx
+// Each overlay locks on its own; closing the dialog keeps the body locked while the modal is open
+function Modal() {
+  useBodyScrollLock();
+  const [confirming, setConfirming] = useState(false);
 
   return (
-    <>
-      {hasModal && <BodyScrollLock />}
-      {showModal1 && <Modal1 />}
-      {showModal2 && <Modal2 />}
-    </>
+    <div className="modal">
+      <button onClick={() => setConfirming(true)}>Delete</button>
+      {confirming && <ConfirmDialog onClose={() => setConfirming(false)} />}
+    </div>
   );
+}
+
+function ConfirmDialog({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock();
+  return <button onClick={onClose}>Cancel</button>;
 }
 ```
 
@@ -55,5 +80,5 @@ function App() {
 
 - **SSR safety**: The lock is applied inside `useEffect`, which only runs on the client, so the hook is safe during server-side rendering.
 - **Automatic cleanup**: The lock is released when the component unmounts.
-- **Multiple modals**: When several modals overlap, lock once at the parent level instead of in each modal to avoid conflicts and keep the behaviour consistent.
+- **Multiple modals**: When several components using the hook hold the lock at once, the `body` stays locked until the last lock is released. Only the hook counts its locks, so calling `disableBodyScrollLock` directly unlocks the `body` regardless.
 - **How it locks**: `enableBodyScrollLock` fixes the `body` in place (`position: fixed` with `overflow: hidden`) and saves the scroll position in a data attribute; `disableBodyScrollLock` puts back the inline styles the `body` had before the lock, except those other code changed while it was locked, and jumps back to the saved position, even when the root element (`html`) has `scroll-behavior: smooth`.

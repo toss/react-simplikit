@@ -3,11 +3,12 @@ export { Separated } from './components/Separated/index.ts';
 export { SwitchCase } from './components/SwitchCase/index.ts';
 export { useAsyncEffect } from './hooks/useAsyncEffect/index.ts';
 export { useAvoidKeyboard } from './hooks/useAvoidKeyboard/index.ts';
-export { useBodyScrollLock } from './hooks/useBodyScrollLock/index.ts';
+export { useBodyScrollLock, type UseBodyScrollLockOptions } from './hooks/useBodyScrollLock/index.ts';
 export { useBooleanState } from './hooks/useBooleanState/index.ts';
 export { useCallbackOnce, useCallbackOncePerRender } from './hooks/useCallbackOnce/index.ts';
 export { useConditionalEffect } from './hooks/useConditionalEffect/index.ts';
 export { useControlledState } from './hooks/useControlledState/index.ts';
+export { useCopyToClipboard } from './hooks/useCopyToClipboard/index.ts';
 export { useCounter } from './hooks/useCounter/index.ts';
 export { useDebounce } from './hooks/useDebounce/index.ts';
 export { useDebouncedCallback } from './hooks/useDebouncedCallback/index.ts';
@@ -26,6 +27,7 @@ export { useList } from './hooks/useList/index.ts';
 export { useLoading } from './hooks/useLoading/index.ts';
 export { useLongPress } from './hooks/useLongPress/index.ts';
 export { useMap } from './hooks/useMap/index.ts';
+export { useMediaQuery } from './hooks/useMediaQuery/index.ts';
 export {
   type ConnectionType,
   type EffectiveConnectionType,

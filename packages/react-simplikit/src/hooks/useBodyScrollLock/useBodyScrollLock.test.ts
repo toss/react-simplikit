@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { disableBodyScrollLock } from '../../utils/disableBodyScrollLock/index.ts';
+
 import { useBodyScrollLock } from './useBodyScrollLock.ts';
 
 describe('useBodyScrollLock', () => {
@@ -88,5 +90,155 @@ describe('useBodyScrollLock', () => {
 
     expect(document.body.style.overflowY).toBe('scroll');
     expect(document.body.style.position).toBe('relative');
+  });
+
+  it('should keep the body locked until the last overlapping hook unmounts', () => {
+    Object.defineProperty(window, 'scrollY', { value: 300 });
+
+    const outer = renderHook(() => useBodyScrollLock());
+    const inner = renderHook(() => useBodyScrollLock());
+    inner.unmount();
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.style.top).toBe('-300px');
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    outer.unmount();
+
+    expect(document.body.style.position).toBe('');
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 300, left: 0, behavior: 'instant' });
+  });
+
+  it('should keep the body locked when the first hook unmounts before the second', () => {
+    const first = renderHook(() => useBodyScrollLock());
+    const second = renderHook(() => useBodyScrollLock());
+    first.unmount();
+
+    expect(document.body.style.position).toBe('fixed');
+
+    second.unmount();
+
+    expect(document.body.style.position).toBe('');
+  });
+
+  it('should not leave the lock count behind after the last unmount', () => {
+    const first = renderHook(() => useBodyScrollLock());
+    const second = renderHook(() => useBodyScrollLock());
+
+    expect(document.body.getAttribute('data-simplikit-scroll-lock-count')).toBe('2');
+
+    second.unmount();
+    first.unmount();
+
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
+  });
+
+  it('should lock again when another hook mounts after a direct disableBodyScrollLock call', () => {
+    const first = renderHook(() => useBodyScrollLock());
+    disableBodyScrollLock();
+
+    expect(document.body.style.position).toBe('');
+
+    const second = renderHook(() => useBodyScrollLock());
+
+    expect(document.body.style.position).toBe('fixed');
+
+    second.unmount();
+    first.unmount();
+
+    expect(document.body.style.position).toBe('');
+  });
+
+  it('should treat an invalid lock count as no lock', () => {
+    document.body.setAttribute('data-simplikit-scroll-lock-count', 'invalid');
+
+    const first = renderHook(() => useBodyScrollLock());
+    const second = renderHook(() => useBodyScrollLock());
+
+    expect(document.body.getAttribute('data-simplikit-scroll-lock-count')).toBe('2');
+
+    first.unmount();
+
+    expect(document.body.style.position).toBe('fixed');
+
+    second.unmount();
+
+    expect(document.body.style.position).toBe('');
+  });
+
+  it('should not lock while enabled is false', () => {
+    const { unmount } = renderHook(() => useBodyScrollLock({ enabled: false }));
+
+    expect(document.body.style.position).toBe('');
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
+
+    unmount();
+
+    expect(document.body.style.position).toBe('');
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('should lock when enabled turns true and release when it turns false', () => {
+    Object.defineProperty(window, 'scrollY', { value: 300 });
+
+    const { rerender, unmount } = renderHook(({ enabled }) => useBodyScrollLock({ enabled }), {
+      initialProps: { enabled: false },
+    });
+
+    rerender({ enabled: true });
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.style.top).toBe('-300px');
+
+    rerender({ enabled: false });
+
+    expect(document.body.style.position).toBe('');
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 300, left: 0, behavior: 'instant' });
+
+    unmount();
+
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('should lock again at the current scroll position when enabled turns true again', () => {
+    Object.defineProperty(window, 'scrollY', { value: 100 });
+
+    const { rerender } = renderHook(({ enabled }) => useBodyScrollLock({ enabled }), {
+      initialProps: { enabled: true },
+    });
+
+    rerender({ enabled: false });
+    Object.defineProperty(window, 'scrollY', { value: 500 });
+    rerender({ enabled: true });
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.style.top).toBe('-500px');
+
+    rerender({ enabled: false });
+
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 500, left: 0, behavior: 'instant' });
+  });
+
+  it('should release only its own lock when enabled turns false while another hook holds the lock', () => {
+    const other = renderHook(() => useBodyScrollLock());
+    const { rerender, unmount } = renderHook(({ enabled }) => useBodyScrollLock({ enabled }), {
+      initialProps: { enabled: true },
+    });
+
+    rerender({ enabled: false });
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.getAttribute('data-simplikit-scroll-lock-count')).toBe('1');
+
+    unmount();
+
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.getAttribute('data-simplikit-scroll-lock-count')).toBe('1');
+
+    other.unmount();
+
+    expect(document.body.style.position).toBe('');
+    expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
   });
 });
