@@ -184,6 +184,23 @@ describe('buildContext', () => {
       expect(console.error).not.toHaveBeenCalled();
     });
 
+    it('should provide a changed value', () => {
+      const { Provider, Consumer, onRender } = setup();
+      const { rerender } = render(
+        <Provider a={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider a={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ a: 2 });
+    });
+
     it('should follow a key change when the value stays the same', () => {
       const { Provider, Consumer, onRender } = setup();
       const { rerender } = render(
