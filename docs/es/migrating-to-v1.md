@@ -61,7 +61,7 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 | `edges` pasa a ser `leading` y `trailing` en los Hooks de throttle                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | Las opciones de `useDoubleClick` cambian de nombre                                                    | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-Las versiones anteriores a la 0.4.1 ejecutan los siguientes callbacks más veces que v1. Con `--from`, el codemod añade código que mantiene los momentos de ejecución de la versión indicada. Si te basta con los de v1, ejecútalo sin `--from`.
+Las versiones anteriores a la 0.4.1 ejecutan los siguientes callbacks más veces que v1. Con `--from`, el codemod añade código que mantiene los momentos de ejecución de la versión indicada. Si no necesitas mantener los momentos de ejecución de v0, omite `--from`.
 
 | Callback                                                                          | Versiones de v0     | Cuándo lo ejecuta v0                                        | Cuándo lo ejecuta v1                                  |
 | --------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
@@ -91,7 +91,7 @@ Con estos cambios el código sigue igual pero se comporta de otra forma, así qu
 
 Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado.
 
-Cuando el argumento de tipo contiene un tipo que JSON no puede representar, como `Date`, o un tipo declarado en otro archivo, el codemod mantiene el comportamiento de v0 pasando `JSON.stringify` y `JSON.parse` como `serializer` y `deserializer`. Revisa a mano las llamadas sin argumento de tipo y los números que puedan ser `NaN`.
+Cuando el argumento de tipo contiene un tipo que JSON no puede representar, como `Date`, o un tipo declarado en otro archivo, el codemod mantiene el comportamiento de v0 pasando `JSON.stringify` y `JSON.parse` como `serializer` y `deserializer`. Revisa a mano las llamadas sin argumento de tipo y las que puedan guardar `NaN`.
 
 ### `subscribeKeyboardHeight` ejecuta el callback de inmediato
 

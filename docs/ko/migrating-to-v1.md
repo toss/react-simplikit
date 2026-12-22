@@ -65,15 +65,15 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 변경됨                                     | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick`의 옵션 이름이 변경됨                                                       | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-0.4.1보다 낮은 버전은 아래 콜백을 v1보다 자주 실행해요. `--from`을 전달하면 codemod가 그 버전의 실행 시점을 유지하는 코드를 추가해요. v1의 실행 시점으로 충분하다면 `--from` 없이 실행해 주세요.
+0.4.1보다 낮은 버전에서는 아래 콜백이 v1보다 더 자주 실행돼요. `--from`으로 버전을 전달하면 codemod가 해당 버전의 실행 시점을 유지하는 코드를 추가해요. v0의 실행 시점을 유지할 필요가 없다면 `--from`을 생략해 주세요.
 
-| 콜백                                                          | 해당하는 v0 버전 | v0의 실행 시점                     | v1의 실행 시점                         |
-| ------------------------------------------------------------- | ---------------- | ---------------------------------- | -------------------------------------- |
-| `enabled`를 함께 전달한 `useInterval`의 `immediate` 실행      | 0.0.51 미만      | `enabled`가 켜질 때마다            | `enabled`가 처음 켜질 때만             |
-| 렌더링 중에 만든 옵션 객체를 전달한 `useIntersectionObserver` | 0.3.0 미만       | 요소가 보이는 동안 렌더링할 때마다 | 요소의 노출 여부나 옵션 값이 변경될 때 |
-| `useVisibilityEvent`의 `immediate` 실행                       | 0.4.1 미만       | 콜백이 변경될 때마다               | 마운트될 때 한 번                      |
+| 콜백                                                            | 해당하는 v0 버전 | v0의 실행 시점                     | v1의 실행 시점                         |
+| --------------------------------------------------------------- | ---------------- | ---------------------------------- | -------------------------------------- |
+| `enabled`를 함께 전달한 `useInterval`의 `immediate` 실행        | 0.0.51 미만      | 활성화될 때마다                    | 처음 활성화될 때만                     |
+| 렌더링 중에 생성한 옵션 객체를 전달한 `useIntersectionObserver` | 0.3.0 미만       | 요소가 노출된 동안 렌더링될 때마다 | 요소의 노출 여부나 옵션 값이 변경될 때 |
+| `useVisibilityEvent`의 `immediate` 실행                         | 0.4.1 미만       | 콜백이 변경될 때마다               | 마운트될 때 한 번                      |
 
-콜백을 다시 실행해도 결과가 같은 호출에는 코드를 추가하지 않아요. 코드를 추가할 수 없는 호출은 `REP` 줄에 출력해요.
+콜백을 다시 실행해도 결과가 같은 호출에는 codemod가 실행 시점을 유지하는 코드를 추가하지 않아요. 이 코드를 추가할 수 없는 호출은 `REP` 줄에 출력해요.
 
 ## 3. 직접 확인할 변경
 
@@ -101,7 +101,7 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 
 `refresh`는 이제 저장된 문자열이 변경되지 않았더라도 값을 다시 역직렬화해요.
 
-타입 인자에 `Date`처럼 JSON으로 표현할 수 없는 타입이나 다른 파일에서 선언한 타입이 있으면 codemod가 `serializer`와 `deserializer`에 `JSON.stringify`와 `JSON.parse`를 전달해 v0의 동작을 유지해요. 타입 인자가 없는 호출과 `NaN`이 될 수 있는 숫자는 직접 확인해 주세요.
+타입 인자에 `Date`처럼 JSON으로 표현할 수 없는 타입이나 다른 파일에서 선언한 타입이 포함되어 있으면 codemod가 `serializer`와 `deserializer`에 `JSON.stringify`와 `JSON.parse`를 전달해 v0의 동작을 유지해요. 타입 인자가 없는 호출과 `NaN`을 저장할 수 있는 호출은 직접 확인해 주세요.
 
 ### 구독 직후 콜백을 실행하는 `subscribeKeyboardHeight`
 

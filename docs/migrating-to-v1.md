@@ -61,7 +61,7 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 | `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-Versions before 0.4.1 run the callbacks below more often than v1. With `--from`, the codemod adds code that keeps the timing of the version you pass. Leave `--from` out if the v1 timing is enough for you.
+Versions before 0.4.1 run the callbacks below more often than v1. With `--from`, the codemod adds code that keeps the timing of the version you pass. Leave `--from` out if you do not need to keep the v0 timing.
 
 | Callback                                                               | v0 versions   | When v0 runs it                                 | When v1 runs it                                |
 | ---------------------------------------------------------------------- | ------------- | ----------------------------------------------- | ---------------------------------------------- |
@@ -91,7 +91,7 @@ These changes keep the same code but behave differently, so no codemod can make 
 
 Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed.
 
-When the type argument holds a type JSON cannot hold, such as `Date`, or a type declared in another file, the codemod keeps the v0 behavior by passing `JSON.stringify` and `JSON.parse` as `serializer` and `deserializer`. Check calls without a type argument, and numbers that can be `NaN`, by hand.
+When the type argument holds a type JSON cannot hold, such as `Date`, or a type declared in another file, the codemod keeps the v0 behavior by passing `JSON.stringify` and `JSON.parse` as `serializer` and `deserializer`. Check calls without a type argument, and calls that can store `NaN`, by hand.
 
 ### `subscribeKeyboardHeight` calls back immediately
 

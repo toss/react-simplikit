@@ -61,7 +61,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-0.4.1 之前的版本会比 v1 更频繁地执行下列回调。传入 `--from` 后，codemod 会添加代码来保持该版本的执行时机。如果 v1 的执行时机已经能满足你的需求，则无需传入 `--from`。
+0.4.1 之前的版本会比 v1 更频繁地执行下列回调。传入 `--from` 后，codemod 会添加代码来保持你所传版本的执行时机。如果不需要保持 v0 的执行时机，可以省略 `--from`。
 
 | 回调                                                       | 涉及的 v0 版本 | v0 的执行时机            | v1 的执行时机             |
 | ---------------------------------------------------------- | -------------- | ------------------------ | ------------------------- |
@@ -91,7 +91,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 
 不传 `serializer` 和 `deserializer` 时，如果设置的值无法用 JSON 表示，例如 `Date`、`Map`、`NaN` 或包含函数的对象，现在会抛出错误并指出该值所在的路径。`defaultValue` 也会在挂载时以同样的方式检查，即使存储中已经有值。存储这类值时，请同时传入 `serializer` 和 `deserializer`。两者必须一起传入，只传其中一个会产生类型错误，并在运行时被忽略。状态的类型也从 `Serializable<T>` 改为 `T`，所以传入 `defaultValue: null` 时，`useStorageState<string | null>` 的状态类型从 `string` 变为 `string | null`。现在即使存储的字符串没有变化，`refresh` 也会重新反序列化该值。
 
-如果类型参数包含 `Date` 这类 JSON 无法表示的类型，或在其他文件中声明的类型，codemod 会将 `JSON.stringify` 和 `JSON.parse` 作为 `serializer` 和 `deserializer` 传入，以保持 v0 的行为。没有类型参数的调用，以及可能为 `NaN` 的数字，请手动检查。
+如果类型参数包含 `Date` 这类 JSON 无法表示的类型，或在其他文件中声明的类型，codemod 会将 `JSON.stringify` 和 `JSON.parse` 作为 `serializer` 和 `deserializer` 传入，以保持 v0 的行为。没有类型参数的调用，以及可能存储 `NaN` 的调用，请手动检查。
 
 ### `subscribeKeyboardHeight` 会立即调用回调
 
