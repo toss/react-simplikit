@@ -38,7 +38,7 @@ Apply:
 npx @react-simplikit/codemods@latest <transform> .
 ```
 
-Upgrading `v0-to-v1` from a version before `0.4.1`: read the installed version from the lockfile and pass it. Those versions ran some callbacks more often than v1, and the codemod keeps those runs only when it knows the version:
+For `v0-to-v1`, read the installed version from the lockfile. If it is before `0.4.1`, pass it so the codemod keeps running callbacks when that version did:
 
 ```bash
 npx @react-simplikit/codemods@latest v0-to-v1 . --from 0.0.42

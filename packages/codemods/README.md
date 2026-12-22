@@ -83,7 +83,7 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 Run `mobile-to-root` first if the project still imports `@react-simplikit/mobile`.
 
-When you upgrade from a version before 0.4.1, pass it with `--from`, as in `--from 0.0.42`. Those versions ran some callbacks more often than v1, and the transform keeps those runs only for the version you name. Without `--from` it migrates from the behavior of 0.4.1 and later.
+If you use a version before 0.4.1, pass it with `--from`, as in `--from 0.0.42`, to [keep running your callbacks when that version did](#what---from-keeps).
 
 ### What it changes
 
@@ -121,14 +121,22 @@ It also:
 - treats an imported `useInterval` delay as a number in TypeScript files, where the type checker rejects it if it is an options object
 - narrows a DOM `Event` parameter of a `useThrottle` or `useDebounce` callback to the members it reads, as in `Pick<Event, 'target'>`, when a JSX handler calls it. v0 accepted a React event there and v1 does not
 - destructures the return value of a state hook even when the hook is called with spread arguments
-- with `--from` a version before 0.0.51, passes the `enabled` value of `useInterval` to `immediate` too, as in `immediate: enabled !== false`. Those versions ran the immediate call each time `enabled` turned on, and v1 runs it only the first time
-- with `--from` a version before 0.3.0, adds `.bind(null)` to `useIntersectionObserver` when its options object is created during render. Those versions observed the element again on every render there, which infinite scroll on a short list relies on, and v1 compares the options by value. With React Compiler, options spread from another object, as in `{ ...options }`, are not observed again when only the identity of that object changes
-- with `--from` a version before 0.4.1, moves the immediate call of `useVisibilityEvent(callback, { immediate: true })` into a `useEffect`. Those versions ran it each time the callback changed, and v1 runs it once
-- leaves those `useIntersectionObserver` and `useVisibilityEvent` calls as they are when the extra runs changed nothing: the options or the callback stay the same between renders, or the callback only sets a `useState` value that no other code sets
 - passes `serializer: JSON.stringify, deserializer: JSON.parse` to `useStorageState<T>` when `T` holds a type that is not plain JSON, such as `Date`, `unknown` or a function, or one declared outside the file. v0 stored those values, and v1 throws without both functions
 - edits by offset like `mobile-to-root`, so the rest of the file keeps its formatting
 
 Run it on v0 code. Running it again on its own output changes nothing, but it can mistake code you already moved to v1 by hand for v0: an options object passed in a variable to `useTimeout` or another hook that now takes its callback, comparer or delay as an option, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter.
+
+### What `--from` keeps
+
+Older versions ran some callbacks more often than v1. The transform adds code that keeps those runs for the version you pass. Without `--from` it migrates from the behavior of 0.4.1 and later.
+
+- Before 0.0.51, `useInterval` made the immediate call each time `enabled` turned on, not only the first time. The transform passes the `enabled` value to `immediate` too, as in `immediate: enabled !== false`
+- Before 0.3.0, `useIntersectionObserver` observed the element again on every render when its options object was created during render. Infinite scroll on a short list relies on this. The transform adds `.bind(null)`, which returns a new ref on every render
+- Before 0.4.1, `useVisibilityEvent(callback, { immediate: true })` made the immediate call each time the callback changed, not only once. The transform moves that call into a `useEffect`
+
+The last two calls get no extra code when running the callback again changes nothing: the options or the callback stay the same between renders, or the callback only sets a `useState` value that no other code sets.
+
+With React Compiler, options spread from another object, as in `{ ...options }`, are not observed again when only the identity of that object changes.
 
 ### What it skips without a report
 
@@ -146,12 +154,17 @@ Each of these prints a `REP` line with the file and line:
 - A `useInterval` delay that may be a number or an options object, such as a name declared with `let`, or an imported constant in a JavaScript file
 - A comment or parentheses between the arguments it moves into an options object, or a `useInterval` options object wrapped in parentheses or a type assertion
 - A destructuring or an `edges` value that holds a comment, which a rewrite would drop
-- A state hook whose return value is not destructured in place: returned from a custom hook that declares a return type or already uses the names `value`, `setValue` or `refresh`, kept in one variable, typed, destructured with a default or an array rest element, a `useCounter` rest element without `count`, or a `useCounter` destructuring that reads `count` twice
-- An `edges` value that is neither a variable nor an array of `'leading'` and `'trailing'`, and spread props on `<ImpressionArea>` when the file does not show whether they hold a `timeThreshold`, or when more than one of them may
-- A `vi.mock` or `jest.mock` factory it cannot read, one that declares a return type, or with `--from` an older version one whose `useIntersectionObserver` does not return a function, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
+- A state hook whose return value is not destructured in place: kept in one variable, typed, destructured with a default or an array rest element, a `useCounter` rest element without `count`, or a `useCounter` destructuring that reads `count` twice
+- A custom hook that returns a state hook directly and declares a return type or already uses the names `value`, `setValue` or `refresh`
+- An `edges` value that is neither a variable nor an array of `'leading'` and `'trailing'`
+- Spread props on `<ImpressionArea>` when the file does not show whether they hold a `timeThreshold`, or when more than one of them may
+- A `vi.mock` or `jest.mock` factory it cannot read or that declares a return type, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
 - A changed API used as a value instead of called or rendered, such as `const alias = useTimeout`, `[close].map(useTimeout)`, an exported `styled(ImpressionArea)` or `module.exports = { useTimeout }`, since what calls or renders it through that value is not migrated
 - A `subscribeKeyboardHeight` call that does not set `immediate` in an object literal, since v1 calls back right after subscribing
-- With `--from` an older version, a `useInterval` whose `immediate` or `enabled` option calls a hook, a `useIntersectionObserver` whose options may be a new object on every render, such as a parameter, and an immediate `useVisibilityEvent` that is not a statement of its own, holds a comment or takes its options in a variable, since v1 runs their callback less often
+- With `--from`, a call whose extra runs it cannot keep:
+  - a `useInterval` whose `immediate` or `enabled` option calls a hook
+  - a `useIntersectionObserver` whose options may be a new object on every render, such as a parameter, or whose mock does not return a function
+  - an immediate `useVisibilityEvent` that is not a statement of its own, holds a comment or takes its options in a variable
 - A re-export of a changed API, including `export default` or `export =` of an imported name, the namespace or a namespace member and `export * from 'react-simplikit'`, since files importing it from there are not migrated, and `import simplikit = require('react-simplikit')` and `import('react-simplikit')`, which it does not follow
 - A file that still imports or re-exports `@react-simplikit/mobile`
 

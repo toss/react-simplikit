@@ -16,7 +16,7 @@ Now run `v0-to-v1` from your project root:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-If you upgrade from a version before 0.4.1, pass that version, as in `--from 0.0.42`. Those versions ran some callbacks more often, and the codemod keeps those runs only when it knows the version.
+If you use a version before 0.4.1, pass it too, as in `--from 0.0.42`. The codemod needs it to keep running your callbacks when that version did.
 
 Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`.
 
@@ -61,15 +61,15 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 | `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-Older v0 versions ran some callbacks again on later renders, and v1 does not. When `--from` names one of those versions, the codemod adds code that keeps the v0 behavior where it can matter. If you do not need the extra runs, go back to the plain v1 call.
+Versions before 0.4.1 run the callbacks below more often than v1. With `--from`, the codemod adds code that keeps the timing of the version you pass. Leave `--from` out if the v1 timing is enough for you.
 
-| Call                                                                   | v0 versions   | v0 ran the callback                              | v1 runs it                                     | The codemod                                          |
-| ---------------------------------------------------------------------- | ------------- | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------- |
-| `useInterval` with `immediate` and `enabled`                           | before 0.0.51 | each time `enabled` turned on                    | the first time `enabled` turns on              | passes the `enabled` value to `immediate` too        |
-| `useIntersectionObserver` with an options object created during render | before 0.3.0  | after every render while the element was visible | when the visibility or an option value changes | returns a new ref on every render with `.bind(null)` |
-| `useVisibilityEvent` with `immediate`                                  | before 0.4.1  | each time the callback changed                   | once on mount                                  | moves the immediate call into a `useEffect`          |
+| Callback                                                               | v0 versions   | When v0 runs it                                 | When v1 runs it                                |
+| ---------------------------------------------------------------------- | ------------- | ----------------------------------------------- | ---------------------------------------------- |
+| The `immediate` run of `useInterval` with `enabled`                    | before 0.0.51 | each time `enabled` turns on                    | only the first time `enabled` turns on         |
+| `useIntersectionObserver` with an options object created during render | before 0.3.0  | after every render while the element is visible | when the visibility or an option value changes |
+| The `immediate` run of `useVisibilityEvent`                            | before 0.4.1  | each time the callback changes                  | once on mount                                  |
 
-A call is left as is when the extra runs changed nothing, such as a callback that never changes or one that only sets its own state. A call the codemod cannot rewrite this way is printed on a `REP` line.
+A call gets no extra code when running the callback again changes nothing. A call the codemod cannot add the code to is printed on a `REP` line.
 
 ## 3. What to check by hand
 
@@ -91,7 +91,7 @@ These changes keep the same code but behave differently, so no codemod can make 
 
 Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed.
 
-In TypeScript, the codemod passes `JSON.stringify` and `JSON.parse`, which is what v0 used, when the type argument holds a type such as `Date` or a type declared in another file. Check a call without a type argument, and a number that can be `NaN`, by hand.
+When the type argument holds a type JSON cannot hold, such as `Date`, or a type declared in another file, the codemod keeps the v0 behavior by passing `JSON.stringify` and `JSON.parse` as `serializer` and `deserializer`. Check calls without a type argument, and numbers that can be `NaN`, by hand.
 
 ### `subscribeKeyboardHeight` calls back immediately
 

@@ -16,7 +16,7 @@ v1 让 Hook 的接口更容易预测。这些改动大多是机械性的，所�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-如果从 0.4.1 之前的版本升级，请传入当前版本，例如 `--from 0.0.42`。这些版本会更频繁地执行某些回调，codemod 只有知道版本时才会保留这一行为。
+如果你使用的是 0.4.1 之前的版本，请同时传入当前版本，例如 `--from 0.0.42`。codemod 需要它来保持该版本执行回调的时机。
 
 加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用。
 
@@ -61,15 +61,15 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-较早的 v0 版本会在之后的渲染中再次执行某些回调，而 v1 不会。通过 `--from` 传入这些版本时，对于可能受此影响的调用，codemod 会添加代码来保持 v0 的行为。如果不需要这些额外的执行，可以删除添加的代码，只保留 v1 的调用。
+0.4.1 之前的版本会比 v1 更频繁地执行下列回调。传入 `--from` 后，codemod 会添加代码来保持该版本的执行时机。如果 v1 的执行时机已经能满足你的需求，则无需传入 `--from`。
 
-| 调用                                                   | 涉及的 v0 版本 | v0 执行回调的时机        | v1 执行回调的时机         | codemod 的处理                              |
-| ------------------------------------------------------ | -------------- | ------------------------ | ------------------------- | ------------------------------------------- |
-| 同时使用 `immediate` 和 `enabled` 的 `useInterval`     | 0.0.51 之前    | 每次 `enabled` 开启时    | 仅在 `enabled` 首次开启时 | 将 `enabled` 的值也传给 `immediate`         |
-| 使用渲染期间创建的选项对象的 `useIntersectionObserver` | 0.3.0 之前     | 元素可见期间的每次渲染后 | 可见状态或选项的值变化时  | 通过 `.bind(null)` 在每次渲染时返回新的 ref |
-| 使用 `immediate` 的 `useVisibilityEvent`               | 0.4.1 之前     | 每次回调变化时           | 仅在挂载时执行一次        | 将立即执行的部分移到 `useEffect` 中         |
+| 回调                                                       | 涉及的 v0 版本 | v0 的执行时机            | v1 的执行时机             |
+| ---------------------------------------------------------- | -------------- | ------------------------ | ------------------------- |
+| 同时传入 `enabled` 时，`useInterval` 的 `immediate` 执行   | 0.0.51 之前    | 每次 `enabled` 开启时    | 仅在 `enabled` 首次开启时 |
+| 选项对象在渲染期间创建时，`useIntersectionObserver` 的回调 | 0.3.0 之前     | 元素可见期间的每次渲染后 | 可见状态或选项的值变化时  |
+| `useVisibilityEvent` 的 `immediate` 执行                   | 0.4.1 之前     | 每次回调变化时           | 仅在挂载时执行一次        |
 
-如果再次执行不会改变结果，例如回调始终不变或只设置自身的状态，调用会保持原样。无法以这种方式改写的调用会输出在 `REP` 行中。
+如果再次执行回调不会带来任何变化，codemod 就不会为对应的调用添加代码。无法添加代码的调用会输出在 `REP` 行中。
 
 ## 3. 需要手动检查的内容
 
@@ -91,7 +91,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 
 不传 `serializer` 和 `deserializer` 时，如果设置的值无法用 JSON 表示，例如 `Date`、`Map`、`NaN` 或包含函数的对象，现在会抛出错误并指出该值所在的路径。`defaultValue` 也会在挂载时以同样的方式检查，即使存储中已经有值。存储这类值时，请同时传入 `serializer` 和 `deserializer`。两者必须一起传入，只传其中一个会产生类型错误，并在运行时被忽略。状态的类型也从 `Serializable<T>` 改为 `T`，所以传入 `defaultValue: null` 时，`useStorageState<string | null>` 的状态类型从 `string` 变为 `string | null`。现在即使存储的字符串没有变化，`refresh` 也会重新反序列化该值。
 
-在 TypeScript 中，如果类型参数包含 `Date` 之类的类型或在其他文件中声明的类型，codemod 会传入 v0 所使用的 `JSON.stringify` 和 `JSON.parse`。没有类型参数的调用，以及可能为 `NaN` 的数字，请手动检查。
+如果类型参数包含 `Date` 这类 JSON 无法表示的类型，或在其他文件中声明的类型，codemod 会将 `JSON.stringify` 和 `JSON.parse` 作为 `serializer` 和 `deserializer` 传入，以保持 v0 的行为。没有类型参数的调用，以及可能为 `NaN` 的数字，请手动检查。
 
 ### `subscribeKeyboardHeight` 会立即调用回调
 
