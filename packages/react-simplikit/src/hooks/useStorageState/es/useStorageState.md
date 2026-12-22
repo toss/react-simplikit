@@ -30,7 +30,7 @@ function useStorageState<T>(
   :nested="[
     {
       name: 'options.storage',
-      type: 'Storage',
+      type: 'StorageAdapter',
       required: false,
       defaultValue: 'safeLocalStorage',
       description:

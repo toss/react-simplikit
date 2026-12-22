@@ -45,7 +45,12 @@ export { useRefEffect } from './hooks/useRefEffect/index.ts';
 export { useSafeAreaInset } from './hooks/useSafeAreaInset/index.ts';
 export { useScrollDirection } from './hooks/useScrollDirection/index.ts';
 export { useSet } from './hooks/useSet/index.ts';
-export { safeLocalStorage, safeSessionStorage, useStorageState } from './hooks/useStorageState/index.ts';
+export {
+  safeLocalStorage,
+  safeSessionStorage,
+  type StorageAdapter,
+  useStorageState,
+} from './hooks/useStorageState/index.ts';
 export { useThrottle } from './hooks/useThrottle/index.ts';
 export { useThrottledCallback } from './hooks/useThrottledCallback/index.ts';
 export { useThrottledState } from './hooks/useThrottledState/index.ts';

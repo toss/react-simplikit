@@ -12,7 +12,7 @@ import {
   LocalStorage,
   MemoStorage,
   SessionStorage,
-  Storage,
+  StorageAdapter,
 } from './storage.ts';
 import { useStorageState } from './useStorageState.ts';
 
@@ -146,7 +146,7 @@ describe('Storage', () => {
 
 describe('useStorageState', () => {
   // 공통 테스트 함수
-  const runCommonTests = (storage: Storage) => {
+  const runCommonTests = (storage: StorageAdapter) => {
     it('is safe on server side rendering', () => {
       const result = renderHookSSR.serverOnly(() => useStorageState('test-key', { defaultValue: 'default', storage }));
 
