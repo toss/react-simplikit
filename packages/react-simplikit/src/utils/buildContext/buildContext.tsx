@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useMemo } from 'react';
+import { createContext, ReactNode, useContext, useState } from 'react';
 
 type ProviderProps<ContextValuesType> = (ContextValuesType & { children: ReactNode }) | { children: ReactNode };
 
@@ -37,19 +37,26 @@ export function buildContext<ContextValuesType extends object>(
   const Context = createContext<ContextValuesType | undefined>(defaultContextValues ?? undefined);
 
   function Provider({ children, ...contextValues }: ProviderProps<ContextValuesType>) {
-    // Without `'use no memo'`, React Compiler throws when `panicThreshold` is not `'none'`:
-    // it bails on any function carrying a React ESLint suppression, and the
-    // `react-hooks/exhaustive-deps` suppression below is unavoidable — the dependency list
-    // is a spread of runtime values, which the compiler also rejects as a non-literal array.
-    'use no memo';
+    const [value, setValue] = useState(contextValues);
 
-    const value = useMemo(
-      () => (Object.keys(contextValues).length > 0 ? (contextValues as ContextValuesType) : undefined),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [...Object.values(contextValues)]
+    const entries = Object.entries(contextValues);
+    const previousEntries = Object.entries(value);
+
+    if (
+      entries.length !== previousEntries.length ||
+      entries.some(([key, item], index) => {
+        const [previousKey, previousItem] = previousEntries[index];
+        return key !== previousKey || !Object.is(item, previousItem);
+      })
+    ) {
+      setValue(contextValues);
+    }
+
+    return (
+      <Context.Provider value={entries.length > 0 ? (value as ContextValuesType) : undefined}>
+        {children}
+      </Context.Provider>
     );
-
-    return <Context.Provider value={value}>{children}</Context.Provider>;
   }
 
   Provider.displayName = `${contextName}Provider`;
