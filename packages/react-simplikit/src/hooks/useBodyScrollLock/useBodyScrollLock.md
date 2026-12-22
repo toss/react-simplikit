@@ -7,12 +7,26 @@ It is useful for overlay components such as modals and drawers that must keep th
 ## Interface
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: Object): void;
 ```
 
 ### Parameters
 
-This function does not accept any parameters.
+<Interface
+  name="options"
+  type="Object"
+  description="Options for the scroll lock."
+  :nested="[
+    {
+      name: 'options.enabled',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'true',
+      description:
+        'Whether to lock body scroll. Setting it to <code>false</code> releases the lock without unmounting the component.',
+    },
+  ]"
+/>
 
 ### Return Value
 
@@ -26,6 +40,17 @@ This function does not return anything.
 function Modal() {
   useBodyScrollLock();
   return <div className="modal">Modal content</div>;
+}
+```
+
+### Overlay that stays mounted
+
+```tsx
+function Drawer({ isOpen }: { isOpen: boolean }) {
+  useBodyScrollLock({ enabled: isOpen });
+  return (
+    <aside className={isOpen ? 'drawer open' : 'drawer'}>Drawer content</aside>
+  );
 }
 ```
 
@@ -55,5 +80,5 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 
 - **SSR safety**: The lock is applied inside `useEffect`, which only runs on the client, so the hook is safe during server-side rendering.
 - **Automatic cleanup**: The lock is released when the component unmounts.
-- **Multiple modals**: When several components using the hook are mounted at once, the `body` stays locked until the last of them unmounts. Only the hook counts its locks; calling `enableBodyScrollLock` or `disableBodyScrollLock` directly is not counted, so a direct `disableBodyScrollLock` call still unlocks the `body`.
+- **Multiple modals**: When several components using the hook hold the lock at once, the `body` stays locked until the last lock is released. Only the hook counts its locks, so calling `disableBodyScrollLock` directly unlocks the `body` regardless.
 - **How it locks**: `enableBodyScrollLock` fixes the `body` in place (`position: fixed` with `overflow: hidden`) and saves the scroll position in a data attribute; `disableBodyScrollLock` puts back the inline styles the `body` had before the lock, except those other code changed while it was locked, and jumps back to the saved position, even when the root element (`html`) has `scroll-behavior: smooth`.

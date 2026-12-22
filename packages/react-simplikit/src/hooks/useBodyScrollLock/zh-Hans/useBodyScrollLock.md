@@ -5,12 +5,26 @@
 ## 接口
 
 ```ts
-function useBodyScrollLock(): void;
+function useBodyScrollLock(options?: Object): void;
 ```
 
 ### 参数
 
-此函数不接受任何参数。
+<Interface
+  name="options"
+  type="Object"
+  description="滚动锁定的选项。"
+  :nested="[
+    {
+      name: 'options.enabled',
+      type: 'boolean',
+      required: false,
+      defaultValue: 'true',
+      description:
+        '是否锁定 body 滚动。设为 <code>false</code> 时，无需卸载组件即可解除锁定。',
+    },
+  ]"
+/>
 
 ### 返回值
 
@@ -24,6 +38,17 @@ function useBodyScrollLock(): void;
 function Modal() {
   useBodyScrollLock();
   return <div className="modal">Modal content</div>;
+}
+```
+
+### 保持挂载的覆盖层
+
+```tsx
+function Drawer({ isOpen }: { isOpen: boolean }) {
+  useBodyScrollLock({ enabled: isOpen });
+  return (
+    <aside className={isOpen ? 'drawer open' : 'drawer'}>Drawer content</aside>
+  );
 }
 ```
 
@@ -53,5 +78,5 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 
 - **SSR 安全性**：锁定是在 `useEffect` 内应用的，该 effect 只在客户端运行，因此此 Hook 在服务端渲染期间是安全的。
 - **自动清理**：当组件卸载时，锁会被释放。
-- **多个模态框**：当多个使用此 Hook 的组件同时挂载时，`body` 会一直保持锁定，直到最后一个组件卸载。只有此 Hook 会统计锁定次数；直接调用 `enableBodyScrollLock` 或 `disableBodyScrollLock` 不计入，因此直接调用 `disableBodyScrollLock` 仍会解除 `body` 的锁定。
+- **多个模态框**：当多个使用此 Hook 的组件同时持有锁时，`body` 会一直保持锁定，直到最后一个锁被释放。只有此 Hook 会对锁计数，因此直接调用 `disableBodyScrollLock` 无论如何都会解除 `body` 的锁定。
 - **锁定方式**：`enableBodyScrollLock` 将 `body` 固定在原位（`position: fixed` 配合 `overflow: hidden`），并将滚动位置保存在 data 属性中；`disableBodyScrollLock` 会还原锁定前 `body` 上的内联样式（锁定期间被其他代码修改的样式保持不变），并立即回到保存的位置，即使根元素（`html`）设置了 `scroll-behavior: smooth`。
