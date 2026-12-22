@@ -29,11 +29,11 @@ function useStorageState<T>(
   :nested="[
     {
       name: 'options.storage',
-      type: 'Storage',
+      type: 'StorageAdapter',
       required: false,
-      defaultValue: 'localStorage',
+      defaultValue: 'safeLocalStorage',
       description:
-        '存储类型（<code>localStorage</code> 或 <code>sessionStorage</code>）。默认为 <code>localStorage</code>。',
+        '值的存储位置。传入 <code>safeSessionStorage</code> 即可将值保存到 <code>sessionStorage</code>。浏览器存储不可用时，两者都会改用内存存储。',
     },
     {
       name: 'options.defaultValue',

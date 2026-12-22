@@ -30,11 +30,11 @@ function useStorageState<T>(
   :nested="[
     {
       name: 'options.storage',
-      type: 'Storage',
+      type: 'StorageAdapter',
       required: false,
-      defaultValue: 'localStorage',
+      defaultValue: 'safeLocalStorage',
       description:
-        'El tipo de almacenamiento (<code>localStorage</code> o <code>sessionStorage</code>). El valor predeterminado es <code>localStorage</code>.',
+        'Dónde se guarda el valor. Pasa <code>safeSessionStorage</code> para guardarlo en <code>sessionStorage</code>. Ambos usan la memoria cuando el almacenamiento del navegador no está disponible.',
     },
     {
       name: 'options.defaultValue',
