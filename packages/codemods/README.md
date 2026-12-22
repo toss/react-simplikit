@@ -111,6 +111,12 @@ It also:
 - spreads v0 options passed in a variable into the new object for `useIntersectionObserver`, `useDebouncedValue` and `useThrottledValue`, as in `useIntersectionObserver({ onIntersect, ...options })`
 - turns the value type of `useDebouncedCallback<string>` and `useThrottledCallback<string>` into the function type v1 expects, as in `useDebouncedCallback<(value: string) => void>`, in a call that passes `onChange`
 - follows named, aliased and namespace imports and `require('react-simplikit')`, and skips a local name that shadows the import
+- keeps the v0 interface of your own wrappers, so the files using them need no change: a custom hook that returns `useBooleanState()` or `useStorageState()` directly still returns the v0 tuple, and a component that spreads `<ImpressionArea>` props into it still accepts `timeThreshold`
+- moves `vi.mock` and `jest.mock` factories to the v1 shape for `usePreservedCallback`, `useBooleanState` and `useStorageState`
+- renames `timeThreshold` in `React.createElement(ImpressionArea, { … })` and on a `styled(ImpressionArea)` component used only in its own file
+- turns an `edges` variable into `leading: edges?.includes('leading') ?? true` and the same for `trailing`
+- treats an imported `useInterval` delay as a number in TypeScript files, where the type checker rejects it if it is an options object
+- narrows a DOM `Event` parameter of a `useThrottle` or `useDebounce` callback to the members it reads, as in `Pick<Event, 'target'>`, when a JSX handler calls it. v0 accepted a React event there and v1 does not
 - destructures the return value of a state hook even when the hook is called with spread arguments
 - edits by offset like `mobile-to-root`, so the rest of the file keeps its formatting
 
@@ -129,13 +135,13 @@ Each of these prints a `REP` line with the file and line:
 
 - Options it cannot see into: a variable, a spread, or a computed key. With a variable, a value type argument such as `useDebouncedCallback<string>(options)` is reported too
 - Arguments passed as a spread or a comma expression to a hook whose arguments change, such as `useTimeout(...args)` or `useTimeout((init(), close))`
-- A `useInterval` delay that may be a number or an options object, such as an imported constant or a name declared with `let`
+- A `useInterval` delay that may be a number or an options object, such as a name declared with `let`, or an imported constant in a JavaScript file
 - A comment or parentheses between the arguments it moves into an options object, or a `useInterval` options object wrapped in parentheses or a type assertion
 - A destructuring or an `edges` value that holds a comment, which a rewrite would drop
-- A state hook whose return value is not destructured in place: returned from a custom hook, kept in one variable, typed, destructured with a default or an array rest element, a `useCounter` rest element without `count`, or a `useCounter` destructuring that reads `count` twice
-- An `edges` value that is not an array of `'leading'` and `'trailing'`, and spread props on `<ImpressionArea>`
-- `vi.mock`, `jest.mock`, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
-- A changed API used as a value instead of called or rendered, such as `const alias = useTimeout`, `[close].map(useTimeout)`, `styled(ImpressionArea)`, `React.createElement(ImpressionArea, …)` or `module.exports = { useTimeout }`, since what calls or renders it through that value is not migrated
+- A state hook whose return value is not destructured in place: returned from a custom hook that declares a return type or already uses the names `value`, `setValue` or `refresh`, kept in one variable, typed, destructured with a default or an array rest element, a `useCounter` rest element without `count`, or a `useCounter` destructuring that reads `count` twice
+- An `edges` value that is neither a variable nor an array of `'leading'` and `'trailing'`, and spread props on `<ImpressionArea>` when the file does not show whether they hold a `timeThreshold`
+- A `vi.mock` or `jest.mock` factory it cannot read, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
+- A changed API used as a value instead of called or rendered, such as `const alias = useTimeout`, `[close].map(useTimeout)`, an exported `styled(ImpressionArea)` or `module.exports = { useTimeout }`, since what calls or renders it through that value is not migrated
 - A `subscribeKeyboardHeight` call that does not set `immediate` in an object literal, since v1 calls back right after subscribing
 - A re-export of a changed API, including `export default` or `export =` of an imported name, the namespace or a namespace member and `export * from 'react-simplikit'`, since files importing it from there are not migrated, and `import simplikit = require('react-simplikit')` and `import('react-simplikit')`, which it does not follow
 - A file that still imports or re-exports `@react-simplikit/mobile`
@@ -144,6 +150,6 @@ Deprecated names still work in v1, so they are not renamed: `useCallbackOncePerR
 
 ### After running
 
-Act on every `REP` line, upgrade `react-simplikit` to `^1`, then run your formatter and your type checker. In a TypeScript project the type checker flags most calls left in their v0 shape, but not v0 keys inside a spread or mocks.
+Act on every `REP` line, upgrade `react-simplikit` to `^1`, then run your formatter and your type checker. In a TypeScript project the type checker flags most calls left in their v0 shape, but not v0 keys inside a spread, a `timeThreshold` in an object typed `ComponentProps<typeof ImpressionArea>`, or mocks.
 
 Some changes keep the same code but behave differently in v1, so no codemod can make them. Check them by hand with the [migration guide](https://react-simplikit.slash.page/migrating-to-v1).
