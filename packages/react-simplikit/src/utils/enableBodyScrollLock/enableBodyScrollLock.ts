@@ -1,20 +1,10 @@
+import {
+  applyScrollLockStyles,
+  BODY_STYLE_ATTR,
+  LOCKED_STYLE_PROPERTIES,
+  SCROLL_POSITION_ATTR,
+} from '../../_internal/bodyScrollLock.ts';
 import { isServer } from '../isServer/index.ts';
-
-/**
- * Data attribute key for storing scroll position
- */
-const SCROLL_POSITION_ATTR = 'data-simplikit-scroll-y';
-
-/**
- * Data attribute key for storing the inline styles the lock overrides
- */
-const BODY_STYLE_ATTR = 'data-simplikit-body-style';
-
-/**
- * Inline style properties the lock overrides.
- * `overflow` comes first so that its longhands, which keep a value set only on one axis, are applied after it.
- */
-const LOCKED_STYLE_PROPERTIES = ['overflow', 'overflow-x', 'overflow-y', 'position', 'top', 'left', 'right', 'bottom'];
 
 /**
  * @description
@@ -44,7 +34,7 @@ export function enableBodyScrollLock(): void {
   const scrollY = window.scrollY;
   saveScrollPosition(scrollY);
   saveBodyStyles();
-  applyScrollLockStyles(scrollY);
+  applyScrollLockStyles(document.body.style, scrollY);
 }
 
 function isBodyScrollLocked(): boolean {
@@ -64,14 +54,4 @@ function saveBodyStyles(): void {
   }
 
   body.setAttribute(BODY_STYLE_ATTR, saved.cssText);
-}
-
-function applyScrollLockStyles(scrollY: number): void {
-  const { body } = document;
-  body.style.overflow = 'hidden';
-  body.style.position = 'fixed';
-  body.style.top = `-${scrollY}px`;
-  body.style.left = '0px';
-  body.style.right = '0px';
-  body.style.bottom = '0px';
 }
