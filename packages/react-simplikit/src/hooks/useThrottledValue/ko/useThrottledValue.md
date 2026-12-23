@@ -47,7 +47,7 @@ function useThrottledValue<T>(value: T, options: Object): T;
       required: false,
       defaultValue: 'true',
       description:
-        '<code>true</code>이면 구간 안의 마지막 변경을 그 변경 뒤 <code>throttleMs</code> 밀리초가 지나면 반영해요.',
+        '<code>true</code>이면 구간 안의 마지막 변경을 구간이 끝날 때 반영해요.',
     },
   ]"
 />

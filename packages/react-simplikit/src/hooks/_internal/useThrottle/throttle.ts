@@ -1,7 +1,6 @@
 // Simplified version of https://github.com/toss/es-toolkit/blob/main/src/function/throttle.ts
 
 import type { CallerTypedArgs } from '../../../_internal/types.ts';
-import { debounce } from '../useDebounce/debounce.ts';
 
 type ThrottleOptions = {
   /**
@@ -27,53 +26,54 @@ export function throttle<F extends (...args: CallerTypedArgs) => void>(
   const leading = edges.includes('leading');
   const trailing = edges.includes('trailing');
 
-  let pendingAt: number | null = null;
-  // `true` while a call is waiting on the debounce timer. A trailing-only throttle uses it to tell a
-  // continuous stream of calls (invoke at the window boundary) from a call after an idle period
-  // (open a fresh window and invoke at its end). es-toolkit invokes at the boundary in both cases,
-  // which makes a trailing-only throttle fire on the leading edge after it has been idle.
-  let isPending = false;
+  // Set while a window is open.
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let windowOpenedAt = 0;
+  // Runs the latest call that is waiting for the window to end.
+  let invokePending: (() => void) | undefined;
 
-  const debounced = debounce(
-    function (this: ThisParameterType<F>, ...args: Parameters<F>) {
-      pendingAt = Date.now();
-      isPending = false;
-      func.apply(this, args);
-    },
-    throttleMs,
-    { edges }
-  );
+  const openWindow = () => {
+    clearTimeout(timeoutId);
+    windowOpenedAt = Date.now();
+    timeoutId = setTimeout(onWindowEnd, throttleMs);
+  };
+
+  const onWindowEnd = () => {
+    timeoutId = undefined;
+
+    if (invokePending !== undefined) {
+      const invoke = invokePending;
+      invokePending = undefined;
+      openWindow();
+      invoke();
+    }
+  };
 
   const throttled = function (this: ThisParameterType<F>, ...args: Parameters<F>) {
-    if (pendingAt === null) {
-      pendingAt = Date.now();
-    }
+    // The timer can fire late, for example when the main thread is busy. es-toolkit only waits for the timer,
+    // which drops leading-only calls made after the window has already elapsed.
+    const isWindowElapsed = timeoutId === undefined || Date.now() - windowOpenedAt >= throttleMs;
 
-    const windowElapsed = Date.now() - pendingAt >= throttleMs;
-
-    if (windowElapsed && (leading || (trailing && isPending))) {
-      pendingAt = Date.now();
-      isPending = false;
+    if (leading && isWindowElapsed) {
+      invokePending = undefined;
+      openWindow();
       func.apply(this, args);
-
-      // Re-arm the timer without arguments so the next call in this window does not count as a
-      // leading call for the debounce.
-      debounced.cancel();
-      debounced.schedule();
       return;
     }
 
-    if (windowElapsed) {
-      pendingAt = Date.now();
+    if (timeoutId === undefined) {
+      openWindow();
     }
 
-    isPending = true;
-    debounced.apply(this, args);
+    if (trailing) {
+      invokePending = () => func.apply(this, args);
+    }
   };
 
   throttled.cancel = () => {
-    isPending = false;
-    debounced.cancel();
+    clearTimeout(timeoutId);
+    timeoutId = undefined;
+    invokePending = undefined;
   };
 
   return throttled;
