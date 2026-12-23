@@ -60,7 +60,7 @@ export { useToggle } from './hooks/useToggle/index.ts';
 export { useVisualViewport } from './hooks/useVisualViewport/index.ts';
 export { buildContext } from './utils/buildContext/index.ts';
 export { disableBodyScrollLock } from './utils/disableBodyScrollLock/index.ts';
-export { enableBodyScrollLock } from './utils/enableBodyScrollLock/index.ts';
+export { enableBodyScrollLock, type EnableBodyScrollLockOptions } from './utils/enableBodyScrollLock/index.ts';
 export { getKeyboardHeight } from './utils/getKeyboardHeight/index.ts';
 export { getSafeAreaInset, type SafeAreaInset } from './utils/getSafeAreaInset/index.ts';
 export { isAndroid } from './utils/isAndroid/index.ts';
