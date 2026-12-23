@@ -16,6 +16,8 @@ v1 让 Hook 的接口更容易预测。这些改动大多是机械性的，所�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+如果你使用的是 0.4.1 之前的版本，请同时传入当前版本，例如 `--from 0.0.42`。codemod 需要它来保持该版本执行回调的时机。
+
 加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用。
 
 无法安全改写的代码（例如通过变量传入、键名已改的选项）会保持原样，并连同文件和行号输出在以 `REP` 开头的行中。请手动修复这些代码。少数写法（例如通过 `const { useTimeout } = simplikit` 从命名空间导入中取出 Hook）会被直接跳过而不输出提示，[codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) 列出了这些写法。请只对 v0 代码运行一次 codemod，因为你已经手动改为 v1 的代码可能会被再次改写。
@@ -41,7 +43,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 |                                                                                      | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` 接收一个选项对象                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`、`useIntersectionObserver` 和 `usePreservedCallback` 接收一个选项对象 | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                      | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                      | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                      | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | 值之后或回调及其 deps 之后的参数移入选项对象                                         | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                      | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +60,16 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | `useDebouncedCallback` 和 `useThrottledCallback` 的类型参数改为所包装函数的类型      | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+0.4.1 之前的版本会比 v1 更频繁地执行下列回调。传入 `--from` 后，codemod 会添加代码来保持你所传版本的执行时机。如果不需要保持 v0 的执行时机，可以省略 `--from`。
+
+| 回调                                                       | 涉及的 v0 版本 | v0 的执行时机            | v1 的执行时机             |
+| ---------------------------------------------------------- | -------------- | ------------------------ | ------------------------- |
+| 同时传入 `enabled` 时，`useInterval` 的 `immediate` 执行   | 0.0.51 之前    | 每次 `enabled` 开启时    | 仅在 `enabled` 首次开启时 |
+| 选项对象在渲染期间创建时，`useIntersectionObserver` 的回调 | 0.3.0 之前     | 元素可见期间的每次渲染后 | 可见状态或选项的值变化时  |
+| `useVisibilityEvent` 的 `immediate` 执行                   | 0.4.1 之前     | 每次回调变化时           | 仅在挂载时执行一次        |
+
+如果再次执行回调不会带来任何变化，codemod 就不会为对应的调用添加代码。无法添加代码的调用会输出在 `REP` 行中。
 
 ## 3. 需要手动检查的内容
 
@@ -78,6 +90,8 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 ### `useStorageState` 会检查 JSON 值
 
 不传 `serializer` 和 `deserializer` 时，如果设置的值无法用 JSON 表示，例如 `Date`、`Map`、`NaN` 或包含函数的对象，现在会抛出错误并指出该值所在的路径。`defaultValue` 也会在挂载时以同样的方式检查，即使存储中已经有值。存储这类值时，请同时传入 `serializer` 和 `deserializer`。两者必须一起传入，只传其中一个会产生类型错误，并在运行时被忽略。状态的类型也从 `Serializable<T>` 改为 `T`，所以传入 `defaultValue: null` 时，`useStorageState<string | null>` 的状态类型从 `string` 变为 `string | null`。现在即使存储的字符串没有变化，`refresh` 也会重新反序列化该值。
+
+如果类型参数包含 `Date` 这类 JSON 无法表示的类型，或在其他文件中声明的类型，codemod 会将 `JSON.stringify` 和 `JSON.parse` 作为 `serializer` 和 `deserializer` 传入，以保持 v0 的行为。没有类型参数的调用，以及可能存储 `NaN` 的调用，请手动检查。
 
 ### `subscribeKeyboardHeight` 会立即调用回调
 

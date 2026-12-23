@@ -20,6 +20,7 @@ The command rewrites files in place, so **commit or stash your work first** and 
 | `-d, --dry`                   | Dry run: report what would change without writing anything                                             |
 | `-p, --print`                 | Print the transformed files to stdout                                                                  |
 | `-f, --force`                 | Run even when the git working tree has uncommitted changes                                             |
+| `--from <version>`            | `v0-to-v1` only: the `react-simplikit` version you upgrade from, such as `0.0.42`                      |
 | `-j, --jscodeshift <options>` | Pass options straight to jscodeshift, such as `--jscodeshift="--cpus=2 --ignore-pattern=**/legacy/**"` |
 | `-v, --version`               | Print the version                                                                                      |
 | `-h, --help`                  | Print the help                                                                                         |
@@ -82,6 +83,8 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 Run `mobile-to-root` first if the project still imports `@react-simplikit/mobile`.
 
+If you use a version before 0.4.1, pass it with `--from`, as in `--from 0.0.42`, to [keep running your callbacks when that version did](#what---from-keeps).
+
 ### What it changes
 
 | API                                      | v0                                                        | v1                                                             |
@@ -97,7 +100,7 @@ Run `mobile-to-root` first if the project still imports `@react-simplikit/mobile
 | `useDoubleClick`                         | `{ click, doubleClick, delay }`                           | `{ onClick, onDoubleClick, delayMs }`                          |
 | `useImpressionRef`, `<ImpressionArea>`   | `timeThreshold`                                           | `timeThresholdMs`                                              |
 | `useLongPress`                           | `useLongPress(open, { delay: 800 })`                      | `useLongPress({ onLongPress: open, delayMs: 800 })`            |
-| `useIntersectionObserver`                | `useIntersectionObserver(onIntersect, { threshold })`     | `useIntersectionObserver({ onIntersect, threshold })`          |
+| `useIntersectionObserver`                | `useIntersectionObserver(onIntersect)`                    | `useIntersectionObserver({ onIntersect })`                     |
 | `usePreservedCallback`                   | `usePreservedCallback(submit)`                            | `usePreservedCallback({ callback: submit })`                   |
 | `useInputState`                          | `useInputState('', trim)`                                 | `useInputState('', { transformValue: trim })`                  |
 | `usePrevious`, `usePreservedReference`   | `usePrevious(user, isSameUser)`                           | `usePrevious(user, { equalityFn: isSameUser })`                |
@@ -111,10 +114,29 @@ It also:
 - spreads v0 options passed in a variable into the new object for `useIntersectionObserver`, `useDebouncedValue` and `useThrottledValue`, as in `useIntersectionObserver({ onIntersect, ...options })`
 - turns the value type of `useDebouncedCallback<string>` and `useThrottledCallback<string>` into the function type v1 expects, as in `useDebouncedCallback<(value: string) => void>`, in a call that passes `onChange`
 - follows named, aliased and namespace imports and `require('react-simplikit')`, and skips a local name that shadows the import
+- keeps the v0 interface of your own wrappers, so the files using them need no change: a custom hook that returns `useBooleanState()` or `useStorageState()` directly still returns the v0 tuple, and a component that spreads `<ImpressionArea>` props into it still accepts `timeThreshold`
+- moves `vi.mock` and `jest.mock` factories to the v1 shape for `usePreservedCallback`, `useBooleanState` and `useStorageState`
+- renames `timeThreshold` in `React.createElement(ImpressionArea, { … })` and on a `styled(ImpressionArea)` component used only in its own file
+- turns an `edges` variable into `leading: edges?.includes('leading') ?? true` and the same for `trailing`
+- treats an imported `useInterval` delay as a number in TypeScript files, where the type checker rejects it if it is an options object
+- narrows a DOM `Event` parameter of a `useThrottle` or `useDebounce` callback to the members it reads, as in `Pick<Event, 'target'>`, when a JSX handler calls it. v0 accepted a React event there and v1 does not
 - destructures the return value of a state hook even when the hook is called with spread arguments
+- passes `serializer: JSON.stringify, deserializer: JSON.parse` to `useStorageState<T>` when `T` holds a type that is not plain JSON, such as `Date`, `unknown` or a function, or one declared outside the file. v0 stored those values, and v1 throws without both functions
 - edits by offset like `mobile-to-root`, so the rest of the file keeps its formatting
 
 Run it on v0 code. Running it again on its own output changes nothing, but it can mistake code you already moved to v1 by hand for v0: an options object passed in a variable to `useTimeout` or another hook that now takes its callback, comparer or delay as an option, or a `[value, actions]` pair whose `actions` is only passed along, is rewritten as if it were the v0 callback or setter.
+
+### What `--from` keeps
+
+Older versions ran some callbacks more often than v1. The transform adds code that keeps those runs for the version you pass. Without `--from` it migrates from the behavior of 0.4.1 and later.
+
+- Before 0.0.51, `useInterval` made the immediate call each time `enabled` turned on, not only the first time. The transform passes the `enabled` value to `immediate` too, as in `immediate: enabled !== false`
+- Before 0.3.0, `useIntersectionObserver` observed the element again on every render when its options object was created during render. Infinite scroll on a short list relies on this. The transform adds `.bind(null)`, which returns a new ref on every render
+- Before 0.4.1, `useVisibilityEvent(callback, { immediate: true })` made the immediate call each time the callback changed, not only once. The transform moves that call into a `useEffect`
+
+The last two calls get no extra code when running the callback again changes nothing: the options or the callback stay the same between renders, or the callback only sets a `useState` value that no other code sets.
+
+With React Compiler, options spread from another object, as in `{ ...options }`, are not observed again when only the identity of that object changes.
 
 ### What it skips without a report
 
@@ -129,14 +151,20 @@ Each of these prints a `REP` line with the file and line:
 
 - Options it cannot see into: a variable, a spread, or a computed key. With a variable, a value type argument such as `useDebouncedCallback<string>(options)` is reported too
 - Arguments passed as a spread or a comma expression to a hook whose arguments change, such as `useTimeout(...args)` or `useTimeout((init(), close))`
-- A `useInterval` delay that may be a number or an options object, such as an imported constant or a name declared with `let`
+- A `useInterval` delay that may be a number or an options object, such as a name declared with `let`, or an imported constant in a JavaScript file
 - A comment or parentheses between the arguments it moves into an options object, or a `useInterval` options object wrapped in parentheses or a type assertion
 - A destructuring or an `edges` value that holds a comment, which a rewrite would drop
-- A state hook whose return value is not destructured in place: returned from a custom hook, kept in one variable, typed, destructured with a default or an array rest element, a `useCounter` rest element without `count`, or a `useCounter` destructuring that reads `count` twice
-- An `edges` value that is not an array of `'leading'` and `'trailing'`, and spread props on `<ImpressionArea>`
-- `vi.mock`, `jest.mock`, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
-- A changed API used as a value instead of called or rendered, such as `const alias = useTimeout`, `[close].map(useTimeout)`, `styled(ImpressionArea)`, `React.createElement(ImpressionArea, …)` or `module.exports = { useTimeout }`, since what calls or renders it through that value is not migrated
+- A state hook whose return value is not destructured in place: kept in one variable, typed, destructured with a default or an array rest element, a `useCounter` rest element without `count`, or a `useCounter` destructuring that reads `count` twice
+- A custom hook that returns a state hook directly and declares a return type or already uses the names `value`, `setValue` or `refresh`
+- An `edges` value that is neither a variable nor an array of `'leading'` and `'trailing'`
+- Spread props on `<ImpressionArea>` when the file does not show whether they hold a `timeThreshold`, or when more than one of them may
+- A `vi.mock` or `jest.mock` factory it cannot read or that declares a return type, `jest.setMock` and the other calls that swap `react-simplikit` for a mock, and `spyOn` of a changed API, since mocked return values keep the v0 shape
+- A changed API used as a value instead of called or rendered, such as `const alias = useTimeout`, `[close].map(useTimeout)`, an exported `styled(ImpressionArea)` or `module.exports = { useTimeout }`, since what calls or renders it through that value is not migrated
 - A `subscribeKeyboardHeight` call that does not set `immediate` in an object literal, since v1 calls back right after subscribing
+- With `--from`, a call whose extra runs it cannot keep:
+  - a `useInterval` whose `immediate` or `enabled` option calls a hook
+  - a `useIntersectionObserver` whose options may be a new object on every render, such as a parameter, or whose mock does not return a function
+  - an immediate `useVisibilityEvent` that is not a statement of its own, holds a comment or takes its options in a variable
 - A re-export of a changed API, including `export default` or `export =` of an imported name, the namespace or a namespace member and `export * from 'react-simplikit'`, since files importing it from there are not migrated, and `import simplikit = require('react-simplikit')` and `import('react-simplikit')`, which it does not follow
 - A file that still imports or re-exports `@react-simplikit/mobile`
 
@@ -144,6 +172,6 @@ Deprecated names still work in v1, so they are not renamed: `useCallbackOncePerR
 
 ### After running
 
-Act on every `REP` line, upgrade `react-simplikit` to `^1`, then run your formatter and your type checker. In a TypeScript project the type checker flags most calls left in their v0 shape, but not v0 keys inside a spread or mocks.
+Act on every `REP` line, upgrade `react-simplikit` to `^1`, then run your formatter and your type checker. In a TypeScript project the type checker flags most calls left in their v0 shape, but not v0 keys inside a spread, a `timeThreshold` in an object typed `ComponentProps<typeof ImpressionArea>`, or mocks.
 
 Some changes keep the same code but behave differently in v1, so no codemod can make them. Check them by hand with the [migration guide](https://react-simplikit.slash.page/migrating-to-v1).

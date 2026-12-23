@@ -16,6 +16,8 @@ Ahora ejecuta `v0-to-v1` desde la raíz de tu proyecto:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+Si usas una versión anterior a la 0.4.1, indícala también, por ejemplo con `--from 0.0.42`. El codemod la necesita para que tus callbacks se sigan ejecutando en los mismos momentos que con esa versión.
+
 Añade `--dry --print` para ver los cambios sin escribir archivos. El codemod solo modifica las llamadas importadas desde `react-simplikit`.
 
 El código que el codemod no puede reescribir con seguridad, como las opciones con claves renombradas pasadas en una variable, se queda como está y aparece en una línea `REP` con su archivo y su número de línea. Corrígelo a mano. Algunas formas, como un Hook tomado de una importación de espacio de nombres con `const { useTimeout } = simplikit`, se omiten sin aviso, y el [README del codemod](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) las enumera. Ejecuta el codemod una sola vez sobre código de v0, porque puede reescribir código que ya pasaste a v1 a mano.
@@ -41,7 +43,7 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 |                                                                                                       | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` recibe un solo objeto de opciones                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`, `useIntersectionObserver` y `usePreservedCallback` reciben un solo objeto de opciones | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                                       | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                                       | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                                       | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | Los argumentos que siguen a un valor, o a un callback y sus deps, pasan a un objeto de opciones       | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                                       | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +60,16 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 | `useDebouncedCallback` y `useThrottledCallback` reciben el tipo de la función que envuelven           | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | `edges` pasa a ser `leading` y `trailing` en los Hooks de throttle                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | Las opciones de `useDoubleClick` cambian de nombre                                                    | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+Las versiones anteriores a la 0.4.1 ejecutan los siguientes callbacks más veces que v1. Con `--from`, el codemod añade código que mantiene los momentos de ejecución de la versión indicada. Si no necesitas mantener los momentos de ejecución de v0, omite `--from`.
+
+| Callback                                                                          | Versiones de v0     | Cuándo lo ejecuta v0                                        | Cuándo lo ejecuta v1                                  |
+| --------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| La ejecución de `immediate` en `useInterval` con `enabled`                        | anteriores a 0.0.51 | cada vez que `enabled` se activa                            | solo la primera vez que `enabled` se activa           |
+| `useIntersectionObserver` con un objeto de opciones creado durante el renderizado | anteriores a 0.3.0  | después de cada renderizado mientras el elemento es visible | cuando cambia la visibilidad o el valor de una opción |
+| La ejecución de `immediate` en `useVisibilityEvent`                               | anteriores a 0.4.1  | cada vez que cambia el callback                             | una vez al montar                                     |
+
+Si volver a ejecutar el callback no cambia nada, el codemod no añade código a esa llamada. Las llamadas a las que no puede añadirlo aparecen en una línea `REP`.
 
 ## 3. Qué revisar a mano
 
@@ -78,6 +90,8 @@ Con estos cambios el código sigue igual pero se comporta de otra forma, así qu
 ### `useStorageState` valida los valores JSON
 
 Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado.
+
+Cuando el argumento de tipo contiene un tipo que JSON no puede representar, como `Date`, o un tipo declarado en otro archivo, el codemod mantiene el comportamiento de v0 pasando `JSON.stringify` y `JSON.parse` como `serializer` y `deserializer`. Revisa a mano las llamadas sin argumento de tipo y las que puedan guardar `NaN`.
 
 ### `subscribeKeyboardHeight` ejecuta el callback de inmediato
 
