@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memo } from 'react';
+import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
 
@@ -16,6 +17,10 @@ describe('buildContext', () => {
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('should create context with provider and hook', () => {
@@ -127,5 +132,158 @@ describe('buildContext', () => {
     const [Provider] = buildContext<TestContextType>('Test');
 
     expect(Provider.displayName).toBe('TestProvider');
+  });
+
+  describe('when the provided props change between renders', () => {
+    type Values = { a?: number; b?: number };
+
+    function setup(defaultContextValues?: Values) {
+      const [Provider, useContext] = buildContext<Values>('Test', defaultContextValues);
+      const onRender = vi.fn();
+      const Consumer = memo(function Consumer() {
+        onRender(useContext());
+        return null;
+      });
+
+      return { Provider, Consumer, onRender };
+    }
+
+    it('should drop a removed value', () => {
+      const { Provider, Consumer, onRender } = setup();
+      const { rerender } = render(
+        <Provider a={1} b={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider a={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ a: 1 });
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('should provide an added value', () => {
+      const { Provider, Consumer, onRender } = setup();
+      const { rerender } = render(
+        <Provider a={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider a={1} b={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ a: 1, b: 2 });
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('should provide a changed value', () => {
+      const { Provider, Consumer, onRender } = setup();
+      const { rerender } = render(
+        <Provider a={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider a={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ a: 2 });
+    });
+
+    it('should follow a key change when the value stays the same', () => {
+      const { Provider, Consumer, onRender } = setup();
+      const { rerender } = render(
+        <Provider a={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider b={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ b: 1 });
+    });
+
+    it('should fall back to the default values when every value is removed', () => {
+      const { Provider, Consumer, onRender } = setup({ a: 0, b: 0 });
+      const { rerender } = render(
+        <Provider a={1} b={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ a: 0, b: 0 });
+    });
+
+    it('should throw when every value is removed and there are no default values', () => {
+      const { Provider, Consumer } = setup();
+      const { rerender } = render(
+        <Provider a={1} b={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(() =>
+        rerender(
+          <Provider>
+            <Consumer />
+          </Provider>
+        )
+      ).toThrow('`TestContext` must be used within `TestProvider`');
+    });
+
+    it('should replace the default values when values arrive after the first render', () => {
+      const { Provider, Consumer, onRender } = setup({ a: 0 });
+      const { rerender } = render(
+        <Provider>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider a={1}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenLastCalledWith({ a: 1 });
+    });
+
+    it('should not re-render consumers when nothing changed', () => {
+      const { Provider, Consumer, onRender } = setup();
+      const { rerender } = render(
+        <Provider a={1} b={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      rerender(
+        <Provider a={1} b={2}>
+          <Consumer />
+        </Provider>
+      );
+
+      expect(onRender).toHaveBeenCalledTimes(1);
+    });
   });
 });
