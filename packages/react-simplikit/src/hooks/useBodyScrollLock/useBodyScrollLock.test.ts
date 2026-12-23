@@ -241,4 +241,42 @@ describe('useBodyScrollLock', () => {
     expect(document.body.style.position).toBe('');
     expect(document.body.hasAttribute('data-simplikit-scroll-lock-count')).toBe(false);
   });
+
+  describe('reserveScrollbarGap', () => {
+    beforeEach(() => {
+      vi.spyOn(document.documentElement, 'getBoundingClientRect').mockImplementation(
+        () => ({ width: document.body.style.position === 'fixed' ? 1000 : 985 }) as DOMRect
+      );
+    });
+
+    it('should not reserve the scrollbar gap by default', () => {
+      renderHook(() => useBodyScrollLock());
+
+      expect(document.body.style.paddingRight).toBe('');
+    });
+
+    it('should reserve the scrollbar gap while mounted and restore it on unmount', () => {
+      document.body.style.paddingRight = '20px';
+
+      const { unmount } = renderHook(() => useBodyScrollLock({ reserveScrollbarGap: true }));
+
+      expect(document.body.style.paddingRight).toBe('35px');
+
+      unmount();
+
+      expect(document.body.style.paddingRight).toBe('20px');
+    });
+
+    it('should apply the option again when it changes', () => {
+      const { rerender } = renderHook(({ reserve }) => useBodyScrollLock({ reserveScrollbarGap: reserve }), {
+        initialProps: { reserve: false },
+      });
+
+      expect(document.body.style.paddingRight).toBe('');
+
+      rerender({ reserve: true });
+
+      expect(document.body.style.paddingRight).toBe('15px');
+    });
+  });
 });
