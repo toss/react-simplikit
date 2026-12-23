@@ -53,4 +53,4 @@ enableBodyScrollLock({ reserveScrollbarGap: true });
 
 ## 注意点
 
-- **スクロールバーの余白**: `reserveScrollbarGap` を有効にすると、ロック中は `body` の `padding-right` がスクロールバーの幅だけ増え、解除すると以前のインライン値に戻ります。`scrollbar-gutter: stable` のように、ロック中もスクロールバーの余白が残るページでは何も追加しません。スクロールバーのために `body` へ自前で padding を指定しているページでは、余白が二重にならないようオフのままにしてください。`position: fixed` の要素は動かしません。
+- **スクロールバーの余白**：スクロールバーのためにすでに `body` へ padding を指定しているページでは、`reserveScrollbarGap` をオフのままにしてください。padding を追加するのは `body` だけなので、`position: fixed` や `position: absolute` の要素は横にずれることがあります。

@@ -50,4 +50,4 @@ enableBodyScrollLock({ reserveScrollbarGap: true });
 
 ## 참고사항
 
-- **스크롤바 공간**: `reserveScrollbarGap`을 켜면 잠겨 있는 동안 `body`의 `padding-right`가 스크롤바 폭만큼 늘어나고, 잠금을 해제하면 이전 inline 값으로 돌아가요. `scrollbar-gutter: stable`처럼 잠겨 있는 동안에도 스크롤바 공간이 남는 페이지에는 아무것도 더하지 않아요. 이미 스크롤바 때문에 `body`에 직접 padding을 주는 페이지는 공간이 두 번 확보되지 않도록 이 옵션을 꺼 두세요. `position: fixed` 요소는 움직이지 않아요.
+- **스크롤바 공간**: 이미 스크롤바 때문에 `body`에 padding을 주는 페이지에서는 `reserveScrollbarGap`을 꺼 두세요. `body`에만 padding을 더하기 때문에 `position: fixed`나 `position: absolute` 요소는 여전히 밀릴 수 있어요.

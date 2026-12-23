@@ -67,7 +67,7 @@ export type EnableBodyScrollLockOptions = {
  * enableBodyScrollLock({ reserveScrollbarGap: true });
  *
  * @remarks
- * - **Scrollbar gap**: With `reserveScrollbarGap`, the body's `padding-right` grows by the scrollbar width while locked and goes back to its previous inline value on unlock. Nothing is added when the page keeps the scrollbar space while locked, for example with `scrollbar-gutter: stable`. Pages that already pad the body themselves for the scrollbar should leave it off to avoid reserving the gap twice. It does not move `position: fixed` elements.
+ * - **Scrollbar gap**: Leave `reserveScrollbarGap` off if the page already pads the `body` for the scrollbar. Only the `body` is padded, so `position: fixed` and `position: absolute` elements can still shift.
  */
 export function enableBodyScrollLock({ reserveScrollbarGap = false }: EnableBodyScrollLockOptions = {}): void {
   if (isServer()) {

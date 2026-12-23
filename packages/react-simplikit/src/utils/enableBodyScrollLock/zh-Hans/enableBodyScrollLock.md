@@ -51,4 +51,4 @@ enableBodyScrollLock({ reserveScrollbarGap: true });
 
 ## 备注
 
-- **滚动条间隙**：启用 `reserveScrollbarGap` 后，锁定期间 `body` 的 `padding-right` 会增加滚动条的宽度，解锁后恢复为之前的内联值。如果锁定期间滚动条的空间仍然保留（例如 `scrollbar-gutter: stable`），则不会添加任何内容。如果页面已经为滚动条自行给 `body` 添加了 padding，请保持关闭，以免重复预留间隙。它不会移动 `position: fixed` 的元素。
+- **滚动条间隙**：如果页面已经为滚动条给 `body` 添加了 padding，请不要启用 `reserveScrollbarGap`。它只为 `body` 添加 padding，因此 `position: fixed` 和 `position: absolute` 的元素仍可能移位。

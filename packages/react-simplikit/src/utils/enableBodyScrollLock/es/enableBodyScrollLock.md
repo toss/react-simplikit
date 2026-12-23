@@ -53,4 +53,4 @@ enableBodyScrollLock({ reserveScrollbarGap: true });
 
 ## Notas
 
-- **Espacio de la barra de desplazamiento**: Con `reserveScrollbarGap`, el `padding-right` del `body` aumenta el ancho de la barra mientras está bloqueado y vuelve a su valor en línea anterior al desbloquear. No se añade nada si el espacio de la barra se conserva durante el bloqueo, por ejemplo con `scrollbar-gutter: stable`. Si tu página ya añade padding al `body` por la barra, deja la opción desactivada para no reservar el espacio dos veces. No mueve los elementos con `position: fixed`.
+- **Espacio de la barra de desplazamiento**: Si tu página ya añade padding al `body` por la barra, deja `reserveScrollbarGap` desactivado. Solo se añade padding al `body`, así que los elementos con `position: fixed` o `position: absolute` aún pueden desplazarse hacia un lado.
