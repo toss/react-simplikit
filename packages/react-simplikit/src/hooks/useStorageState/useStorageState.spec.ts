@@ -460,6 +460,37 @@ describe('useStorageState', () => {
       expect(result.current[0]).toBe('stored value');
     });
 
+    // Microtasks do not run between the listeners of a scripted `dispatchEvent`, so this counts listeners instead of commits.
+    it('should share one storage listener until the last hook unmounts', async () => {
+      const addEventListener = vi.spyOn(window, 'addEventListener');
+      const removeEventListener = vi.spyOn(window, 'removeEventListener');
+      const countStorageListeners = (spy: typeof addEventListener) =>
+        spy.mock.calls.filter(([type]) => type === 'storage').length;
+
+      const first = await renderHookSSR(() => useStorageState<string>('test-key'));
+      const second = await renderHookSSR(() => useStorageState<string>('test-key'));
+      const other = await renderHookSSR(() => useStorageState<string>('other-key'));
+      expect(countStorageListeners(addEventListener)).toBe(1);
+
+      first.unmount();
+      expect(countStorageListeners(removeEventListener)).toBe(0);
+
+      await act(async () => {
+        localStorage.setItem('test-key', JSON.stringify('new value'));
+        localStorage.setItem('other-key', JSON.stringify('new other value'));
+        window.dispatchEvent(new StorageEvent('storage', { key: 'test-key', storageArea: localStorage }));
+      });
+      expect(second.result.current[0]).toBe('new value');
+      expect(other.result.current[0]).toBeUndefined();
+
+      second.unmount();
+      other.unmount();
+      expect(countStorageListeners(removeEventListener)).toBe(1);
+
+      addEventListener.mockRestore();
+      removeEventListener.mockRestore();
+    });
+
     it('should reset to defaultValue when another tab removes the observed key', async () => {
       localStorage.setItem('test-key', JSON.stringify('stored value'));
       const { result } = await renderHookSSR(() =>
