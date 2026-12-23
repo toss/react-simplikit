@@ -18,6 +18,8 @@ codemod를 실행하려면 Node.js 22 이상이 필요해요. 추적하지 않�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+0.4.1보다 낮은 버전을 사용하고 있다면 `--from 0.0.42`처럼 현재 버전을 함께 전달해 주세요. codemod가 해당 버전의 콜백 실행 시점을 유지하도록 코드를 변환해요.
+
 `--dry --print`를 함께 전달하면 파일을 수정하지 않고 변경될 내용만 출력해요. codemod는 `react-simplikit`에서 import한 훅의 호출만 변환해요.
 
 이름이 변경된 옵션을 변수에 담아 전달하는 경우처럼 안전하게 변환할 수 없는 코드는 변경하지 않고 `REP` 줄에 파일과 줄 번호를 출력해요. 이 코드는 직접 수정해 주세요. namespace import에서 `const { useTimeout } = simplikit`로 훅을 구조 분해하는 경우처럼 `REP` 줄을 출력하지 않고 변환에서 제외하는 형태도 있어요. 전체 목록은 [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1)에서 확인할 수 있어요.
@@ -45,7 +47,7 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 |                                                                                             | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout`이 옵션 객체 하나를 받음                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`와 `useIntersectionObserver`와 `usePreservedCallback`이 옵션 객체 하나를 받음 | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                             | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                             | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                             | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | 값 뒤나 콜백과 의존성 배열 뒤에 오는 인자를 옵션 객체로 받음                                | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                             | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -62,6 +64,16 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | `useDebouncedCallback`과 `useThrottledCallback`이 감싸는 함수의 타입을 타입 인자로 받음     | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 변경됨                                     | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick`의 옵션 이름이 변경됨                                                       | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+0.4.1보다 낮은 버전에서는 아래 콜백이 v1보다 더 자주 실행돼요. `--from`으로 버전을 전달하면 codemod가 해당 버전의 실행 시점을 유지하는 코드를 추가해요. v0의 실행 시점을 유지할 필요가 없다면 `--from`을 생략해 주세요.
+
+| 콜백                                                            | 해당하는 v0 버전 | v0의 실행 시점                     | v1의 실행 시점                         |
+| --------------------------------------------------------------- | ---------------- | ---------------------------------- | -------------------------------------- |
+| `enabled`를 함께 전달한 `useInterval`의 `immediate` 실행        | 0.0.51 미만      | 활성화될 때마다                    | 처음 활성화될 때만                     |
+| 렌더링 중에 생성한 옵션 객체를 전달한 `useIntersectionObserver` | 0.3.0 미만       | 요소가 노출된 동안 렌더링될 때마다 | 요소의 노출 여부나 옵션 값이 변경될 때 |
+| `useVisibilityEvent`의 `immediate` 실행                         | 0.4.1 미만       | 콜백이 변경될 때마다               | 마운트될 때 한 번                      |
+
+콜백을 다시 실행해도 결과가 같은 호출에는 codemod가 실행 시점을 유지하는 코드를 추가하지 않아요. 이 코드를 추가할 수 없는 호출은 `REP` 줄에 출력해요.
 
 ## 3. 직접 확인할 변경
 
@@ -88,6 +100,8 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 상태 타입은 `Serializable<T>`에서 `T`로 변경됐어요. 따라서 `defaultValue: null`을 전달한 `useStorageState<string | null>`의 상태 타입이 `string`에서 `string | null`로 변경돼요.
 
 `refresh`는 이제 저장된 문자열이 변경되지 않았더라도 값을 다시 역직렬화해요.
+
+타입 인자에 `Date`처럼 JSON으로 표현할 수 없는 타입이나 다른 파일에서 선언한 타입이 포함되어 있으면 codemod가 `serializer`와 `deserializer`에 `JSON.stringify`와 `JSON.parse`를 전달해 v0의 동작을 유지해요. 타입 인자가 없는 호출과 `NaN`을 저장할 수 있는 호출은 직접 확인해 주세요.
 
 ### 구독 직후 콜백을 실행하는 `subscribeKeyboardHeight`
 

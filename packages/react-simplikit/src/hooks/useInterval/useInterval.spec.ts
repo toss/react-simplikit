@@ -127,6 +127,19 @@ describe('useInterval', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
+  it('should fire the immediate callback again when immediate is turned off and on with enabled', async () => {
+    const callback = vi.fn();
+    const { rerender } = await renderHookSSR(
+      ({ enabled }) => useInterval({ onTick: callback, delayMs: 1000, immediate: enabled, enabled }),
+      { initialProps: { enabled: true } }
+    );
+
+    rerender({ enabled: false });
+    rerender({ enabled: true });
+
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
   it('should handle enabled flag changes appropriately', async () => {
     const callback = vi.fn();
     const { rerender } = await renderHookSSR(

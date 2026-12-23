@@ -3,7 +3,8 @@ import { POLL_MS } from './constants';
 import * as simplikitNs from 'react-simplikit';
 
 export function useFlag() {
-  return useBooleanState();
+  const [value, { setTrue, setFalse, toggle }] = useBooleanState();
+  return [value, setTrue, setFalse, toggle] as const;
 }
 
 export function Panel({ edges, options, ...props }: Props) {
@@ -17,12 +18,12 @@ export function Panel({ edges, options, ...props }: Props) {
   const { count = 0, increment } = useCounter(1);
   const { count: c, ['reset']: r } = useCounter(1);
   const [steps] = useCounter();
-  useInterval(poll, POLL_MS);
+  useInterval({ onTick: poll, delayMs: POLL_MS });
   useInterval(...args);
   const handleClick = useDoubleClick(options);
   const handleSpread = useDoubleClick({ ...options, delayMs: 300 });
   const handleComputed = useDoubleClick({ [key]: open });
-  const save = useThrottle(persist, 1000, { edges });
+  const save = useThrottle(persist, 1000, { leading: edges?.includes('leading') ?? true, trailing: edges?.includes('trailing') ?? true });
   const track = useThrottle(persist, 1000, throttleOptions);
   const scroll = useThrottledCallback({ callback: track, throttleMs: 16, edges: [EDGE] });
 
@@ -47,7 +48,7 @@ export function Panel({ edges, options, ...props }: Props) {
 const legacy = require('@react-simplikit/mobile');
 
 import simplikitTs = require('react-simplikit');
-vi.mock('react-simplikit', () => ({ useBooleanState: () => [true, vi.fn(), vi.fn(), vi.fn()] }));
+vi.mock('react-simplikit', () => ({ useBooleanState: () => [true, { setTrue: vi.fn(), setFalse: vi.fn(), toggle: vi.fn() }] }));
 export default useCounter;
 vi.mock('./other');
 jest.spyOn(console, 'log');

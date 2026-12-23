@@ -16,6 +16,8 @@ Now run `v0-to-v1` from your project root:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+If you use a version before 0.4.1, pass it too, as in `--from 0.0.42`. The codemod needs it to keep running your callbacks when that version did.
+
 Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`.
 
 Code the codemod cannot rewrite safely, such as options passed as a variable whose keys were renamed, is left as is and printed on a `REP` line with its file and line. Fix those by hand. A few forms, such as a hook destructured from a namespace import, as in `const { useTimeout } = simplikit`, are skipped without a report, and the [codemod README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) lists them. Run the codemod once on v0 code, because it can rewrite code you already moved to v1 by hand.
@@ -41,7 +43,7 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 |                                                                                              | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` takes one options object                                                        | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`, `useIntersectionObserver` and `usePreservedCallback` take one options object | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                              | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                              | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                              | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | Arguments after a value, or after a callback and its deps, move into an options object       | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                              | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +60,16 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 | `useDebouncedCallback` and `useThrottledCallback` take the type of the function they wrap    | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+Versions before 0.4.1 run the callbacks below more often than v1. With `--from`, the codemod adds code that keeps the timing of the version you pass. Leave `--from` out if you do not need to keep the v0 timing.
+
+| Callback                                                               | v0 versions   | When v0 runs it                                 | When v1 runs it                                |
+| ---------------------------------------------------------------------- | ------------- | ----------------------------------------------- | ---------------------------------------------- |
+| The `immediate` run of `useInterval` with `enabled`                    | before 0.0.51 | each time `enabled` turns on                    | only the first time `enabled` turns on         |
+| `useIntersectionObserver` with an options object created during render | before 0.3.0  | after every render while the element is visible | when the visibility or an option value changes |
+| The `immediate` run of `useVisibilityEvent`                            | before 0.4.1  | each time the callback changes                  | once on mount                                  |
+
+A call gets no extra code when running the callback again changes nothing. A call the codemod cannot add the code to is printed on a `REP` line.
 
 ## 3. What to check by hand
 
@@ -78,6 +90,8 @@ These changes keep the same code but behave differently, so no codemod can make 
 ### `useStorageState` checks JSON values
 
 Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed.
+
+When the type argument holds a type JSON cannot hold, such as `Date`, or a type declared in another file, the codemod keeps the v0 behavior by passing `JSON.stringify` and `JSON.parse` as `serializer` and `deserializer`. Check calls without a type argument, and calls that can store `NaN`, by hand.
 
 ### `subscribeKeyboardHeight` calls back immediately
 

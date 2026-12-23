@@ -16,6 +16,8 @@ codemod の実行には Node.js 22 以降が必要です。未追跡のファイ
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
+0.4.1 より前のバージョンを使っている場合は、`--from 0.0.42` のように現在のバージョンも渡してください。codemod は、そのバージョンのコールバックの実行タイミングを保つためにこの値を使います。
+
 `--dry --print` を付けると、ファイルを書き換えずに変更内容だけを表示します。codemod は `react-simplikit` から import した呼び出しだけを書き換えます。
 
 名前の変わったオプションを変数で渡している場合など、安全に書き換えられないコードはそのまま残し、ファイルと行番号とともに `REP` で始まる行に表示します。それらは手で直してください。namespace import から `const { useTimeout } = simplikit` のようにフックを取り出している場合など、いくつかの書き方は報告なしでスキップされます。一覧は [codemod の README](https://github.com/toss/react-simplikit/tree/main/packages/codemods#v0-to-v1) にあります。codemod は v0 のコードに対して 1 回だけ実行してください。すでに手で v1 に合わせたコードを書き換えてしまうことがあります。
@@ -41,7 +43,7 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 |                                                                                                             | `useInterval(poll, { delay: 1000, immediate: true })`                    | `useInterval({ onTick: poll, delayMs: 1000, immediate: true })`                        |
 | `useTimeout` が 1 つのオプションオブジェクトを受け取る                                                      | `useTimeout(close, 3000)`                                                | `useTimeout({ onTimeout: close, delayMs: 3000 })`                                      |
 | `useLongPress`、`useIntersectionObserver`、`usePreservedCallback` が 1 つのオプションオブジェクトを受け取る | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
-|                                                                                                             | `useIntersectionObserver(onIntersect, { threshold: 0.5 })`               | `useIntersectionObserver({ onIntersect, threshold: 0.5 })`                             |
+|                                                                                                             | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                                             | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
 | 値、またはコールバックと deps の後ろの引数がオプションオブジェクトに入る                                    | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                                             | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
@@ -58,6 +60,16 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 | `useDebouncedCallback` と `useThrottledCallback` がラップする関数の型を受け取る                             | `useDebouncedCallback<string>({ onChange: search, timeThreshold: 300 })` | `useDebouncedCallback<(value: string) => void>({ callback: search, debounceMs: 300 })` |
 | スロットルフックの `edges` が `leading` と `trailing` に変わる                                              | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` のオプション名が変わる                                                                     | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
+
+0.4.1 より前のバージョンは、以下のコールバックを v1 より頻繁に実行します。`--from` でバージョンを指定すると、codemod は指定されたバージョンの実行タイミングを保つコードを追加します。v0 の実行タイミングを保つ必要がない場合は、`--from` を省略してください。
+
+| コールバック                                                                     | 対象の v0     | v0 の実行タイミング                        | v1 の実行タイミング                        |
+| -------------------------------------------------------------------------------- | ------------- | ------------------------------------------ | ------------------------------------------ |
+| `enabled` も渡した `useInterval` の `immediate` による実行                       | 0.0.51 より前 | 有効になるたび                             | 初めて有効になったときのみ                 |
+| レンダリング中に作成したオプションオブジェクトを渡した `useIntersectionObserver` | 0.3.0 より前  | 要素が表示されている間、レンダリングのたび | 表示状態またはオプションの値が変わったとき |
+| `useVisibilityEvent` の `immediate` による実行                                   | 0.4.1 より前  | コールバックが変わるたび                   | マウント時に 1 回                          |
+
+コールバックを再実行しても結果が変わらない呼び出しにはコードを追加しません。コードを追加できない呼び出しは `REP` の行に表示します。
 
 ## 3. 手で確認すること
 
@@ -78,6 +90,8 @@ codemod は下の表の v0 のコードを v1 のコードに自動で書き換�
 ### `useStorageState` が JSON の値を検査する
 
 `serializer` と `deserializer` を渡さずに、`Date`、`Map`、`NaN`、関数を含むオブジェクトなど JSON で表せない値を設定すると、その値のパスを含むエラーを投げるようになりました。`defaultValue` もマウント時に同じように検査され、ストレージにすでに値がある場合も対象です。こうした値は `serializer` と `deserializer` の両方を渡して保存してください。この 2 つは必ず一緒に渡す必要があり、片方だけを渡すと型エラーになり、実行時には無視されます。状態の型も `Serializable<T>` から `T` に変わり、`defaultValue: null` を渡した `useStorageState<string | null>` の状態の型は `string` ではなく `string | null` になります。v1 の `refresh` は、保存された文字列が変わっていなくても値をデシリアライズし直します。
+
+型引数に `Date` のような JSON で表現できない型や、別のファイルで宣言された型が含まれていると、codemod は `serializer` と `deserializer` に `JSON.stringify` と `JSON.parse` を渡して v0 の動作を保ちます。型引数のない呼び出しと、`NaN` を保存しうる呼び出しは手で確認してください。
 
 ### `subscribeKeyboardHeight` がすぐにコールバックを呼ぶ
 
