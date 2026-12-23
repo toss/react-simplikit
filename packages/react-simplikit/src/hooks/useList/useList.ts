@@ -58,48 +58,6 @@ type UseListReturn<T> = [ReadonlyArray<T>, ListActions<T>];
 export function useList<T>(initialValue: readonly T[] = []): UseListReturn<T> {
   const [list, setList] = useState<readonly T[]>(initialValue);
 
-  const push = usePreservedCallback({
-    callback: (value: T) => {
-      setList(prev => [...prev, value]);
-    },
-  });
-
-  const insertAt = usePreservedCallback({
-    callback: (index: number, value: T) => {
-      setList(prev => {
-        const next = [...prev];
-        next.splice(index, 0, value);
-        return next;
-      });
-    },
-  });
-
-  const updateAt = usePreservedCallback({
-    callback: (index: number, value: T) => {
-      setList(prev => {
-        const next = [...prev];
-        next[index] = value;
-        return next;
-      });
-    },
-  });
-
-  const removeAt = usePreservedCallback({
-    callback: (index: number) => {
-      setList(prev => {
-        const next = [...prev];
-        next.splice(index, 1);
-        return next;
-      });
-    },
-  });
-
-  const setAll = usePreservedCallback({
-    callback: (values: readonly T[]) => {
-      setList(values);
-    },
-  });
-
   const reset = usePreservedCallback({
     callback: () => {
       setList(initialValue);
@@ -107,8 +65,37 @@ export function useList<T>(initialValue: readonly T[] = []): UseListReturn<T> {
   });
 
   const actions = useMemo<ListActions<T>>(
-    () => ({ push, insertAt, updateAt, removeAt, setAll, reset }),
-    [push, insertAt, updateAt, removeAt, setAll, reset]
+    () => ({
+      push: value => {
+        setList(prev => [...prev, value]);
+      },
+      insertAt: (index, value) => {
+        setList(prev => {
+          const next = [...prev];
+          next.splice(index, 0, value);
+          return next;
+        });
+      },
+      updateAt: (index, value) => {
+        setList(prev => {
+          const next = [...prev];
+          next[index] = value;
+          return next;
+        });
+      },
+      removeAt: index => {
+        setList(prev => {
+          const next = [...prev];
+          next.splice(index, 1);
+          return next;
+        });
+      },
+      setAll: values => {
+        setList(values);
+      },
+      reset,
+    }),
+    [reset]
   );
 
   return [list, actions];
