@@ -1,9 +1,15 @@
+import { createElement, type ExoticComponent, type ReactNode } from 'react';
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
 import { useLoading } from './useLoading.ts';
+
+type ActivityProps = { mode: 'visible' | 'hidden'; children?: ReactNode };
+
+// react-dom 19.1 already renders Activity, but `react` exports the component only from 19.2.
+const Activity = Symbol.for('react.activity') as unknown as ExoticComponent<ActivityProps>;
 
 describe('useLoading', () => {
   it('is safe on server side rendering', () => {
@@ -147,6 +153,38 @@ describe('useLoading', () => {
       resolveSecond();
       await second;
     });
+
+    expect(result.current[0]).toBe(false);
+  });
+
+  it('should not stay loading when the promise settles while hidden by Activity', async () => {
+    let mode: ActivityProps['mode'] = 'visible';
+    const { result, rerender } = await renderHookSSR(() => useLoading(), {
+      wrapper: ({ children }) => createElement(Activity, { mode }, children),
+    });
+    const [, startLoading] = result.current;
+
+    let resolvePromise: () => void = () => {};
+    const promise = new Promise<void>(resolve => {
+      resolvePromise = resolve;
+    });
+
+    await act(async () => {
+      startLoading(promise);
+    });
+
+    expect(result.current[0]).toBe(true);
+
+    mode = 'hidden';
+    rerender();
+
+    await act(async () => {
+      resolvePromise();
+      await promise;
+    });
+
+    mode = 'visible';
+    rerender();
 
     expect(result.current[0]).toBe(false);
   });
