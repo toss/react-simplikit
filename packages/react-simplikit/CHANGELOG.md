@@ -1,5 +1,45 @@
 # react-simplikit
 
+## 1.1.0
+
+### Minor Changes
+
+- [#646](https://github.com/toss/react-simplikit/pull/646) [`60fccff`](https://github.com/toss/react-simplikit/commit/60fccff1cd74461e5b34af79b5ad4ecd8478e3ca) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Add `useCopyToClipboard`, which copies text to the clipboard and returns `[isCopied, copy]`.
+
+- [#645](https://github.com/toss/react-simplikit/pull/645) [`2c9c7b1`](https://github.com/toss/react-simplikit/commit/2c9c7b1feb77eb7b9edbfbc3a34e251c6010e186) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Add `useMediaQuery`, which returns whether the document matches a CSS media query.
+
+- [#665](https://github.com/toss/react-simplikit/pull/665) [`22bdd9c`](https://github.com/toss/react-simplikit/commit/22bdd9c35b1f6dc7743304dc528f6c29a56b988b) Thanks [@hyesungoh](https://github.com/hyesungoh)! - Add an `enabled` option to `useBodyScrollLock`, so an overlay that stays mounted can lock and release the `body` as it opens and closes. Its options type is exported as `UseBodyScrollLockOptions`.
+
+- [#660](https://github.com/toss/react-simplikit/pull/660) [`cc3096f`](https://github.com/toss/react-simplikit/commit/cc3096f2a6bdaf1b6268cb70f55396aaa96d231e) Thanks [@KooYS](https://github.com/KooYS)! - feat(useBodyScrollLock, enableBodyScrollLock): add the opt-in `reserveScrollbarGap` option to keep the page from shifting sideways when the scrollbar disappears
+
+- [#658](https://github.com/toss/react-simplikit/pull/658) [`7c97ace`](https://github.com/toss/react-simplikit/commit/7c97ace0f3548e02009892e04e816ee129eeb9db) Thanks [@mnxmnz](https://github.com/mnxmnz)! - `safeLocalStorage` and `safeSessionStorage` are now exported, so `useStorageState` can keep a value in `sessionStorage` with `{ storage: safeSessionStorage }`. The type of that option is exported as `StorageAdapter`.
+
+### Patch Changes
+
+- [#657](https://github.com/toss/react-simplikit/pull/657) [`54ee60c`](https://github.com/toss/react-simplikit/commit/54ee60c04441596166a34d8010c9b5751dd67ec2) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Keep the `body` locked until the last component using `useBodyScrollLock` unmounts: closing a nested dialog no longer unlocks the page behind a modal that is still open. `enableBodyScrollLock` and `disableBodyScrollLock` are unchanged.
+
+- [#668](https://github.com/toss/react-simplikit/pull/668) [`e3b7d13`](https://github.com/toss/react-simplikit/commit/e3b7d13d355f2778a38c178d144fd254128af47f) Thanks [@mnxmnz](https://github.com/mnxmnz)! - fix(buildContext): update consumers when the set of props passed to `Provider` changes
+
+- [#652](https://github.com/toss/react-simplikit/pull/652) [`721e098`](https://github.com/toss/react-simplikit/commit/721e0981dedeb85a90b814ded84fc75462160246) Thanks [@NIGHTPURI](https://github.com/NIGHTPURI)! - `useControlledState` now types `defaultValue` as `T | (() => T)` to match its existing lazy initialization behavior. For example, `defaultValue: () => 5` infers a `number` state.
+
+  When uncontrolled, `onChange` now follows React's `Object.is` comparison after state updates. An initial `NaN` no longer triggers `onChange` on mount.
+
+- [#673](https://github.com/toss/react-simplikit/pull/673) [`17f096c`](https://github.com/toss/react-simplikit/commit/17f096cdf31a9d3ab3882cdbd87edf962219cc3c) Thanks [@mnxmnz](https://github.com/mnxmnz)! - fix(enableBodyScrollLock): export the `EnableBodyScrollLockOptions` type from the package root
+
+- [#654](https://github.com/toss/react-simplikit/pull/654) [`edcb91b`](https://github.com/toss/react-simplikit/commit/edcb91bfebd2ae1282fff11992dfbfcc9df22651) Thanks [@thyroscope-jihun](https://github.com/thyroscope-jihun)! - fix(useGeolocation): ignore callbacks from stopped or replaced watches
+
+- [#650](https://github.com/toss/react-simplikit/pull/650) [`9d384e5`](https://github.com/toss/react-simplikit/commit/9d384e5a829dfd3223673098768f4e8b6d807ef3) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Correct the documented return type of the deprecated `useDebounce` and `useThrottle`: the returned function always returns `void`.
+
+- [#643](https://github.com/toss/react-simplikit/pull/643) [`8fea565`](https://github.com/toss/react-simplikit/commit/8fea5659cb8b82cdc31956bb665c2ef4830a971c) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - fix(usePreservedCallback): call the latest callback from the effects of a child component
+
+- [#644](https://github.com/toss/react-simplikit/pull/644) [`71f2341`](https://github.com/toss/react-simplikit/commit/71f23413d012b9c42ee8d8e8676e09cf952718a4) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - fix(useSafeAreaInset): skip the re-render when a resize leaves the insets unchanged
+
+- [#661](https://github.com/toss/react-simplikit/pull/661) [`2eac9e9`](https://github.com/toss/react-simplikit/commit/2eac9e9a40231f9123db56f956cc4f7e23fc5064) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - `useCallbackOnce` now resets before layout effects and the effects of child components run. Calling the returned function from those effects no longer runs the callback twice for the same `deps`, or skips it right after `deps` change.
+
+- [#651](https://github.com/toss/react-simplikit/pull/651) [`10f6d88`](https://github.com/toss/react-simplikit/commit/10f6d88915e6f26d556dca4b8c4c6c8299527a84) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Refer to `useLoading`'s state by its name, `loading`, in the `startLoading` description.
+
+- [#649](https://github.com/toss/react-simplikit/pull/649) [`ec61d8b`](https://github.com/toss/react-simplikit/commit/ec61d8beabea2e042d3634e1a5500c60ba301f19) Thanks [@JeongHwan-dev](https://github.com/JeongHwan-dev)! - Correct the `useVisualViewport` docs on `offsetTop`: drop the claim that it turns negative on iOS and that `-offsetTop` is the keyboard height, and point to `useKeyboardHeight` instead.
+
 ## 1.0.0
 
 ### Major Changes

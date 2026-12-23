@@ -1,5 +1,13 @@
 # @react-simplikit/codemods
 
+## 1.1.0
+
+### Minor Changes
+
+- [#669](https://github.com/toss/react-simplikit/pull/669) [`a2e4776`](https://github.com/toss/react-simplikit/commit/a2e47768d06232bf0873d5feae808f6553905cf7) Thanks [@mnxmnz](https://github.com/mnxmnz)! - feat(v0-to-v1): add `--from <version>` to keep running `useInterval`, `useIntersectionObserver` and `useVisibilityEvent` callbacks when older versions did, and keep storing the `useStorageState` values v1 rejects
+
+- [#669](https://github.com/toss/react-simplikit/pull/669) [`a2e4776`](https://github.com/toss/react-simplikit/commit/a2e47768d06232bf0873d5feae808f6553905cf7) Thanks [@mnxmnz](https://github.com/mnxmnz)! - feat(v0-to-v1): migrate wrapped state hooks, imported delays, `edges` variables, `ImpressionArea` spreads and test mocks instead of reporting them
+
 ## 1.0.0
 
 ### Patch Changes
