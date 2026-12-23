@@ -23,7 +23,7 @@ function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
       required: false,
       defaultValue: 'false',
       description:
-        'body 스크롤이 잠겨 있는 동안 스크롤바 폭을 body의 <code>padding-right</code>로 유지해서, 스크롤바가 사라져도 페이지가 옆으로 밀리지 않게 해요.',
+        '스크롤바가 사라진 자리를 body의 <code>padding-right</code>로 채워 페이지가 옆으로 밀리지 않게 할지 여부예요. <code>position: fixed</code>나 <code>position: absolute</code> 요소는 여전히 밀릴 수 있어요.',
     },
   ]"
 />
@@ -47,7 +47,3 @@ disableBodyScrollLock();
 ```tsx
 enableBodyScrollLock({ reserveScrollbarGap: true });
 ```
-
-## 참고사항
-
-- **스크롤바 공간**: 이미 스크롤바 때문에 `body`에 padding을 주는 페이지에서는 `reserveScrollbarGap`을 꺼 두세요. `body`에만 padding을 더하기 때문에 `position: fixed`나 `position: absolute` 요소는 여전히 밀릴 수 있어요.

@@ -29,7 +29,7 @@ function useBodyScrollLock(options?: Object): void;
       required: false,
       defaultValue: 'false',
       description:
-        'body 스크롤이 잠겨 있는 동안 스크롤바 폭을 body의 <code>padding-right</code>로 유지해서, 스크롤바가 사라져도 페이지가 옆으로 밀리지 않게 해요.',
+        '스크롤바가 사라진 자리를 body의 <code>padding-right</code>로 채워 페이지가 옆으로 밀리지 않게 할지 여부예요. <code>position: fixed</code>나 <code>position: absolute</code> 요소는 여전히 밀릴 수 있어요.',
     },
   ]"
 />
@@ -95,6 +95,5 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 
 - **SSR 안전성**: 잠금은 클라이언트에서만 실행되는 `useEffect` 안에서 적용돼요. 그래서 서버 사이드 렌더링(SSR) 중에도 안전하게 사용할 수 있어요.
 - **자동 정리**: 컴포넌트가 언마운트될 때 스크롤 잠금이 해제돼요.
-- **여러 모달**: 이 훅으로 잠근 컴포넌트가 여러 개 있으면 마지막 잠금이 풀릴 때까지 `body`가 잠겨 있어요. 잠금 횟수는 이 훅만 세기 때문에, `disableBodyScrollLock`을 직접 호출하면 남은 잠금과 관계없이 해제돼요. `reserveScrollbarGap`은 첫 잠금의 값만 적용되니 모든 오버레이에 같은 값을 전달해 주세요.
-- **스크롤바 공간**: 이미 스크롤바 때문에 `body`에 padding을 주는 페이지에서는 `reserveScrollbarGap`을 꺼 두세요. `body`에만 padding을 더하기 때문에 `position: fixed`나 `position: absolute` 요소는 여전히 밀릴 수 있어요.
+- **여러 모달**: 이 훅으로 잠근 컴포넌트가 여러 개 있으면 마지막 잠금이 풀릴 때까지 `body`가 잠겨 있어요. 잠금 횟수는 이 훅만 세기 때문에, `disableBodyScrollLock`을 직접 호출하면 남은 잠금과 관계없이 해제돼요. `reserveScrollbarGap`은 먼저 잠근 컴포넌트의 값만 적용돼요. 겹쳐서 여는 모달에는 같은 값을 전달해 주세요.
 - **잠금 방식**: `enableBodyScrollLock`이 `body`를 `position: fixed`와 `overflow: hidden`으로 고정하고 스크롤 위치를 data 속성에 저장해요. `disableBodyScrollLock`이 잠그기 전에 `body`에 있던 inline 스타일을 되돌려요. 잠겨 있는 동안 다른 코드가 바꾼 스타일은 그대로 둬요. 루트 요소(`html`)에 `scroll-behavior: smooth`가 있어도 저장한 위치로 바로 이동해요.

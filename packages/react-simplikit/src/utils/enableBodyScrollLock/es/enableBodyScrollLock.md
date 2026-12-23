@@ -26,7 +26,7 @@ function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
       required: false,
       defaultValue: 'false',
       description:
-        'Mantiene el ancho de la barra de desplazamiento como <code>padding-right</code> del body mientras está bloqueado, para que la página no se desplace hacia un lado cuando la barra desaparece.',
+        'Indica si el espacio que deja la barra de desplazamiento al desaparecer se rellena con <code>padding-right</code> en el body, para que la página no se desplace hacia un lado. Los elementos con <code>position: fixed</code> o <code>position: absolute</code> aún pueden desplazarse hacia un lado.',
     },
   ]"
 />
@@ -50,7 +50,3 @@ disableBodyScrollLock();
 ```tsx
 enableBodyScrollLock({ reserveScrollbarGap: true });
 ```
-
-## Notas
-
-- **Espacio de la barra de desplazamiento**: Si tu página ya añade padding al `body` por la barra, deja `reserveScrollbarGap` desactivado. Solo se añade padding al `body`, así que los elementos con `position: fixed` o `position: absolute` aún pueden desplazarse hacia un lado.

@@ -31,7 +31,7 @@ function useBodyScrollLock(options?: Object): void;
       required: false,
       defaultValue: 'false',
       description:
-        'Keeps the scrollbar\'s width as <code>padding-right</code> on the body while locked, so the page does not shift sideways when the scrollbar disappears.',
+        'Whether to fill the space left by the scrollbar with <code>padding-right</code> on the body, so the page does not shift sideways while locked. <code>position: fixed</code> and <code>position: absolute</code> elements can still shift.',
     },
   ]"
 />
@@ -97,6 +97,5 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 
 - **SSR safety**: The lock is applied inside `useEffect`, which only runs on the client, so the hook is safe during server-side rendering.
 - **Automatic cleanup**: The lock is released when the component unmounts.
-- **Multiple modals**: When several components using the hook hold the lock at once, the `body` stays locked until the last lock is released. Only the hook counts its locks, so calling `disableBodyScrollLock` directly unlocks the `body` regardless. Only the first lock's `reserveScrollbarGap` applies, so pass the same value in every overlay.
-- **Scrollbar gap**: Leave `reserveScrollbarGap` off if the page already pads the `body` for the scrollbar. Only the `body` is padded, so `position: fixed` and `position: absolute` elements can still shift.
+- **Multiple modals**: When several components using the hook hold the lock at once, the `body` stays locked until the last lock is released. Only the hook counts its locks, so calling `disableBodyScrollLock` directly unlocks the `body` regardless. Only the `reserveScrollbarGap` of the component that locks first applies, so pass the same value to overlapping modals.
 - **How it locks**: `enableBodyScrollLock` fixes the `body` in place (`position: fixed` with `overflow: hidden`) and saves the scroll position in a data attribute; `disableBodyScrollLock` puts back the inline styles the `body` had before the lock, except those other code changed while it was locked, and jumps back to the saved position, even when the root element (`html`) has `scroll-behavior: smooth`.

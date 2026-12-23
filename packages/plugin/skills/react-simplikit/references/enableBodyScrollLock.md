@@ -26,7 +26,7 @@ function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
       required: false,
       defaultValue: 'false',
       description:
-        'Keeps the scrollbar\'s width as <code>padding-right</code> on the body while locked, so the page does not shift sideways when the scrollbar disappears.',
+        'Whether to fill the space left by the scrollbar with <code>padding-right</code> on the body, so the page does not shift sideways while locked. <code>position: fixed</code> and <code>position: absolute</code> elements can still shift.',
     },
   ]"
 />
@@ -50,7 +50,3 @@ disableBodyScrollLock();
 ```tsx
 enableBodyScrollLock({ reserveScrollbarGap: true });
 ```
-
-## Notes
-
-- **Scrollbar gap**: Leave `reserveScrollbarGap` off if the page already pads the `body` for the scrollbar. Only the `body` is padded, so `position: fixed` and `position: absolute` elements can still shift.

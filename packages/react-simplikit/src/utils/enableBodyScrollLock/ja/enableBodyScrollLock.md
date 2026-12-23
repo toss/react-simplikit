@@ -26,7 +26,7 @@ function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
       required: false,
       defaultValue: 'false',
       description:
-        'ロック中、スクロールバーの幅を body の <code>padding-right</code> として保持し、スクロールバーが消えてもページが横にずれないようにします。',
+        'スクロールバーが消えた分のスペースを body の <code>padding-right</code> で埋めて、ページが横にずれないようにするかどうかです。<code>position: fixed</code> や <code>position: absolute</code> の要素は、それでも横にずれることがあります。',
     },
   ]"
 />
@@ -50,7 +50,3 @@ disableBodyScrollLock();
 ```tsx
 enableBodyScrollLock({ reserveScrollbarGap: true });
 ```
-
-## 注意点
-
-- **スクロールバーの余白**：スクロールバーのためにすでに `body` へ padding を指定しているページでは、`reserveScrollbarGap` をオフのままにしてください。padding を追加するのは `body` だけなので、`position: fixed` や `position: absolute` の要素は横にずれることがあります。

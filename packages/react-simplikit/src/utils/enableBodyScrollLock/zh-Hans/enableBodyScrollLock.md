@@ -24,7 +24,7 @@ function enableBodyScrollLock(options?: EnableBodyScrollLockOptions): void;
       required: false,
       defaultValue: 'false',
       description:
-        '锁定期间将滚动条的宽度保留为 body 的 <code>padding-right</code>，这样滚动条消失时页面不会向侧面移动。',
+        '是否用 body 的 <code>padding-right</code> 填补滚动条消失后留下的空间，使页面不会向侧面移动。<code>position: fixed</code> 和 <code>position: absolute</code> 的元素仍可能移动。',
     },
   ]"
 />
@@ -48,7 +48,3 @@ disableBodyScrollLock();
 ```tsx
 enableBodyScrollLock({ reserveScrollbarGap: true });
 ```
-
-## 备注
-
-- **滚动条间隙**：如果页面已经为滚动条给 `body` 添加了 padding，请不要启用 `reserveScrollbarGap`。它只为 `body` 添加 padding，因此 `position: fixed` 和 `position: absolute` 的元素仍可能移位。

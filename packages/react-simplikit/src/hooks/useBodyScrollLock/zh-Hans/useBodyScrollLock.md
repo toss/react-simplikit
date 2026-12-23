@@ -29,7 +29,7 @@ function useBodyScrollLock(options?: Object): void;
       required: false,
       defaultValue: 'false',
       description:
-        '锁定期间将滚动条的宽度保留为 body 的 <code>padding-right</code>，这样滚动条消失时页面不会向侧面移动。',
+        '是否用 body 的 <code>padding-right</code> 填补滚动条消失后留下的空间，使页面不会向侧面移动。<code>position: fixed</code> 和 <code>position: absolute</code> 的元素仍可能移动。',
     },
   ]"
 />
@@ -95,6 +95,5 @@ function ConfirmDialog({ onClose }: { onClose: () => void }) {
 
 - **SSR 安全性**：锁定是在 `useEffect` 内应用的，该 effect 只在客户端运行，因此此 Hook 在服务端渲染期间是安全的。
 - **自动清理**：当组件卸载时，锁会被释放。
-- **多个模态框**：当多个使用此 Hook 的组件同时持有锁时，`body` 会一直保持锁定，直到最后一个锁被释放。只有此 Hook 会对锁计数，因此直接调用 `disableBodyScrollLock` 无论如何都会解除 `body` 的锁定。只有第一个锁的 `reserveScrollbarGap` 会生效，因此请为所有覆盖层传入相同的值。
-- **滚动条间隙**：如果页面已经为滚动条给 `body` 添加了 padding，请不要启用 `reserveScrollbarGap`。它只为 `body` 添加 padding，因此 `position: fixed` 和 `position: absolute` 的元素仍可能移位。
+- **多个模态框**：当多个使用此 Hook 的组件同时持有锁时，`body` 会一直保持锁定，直到最后一个锁被释放。只有此 Hook 会对锁计数，因此直接调用 `disableBodyScrollLock` 无论如何都会解除 `body` 的锁定。只有最先锁定的组件的 `reserveScrollbarGap` 会生效，因此请为叠加打开的模态框传入相同的值。
 - **锁定方式**：`enableBodyScrollLock` 将 `body` 固定在原位（`position: fixed` 配合 `overflow: hidden`），并将滚动位置保存在 data 属性中；`disableBodyScrollLock` 会还原锁定前 `body` 上的内联样式（锁定期间被其他代码修改的样式保持不变），并立即回到保存的位置，即使根元素（`html`）设置了 `scroll-behavior: smooth`。

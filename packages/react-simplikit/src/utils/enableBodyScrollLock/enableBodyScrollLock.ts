@@ -53,7 +53,7 @@ export type EnableBodyScrollLockOptions = {
  * Calling multiple times has no effect until unlocked.
  *
  * @param {EnableBodyScrollLockOptions} [options] - Options for the lock.
- * @param {boolean} [options.reserveScrollbarGap=false] - Keeps the scrollbar's width as `padding-right` on the body while locked, so the page does not shift sideways when the scrollbar disappears.
+ * @param {boolean} [options.reserveScrollbarGap=false] - Whether to fill the space left by the scrollbar with `padding-right` on the body, so the page does not shift sideways while locked. `position: fixed` and `position: absolute` elements can still shift.
  *
  * @example
  * // When modal opens
@@ -65,9 +65,6 @@ export type EnableBodyScrollLockOptions = {
  * @example
  * <caption>Keep the page from shifting when the scrollbar disappears</caption>
  * enableBodyScrollLock({ reserveScrollbarGap: true });
- *
- * @remarks
- * - **Scrollbar gap**: Leave `reserveScrollbarGap` off if the page already pads the `body` for the scrollbar. Only the `body` is padded, so `position: fixed` and `position: absolute` elements can still shift.
  */
 export function enableBodyScrollLock({ reserveScrollbarGap = false }: EnableBodyScrollLockOptions = {}): void {
   if (isServer()) {
