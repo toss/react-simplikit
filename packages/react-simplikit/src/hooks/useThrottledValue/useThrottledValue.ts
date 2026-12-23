@@ -51,10 +51,7 @@ export function useThrottledValue<T>(
   { throttleMs, leading = true, trailing = true }: ThrottleOptions & { throttleMs: number }
 ): T {
   const [throttledValue, setThrottledValue] = useState(() => value);
-  const throttled = useThrottle((next: T) => setThrottledValue(() => next), throttleMs, {
-    leading,
-    trailing,
-  });
+  const throttled = useThrottle(setThrottledValue, throttleMs, { leading, trailing });
   const lastForwardedRef = useRef(value);
 
   useEffect(
@@ -66,7 +63,7 @@ export function useThrottledValue<T>(
       }
 
       lastForwardedRef.current = value;
-      throttled(value);
+      throttled(() => value);
     },
     [value, throttledValue, throttled]
   );

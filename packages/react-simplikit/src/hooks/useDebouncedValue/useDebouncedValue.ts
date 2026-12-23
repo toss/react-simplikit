@@ -58,7 +58,7 @@ export function useDebouncedValue<T>(
   { debounceMs, leading = false, trailing = true }: DebounceOptions & { debounceMs: number }
 ): T {
   const [debouncedValue, setDebouncedValue] = useState(() => value);
-  const debounced = useDebounce((next: T) => setDebouncedValue(() => next), debounceMs, { leading, trailing });
+  const debounced = useDebounce(setDebouncedValue, debounceMs, { leading, trailing });
   const lastForwardedRef = useRef(value);
 
   useEffect(
@@ -70,7 +70,7 @@ export function useDebouncedValue<T>(
       }
 
       lastForwardedRef.current = value;
-      debounced(value);
+      debounced(() => value);
     },
     [value, debouncedValue, debounced]
   );
