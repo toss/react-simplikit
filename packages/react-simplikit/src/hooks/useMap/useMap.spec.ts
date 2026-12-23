@@ -226,4 +226,32 @@ describe('useMap', () => {
 
     expect(Array.from(result.current[0])).toEqual([[2, 'b']]);
   });
+
+  it('should keep the entries passed to setAll when the caller changes them afterwards', async () => {
+    const { result } = await renderHookSSR(() => useMap<number, string>());
+    const [, actions] = result.current;
+    const entries = new Map([[1, 'a']]);
+
+    await act(async () => {
+      actions.set(2, 'b');
+      actions.setAll(entries);
+      entries.clear();
+    });
+
+    expect(Array.from(result.current[0])).toEqual([[1, 'a']]);
+  });
+
+  it('should keep the initial entries at the time of reset when the caller changes them afterwards', async () => {
+    const initialMap = new Map([[1, 'a']]);
+    const { result } = await renderHookSSR(() => useMap(initialMap));
+    const [, actions] = result.current;
+
+    await act(async () => {
+      actions.set(2, 'b');
+      actions.reset();
+      initialMap.clear();
+    });
+
+    expect(Array.from(result.current[0])).toEqual([[1, 'a']]);
+  });
 });

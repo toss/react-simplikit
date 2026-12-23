@@ -66,7 +66,7 @@ export function useMap<K, V>(initialValue: MapOrEntries<K, V> = new Map()): UseM
   }, []);
 
   const setAll = useCallback((entries: MapOrEntries<K, V>) => {
-    setMap(() => new Map(entries));
+    setMap(new Map(entries));
   }, []);
 
   const remove = useCallback((key: K) => {
@@ -82,7 +82,7 @@ export function useMap<K, V>(initialValue: MapOrEntries<K, V> = new Map()): UseM
 
   const reset = usePreservedCallback({
     callback: () => {
-      setMap(() => new Map(initialValue));
+      setMap(new Map(initialValue));
     },
   });
 

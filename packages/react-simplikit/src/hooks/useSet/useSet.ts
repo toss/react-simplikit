@@ -95,13 +95,13 @@ export function useSet<T>(initialValue: SetOrValues<T> = new Set()): UseSetRetur
 
   const setAll = usePreservedCallback({
     callback: (values: SetOrValues<T>) => {
-      setSet(() => new Set(values));
+      setSet(new Set(values));
     },
   });
 
   const reset = usePreservedCallback({
     callback: () => {
-      setSet(() => new Set(initialValue));
+      setSet(new Set(initialValue));
     },
   });
 
