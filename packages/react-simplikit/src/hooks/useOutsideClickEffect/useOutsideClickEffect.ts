@@ -38,25 +38,17 @@ export function useOutsideClickEffect(
   const containers = useRef<HTMLElement[]>([]);
   const isActive = useRef(true);
 
-  const handleDocumentClick = usePreservedCallback({
-    callback: (event: MouseEvent | TouchEvent) => {
+  const handleOutsideClick = usePreservedCallback({
+    callback: ({ target }: MouseEvent) => {
       if (!isActive.current) {
         return;
       }
 
-      if (event.target === null) {
+      if (target === null) {
         return;
       }
 
       if (containers.current.length === 0) {
-        return;
-      }
-
-      // The path is set when the click is dispatched, so an element that its own click handler removed
-      // from the container still counts as inside.
-      const path = event.composedPath();
-
-      if (containers.current.some(x => path.includes(x))) {
         return;
       }
 
@@ -94,12 +86,33 @@ export function useOutsideClickEffect(
 
   useEffect(
     function listenToDocumentClick() {
-      document.addEventListener('click', handleDocumentClick);
+      const outsideClicks = new WeakSet<MouseEvent>();
+
+      // Decide in the capture phase, before a click handler can remove the clicked element or its container.
+      // Only marked clicks count as outside, so a click that passed before this listener was added is ignored.
+      // Call back in the bubble phase, so `onClick` still runs first and `stopPropagation()` still applies.
+      function markOutsideClick(event: MouseEvent) {
+        const path = event.composedPath();
+
+        if (!containers.current.some(item => path.includes(item))) {
+          outsideClicks.add(event);
+        }
+      }
+
+      function handleClick(event: MouseEvent) {
+        if (outsideClicks.has(event)) {
+          handleOutsideClick(event);
+        }
+      }
+
+      document.addEventListener('click', markOutsideClick, { capture: true });
+      document.addEventListener('click', handleClick);
 
       return () => {
-        document.removeEventListener('click', handleDocumentClick);
+        document.removeEventListener('click', markOutsideClick, { capture: true });
+        document.removeEventListener('click', handleClick);
       };
     },
-    [handleDocumentClick]
+    [handleOutsideClick]
   );
 }
