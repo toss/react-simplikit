@@ -1,5 +1,17 @@
 # react-simplikit
 
+## 1.1.1
+
+### Patch Changes
+
+- [#676](https://github.com/toss/react-simplikit/pull/676) [`1f20de4`](https://github.com/toss/react-simplikit/commit/1f20de43163616808f7de1ed1bef1629ffca1126) Thanks [@hyesungoh](https://github.com/hyesungoh)! - fix(useOutsideClickEffect): treat a click as inside when it closes one of several containers
+
+  With `[trigger, menu]`, a click on a menu item that closes the menu called `onOutsideClick` even though the item was inside a container.
+
+- [#674](https://github.com/toss/react-simplikit/pull/674) [`ed50f55`](https://github.com/toss/react-simplikit/commit/ed50f55d721d17d5776f8adbf48b5c6f47c75f72) Thanks [@chaeho95](https://github.com/chaeho95)! - fix(useOutsideClickEffect): treat a click as inside when the clicked element removes itself
+
+  A click on an element that its own handler removes, such as the delete button of a tag, called `onOutsideClick` even though the element was inside the container.
+
 ## 1.1.0
 
 ### Minor Changes
