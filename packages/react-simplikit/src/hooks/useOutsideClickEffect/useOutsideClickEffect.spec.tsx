@@ -65,6 +65,37 @@ describe('useOutsideClickEffect', () => {
     expect(onOutsideClick).not.toHaveBeenCalled();
   });
 
+  it('should not call callback when an element inside removes itself on click', async () => {
+    const onOutsideClick = vi.fn();
+
+    const TagList = () => {
+      const [tags, setTags] = useState(['react', 'vue']);
+      const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
+
+      useOutsideClickEffect(containerRef, { onOutsideClick });
+
+      return (
+        <div ref={setContainerRef}>
+          {tags.map(tag => (
+            // In a browser, React renders a click's update before the click reaches `document`.
+            // `flushSync` does the same here.
+            <button key={tag} onClick={() => flushSync(() => setTags(tags.filter(item => item !== tag)))}>
+              {tag}
+            </button>
+          ))}
+        </div>
+      );
+    };
+
+    render(<TagList />);
+    await waitForActivation();
+
+    fireEvent.click(screen.getByText('vue'));
+
+    expect(screen.queryByText('vue')).toBeNull();
+    expect(onOutsideClick).not.toHaveBeenCalled();
+  });
+
   it('should handle multiple containers', async () => {
     const onOutsideClick = vi.fn();
     render(<MultipleContainers onOutsideClick={onOutsideClick} />);

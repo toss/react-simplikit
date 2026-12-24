@@ -39,12 +39,12 @@ export function useOutsideClickEffect(
   const isActive = useRef(true);
 
   const handleDocumentClick = usePreservedCallback({
-    callback: ({ target }: MouseEvent | TouchEvent) => {
+    callback: (event: MouseEvent | TouchEvent) => {
       if (!isActive.current) {
         return;
       }
 
-      if (target === null) {
+      if (event.target === null) {
         return;
       }
 
@@ -52,7 +52,11 @@ export function useOutsideClickEffect(
         return;
       }
 
-      if (containers.current.some(x => x.contains(target as Node))) {
+      // The path is set when the click is dispatched, so an element that its own click handler removed
+      // from the container still counts as inside.
+      const path = event.composedPath();
+
+      if (containers.current.some(x => path.includes(x))) {
         return;
       }
 
