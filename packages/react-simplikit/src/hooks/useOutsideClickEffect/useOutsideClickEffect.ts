@@ -38,7 +38,7 @@ export function useOutsideClickEffect(
   const containers = useRef<HTMLElement[]>([]);
   const isActive = useRef(true);
 
-  const handleDocumentClick = usePreservedCallback({
+  const handleOutsideClick = usePreservedCallback({
     callback: ({ target }: MouseEvent) => {
       if (!isActive.current) {
         return;
@@ -90,6 +90,7 @@ export function useOutsideClickEffect(
 
       // Decide in the capture phase, before a click handler can remove the clicked element or its container.
       // Only marked clicks count as outside, so a click that passed before this listener was added is ignored.
+      // Call back in the bubble phase, so `onClick` still runs first and `stopPropagation()` still applies.
       function markOutsideClick(event: MouseEvent) {
         const path = event.composedPath();
 
@@ -100,7 +101,7 @@ export function useOutsideClickEffect(
 
       function handleClick(event: MouseEvent) {
         if (outsideClicks.has(event)) {
-          handleDocumentClick(event);
+          handleOutsideClick(event);
         }
       }
 
@@ -112,6 +113,6 @@ export function useOutsideClickEffect(
         document.removeEventListener('click', handleClick);
       };
     },
-    [handleDocumentClick]
+    [handleOutsideClick]
   );
 }

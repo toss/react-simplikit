@@ -114,6 +114,23 @@ describe('useOutsideClickEffect', () => {
     expect(onOutsideClick).toHaveBeenCalledTimes(1);
   });
 
+  it('should call callback after click handlers, unless one stops propagation', async () => {
+    const calls: string[] = [];
+    render(<TestComponent onOutsideClick={() => calls.push('onOutsideClick')} />);
+    await waitForActivation();
+
+    const outside = screen.getByTestId('outside');
+    outside.addEventListener('click', () => calls.push('click'));
+
+    fireEvent.click(outside);
+    expect(calls).toEqual(['click', 'onOutsideClick']);
+
+    outside.addEventListener('click', event => event.stopPropagation());
+
+    fireEvent.click(outside);
+    expect(calls).toEqual(['click', 'onOutsideClick', 'click']);
+  });
+
   it('should call callback for an outside click dispatched by an inside click', async () => {
     const onOutsideClick = vi.fn();
     render(<TestComponent onOutsideClick={onOutsideClick} />);
@@ -242,12 +259,14 @@ describe('useOutsideClickEffect', () => {
 
     const Menu = () => {
       const [isOpen, setIsOpen] = useState(false);
+      const [headerRef, setHeaderRef] = useState<HTMLDivElement | null>(null);
       const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
 
-      useOutsideClickEffect(containerRef, { onOutsideClick });
+      useOutsideClickEffect([headerRef, containerRef], { onOutsideClick });
 
       return (
         <>
+          <div ref={setHeaderRef}>Header</div>
           <button data-testid="trigger" onClick={() => flushSync(() => setIsOpen(true))}>
             Open
           </button>
