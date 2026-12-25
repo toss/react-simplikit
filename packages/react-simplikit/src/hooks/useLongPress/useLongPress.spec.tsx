@@ -459,6 +459,59 @@ describe('useLongPress', () => {
     expect(callbacks.onLongPressEnd).not.toHaveBeenCalled();
   });
 
+  it('cancels a pending touch press on touch cancel', async () => {
+    const callbacks = createCallbacks();
+    const { getByRole } = render(<PressTarget {...callbacks} />);
+    const button = getByRole('button');
+
+    fireEvent.touchStart(button, { touches: [{ clientX: 0, clientY: 0 }] });
+    fireEvent.touchCancel(button);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(callbacks.onLongPress).not.toHaveBeenCalled();
+    expect(callbacks.onClick).not.toHaveBeenCalled();
+    expect(callbacks.onLongPressEnd).not.toHaveBeenCalled();
+  });
+
+  it('calls onLongPressEnd when a touch is canceled after a long press', async () => {
+    const callbacks = createCallbacks();
+    const { getByRole } = render(<PressTarget {...callbacks} />);
+    const button = getByRole('button');
+
+    fireEvent.touchStart(button, { touches: [{ clientX: 0, clientY: 0 }] });
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+    fireEvent.touchCancel(button);
+    fireEvent.mouseDown(button, { clientX: 0, clientY: 0 });
+    fireEvent.mouseUp(button);
+
+    expect(callbacks.onLongPress).toHaveBeenCalledTimes(1);
+    expect(callbacks.onLongPressEnd).toHaveBeenCalledTimes(1);
+    expect(callbacks.onClick).not.toHaveBeenCalled();
+  });
+
+  it('calls onLongPressEnd once when the mouse leaves after a long press', async () => {
+    const callbacks = createCallbacks();
+    const { getByRole } = render(<PressTarget {...callbacks} />);
+    const button = getByRole('button');
+
+    fireEvent.mouseDown(button);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.mouseLeave(button);
+
+    expect(callbacks.onLongPressEnd).toHaveBeenCalledTimes(1);
+
+    fireEvent.mouseUp(button);
+
+    expect(callbacks.onLongPressEnd).toHaveBeenCalledTimes(1);
+    expect(callbacks.onClick).not.toHaveBeenCalled();
+  });
+
   it('preserves the pending timer across a rerender', async () => {
     const callbacks = createCallbacks();
     const { getByRole, rerender, unmount } = render(<PressTarget {...callbacks} />);
