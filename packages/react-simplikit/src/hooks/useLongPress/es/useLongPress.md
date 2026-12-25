@@ -106,6 +106,12 @@ function useLongPress<E extends HTMLElement>(
       description: 'Controlador de eventos de finalización del contacto táctil.',
     },
     {
+      name: 'onTouchCancel',
+      type: '(event: MouseEvent<E> | TouchEvent<E>) => void',
+      required: false,
+      description: 'Controlador de eventos de cancelación del contacto táctil.',
+    },
+    {
       name: 'onMouseMove',
       type: '(event: MouseEvent<E> | TouchEvent<E>) => void',
       required: false,

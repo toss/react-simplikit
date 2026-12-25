@@ -40,6 +40,7 @@ export type UseLongPressOptions<E extends HTMLElement> = {
  * - onMouseLeave `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for mouse leave events.
  * - onTouchStart `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch start events.
  * - onTouchEnd `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch end events.
+ * - onTouchCancel `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch cancel events.
  * - onMouseMove `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for mouse move events. Included if `moveThreshold` is provided.
  * - onTouchMove `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch move events. Included if `moveThreshold` is provided.
  *
@@ -164,6 +165,22 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
     [cancelLongPress, preservedOnClick, preservedOnLongPressEnd]
   );
 
+  const handlePressCancel = useCallback(
+    (event: MouseEvent<E> | TouchEvent<E>) => {
+      if (isTouchEvent(event)) {
+        lastTouchTimeRef.current = Date.now();
+      }
+
+      cancelLongPress();
+
+      if (isLongPressActiveRef.current) {
+        isLongPressActiveRef.current = false;
+        preservedOnLongPressEnd(event);
+      }
+    },
+    [cancelLongPress, preservedOnLongPressEnd]
+  );
+
   const handlePressMove = useCallback(
     (event: MouseEvent<E> | TouchEvent<E>) => {
       if (timeoutRef.current !== null && isMovedBeyondThreshold(event)) {
@@ -176,9 +193,10 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
   return {
     onMouseDown: handlePressStart,
     onMouseUp: handlePressEnd,
-    onMouseLeave: cancelLongPress,
+    onMouseLeave: handlePressCancel,
     onTouchStart: handlePressStart,
     onTouchEnd: handlePressEnd,
+    onTouchCancel: handlePressCancel,
     ...(hasThreshold ? { onTouchMove: handlePressMove, onMouseMove: handlePressMove } : {}),
   };
 }
