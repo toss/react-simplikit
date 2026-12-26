@@ -1,9 +1,15 @@
+import { createElement, type ExoticComponent, type ReactNode } from 'react';
 import { act } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
 import { useLoading } from './useLoading.ts';
+
+type ActivityProps = { mode: 'visible' | 'hidden'; children?: ReactNode };
+
+// react-dom 19.1 already renders Activity, but `react` exports the component only from 19.2.
+const Activity = Symbol.for('react.activity') as unknown as ExoticComponent<ActivityProps>;
 
 describe('useLoading', () => {
   it('is safe on server side rendering', () => {
@@ -63,25 +69,32 @@ describe('useLoading', () => {
     expect(resolvedValue).toBe('test-value');
   });
 
-  it('should handle unmounted components gracefully', async () => {
+  it('should return the resolved value without an error when the promise settles after unmount', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { result, unmount } = await renderHookSSR(() => useLoading());
     const [, startLoading] = result.current;
 
-    const mockPromise = new Promise(resolve => setTimeout(() => resolve('test-value'), 100));
+    let resolvePromise: (value: string) => void = () => {};
+    const promise = new Promise<string>(resolve => {
+      resolvePromise = resolve;
+    });
 
+    let started: Promise<string> = Promise.resolve('');
     await act(async () => {
-      startLoading(mockPromise);
+      started = startLoading(promise);
     });
 
     unmount();
 
     await act(async () => {
-      await mockPromise;
+      resolvePromise('test-value');
+      await expect(started).resolves.toBe('test-value');
     });
 
-    // No errors should occur, and the loading state should not update after unmount
-    expect(true).toBe(true);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
+
   it('should stay loading until every overlapping promise has settled', async () => {
     const { result } = await renderHookSSR(() => useLoading());
     const [, startLoading] = result.current;
@@ -147,6 +160,38 @@ describe('useLoading', () => {
       resolveSecond();
       await second;
     });
+
+    expect(result.current[0]).toBe(false);
+  });
+
+  it('should not stay loading when the promise settles while hidden by Activity', async () => {
+    let mode: ActivityProps['mode'] = 'visible';
+    const { result, rerender } = await renderHookSSR(() => useLoading(), {
+      wrapper: ({ children }) => createElement(Activity, { mode }, children),
+    });
+    const [, startLoading] = result.current;
+
+    let resolvePromise: () => void = () => {};
+    const promise = new Promise<void>(resolve => {
+      resolvePromise = resolve;
+    });
+
+    await act(async () => {
+      startLoading(promise);
+    });
+
+    expect(result.current[0]).toBe(true);
+
+    mode = 'hidden';
+    rerender();
+
+    await act(async () => {
+      resolvePromise();
+      await promise;
+    });
+
+    mode = 'visible';
+    rerender();
 
     expect(result.current[0]).toBe(false);
   });
