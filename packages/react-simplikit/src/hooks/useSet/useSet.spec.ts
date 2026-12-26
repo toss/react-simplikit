@@ -257,4 +257,32 @@ describe('useSet', () => {
 
     expect(Array.from(result.current[0])).toEqual([2]);
   });
+
+  it('should keep the values passed to setAll when the caller changes them afterwards', async () => {
+    const { result } = await renderHookSSR(() => useSet<number>());
+    const [, actions] = result.current;
+    const values = new Set([1]);
+
+    await act(async () => {
+      actions.add(2);
+      actions.setAll(values);
+      values.clear();
+    });
+
+    expect(Array.from(result.current[0])).toEqual([1]);
+  });
+
+  it('should keep the initial values at the time of reset when the caller changes them afterwards', async () => {
+    const initialSet = new Set([1]);
+    const { result } = await renderHookSSR(() => useSet(initialSet));
+    const [, actions] = result.current;
+
+    await act(async () => {
+      actions.add(2);
+      actions.reset();
+      initialSet.clear();
+    });
+
+    expect(Array.from(result.current[0])).toEqual([1]);
+  });
 });

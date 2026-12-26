@@ -191,6 +191,21 @@ describe('useThrottledValue', () => {
     expect(result.current).toBe(fn);
   });
 
+  it('follows a change to another function without calling it', () => {
+    const nextFn = vi.fn(() => 'next');
+    const { result, rerender } = renderHookSSR(({ value }) => useThrottledValue(value, { throttleMs: 100 }), {
+      initialProps: { value: (): string => 'initial' },
+    });
+
+    rerender({ value: nextFn });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(result.current).toBe(nextFn);
+    expect(nextFn).not.toHaveBeenCalled();
+  });
+
   it('treats a change right after mount as leading under StrictMode double effects', () => {
     const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, { throttleMs: 100 }), {
       initialProps: { value: 'a' },

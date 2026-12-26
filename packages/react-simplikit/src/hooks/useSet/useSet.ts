@@ -53,61 +53,51 @@ type UseSetReturn<T> = [Omit<Set<T>, 'add' | 'clear' | 'delete'>, SetActions<T>]
 export function useSet<T>(initialValue: SetOrValues<T> = new Set()): UseSetReturn<T> {
   const [set, setSet] = useState(() => new Set(initialValue));
 
-  const add = usePreservedCallback({
-    callback: (value: T) => {
-      setSet(prev => {
-        if (prev.has(value)) {
-          return prev;
-        }
-        const nextSet = new Set(prev);
-        nextSet.add(value);
-        return nextSet;
-      });
-    },
-  });
-
-  const remove = usePreservedCallback({
-    callback: (value: T) => {
-      setSet(prev => {
-        if (!prev.has(value)) {
-          return prev;
-        }
-        const nextSet = new Set(prev);
-        nextSet.delete(value);
-        return nextSet;
-      });
-    },
-  });
-
-  const toggle = usePreservedCallback({
-    callback: (value: T) => {
-      setSet(prev => {
-        const nextSet = new Set(prev);
-        if (nextSet.has(value)) {
-          nextSet.delete(value);
-        } else {
-          nextSet.add(value);
-        }
-        return nextSet;
-      });
-    },
-  });
-
-  const setAll = usePreservedCallback({
-    callback: (values: SetOrValues<T>) => {
-      setSet(() => new Set(values));
-    },
-  });
-
   const reset = usePreservedCallback({
     callback: () => {
-      setSet(() => new Set(initialValue));
+      setSet(new Set(initialValue));
     },
   });
 
   const actions = useMemo<SetActions<T>>(
-    () => ({ add, remove, toggle, setAll, reset }),
-    [add, remove, toggle, setAll, reset]
+    () => ({
+      add: value => {
+        setSet(prev => {
+          if (prev.has(value)) {
+            return prev;
+          }
+          const nextSet = new Set(prev);
+          nextSet.add(value);
+          return nextSet;
+        });
+      },
+      remove: value => {
+        setSet(prev => {
+          if (!prev.has(value)) {
+            return prev;
+          }
+          const nextSet = new Set(prev);
+          nextSet.delete(value);
+          return nextSet;
+        });
+      },
+      toggle: value => {
+        setSet(prev => {
+          const nextSet = new Set(prev);
+          if (nextSet.has(value)) {
+            nextSet.delete(value);
+          } else {
+            nextSet.add(value);
+          }
+          return nextSet;
+        });
+      },
+      setAll: values => {
+        setSet(new Set(values));
+      },
+      reset,
+    }),
+    [reset]
   );
 
   return [set, actions];

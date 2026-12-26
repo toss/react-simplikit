@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { usePreservedCallback } from '../usePreservedCallback/index.ts';
 
@@ -54,41 +54,41 @@ export function useMap<K, V>(initialValue: MapOrEntries<K, V> = new Map()): UseM
   // Initialize Map state
   const [map, setMap] = useState(() => new Map(initialValue));
 
-  const set = useCallback((key: K, value: V) => {
-    setMap(prev => {
-      if (prev.has(key) && Object.is(prev.get(key), value)) {
-        return prev;
-      }
-      const nextMap = new Map(prev);
-      nextMap.set(key, value);
-      return nextMap;
-    });
-  }, []);
-
-  const setAll = useCallback((entries: MapOrEntries<K, V>) => {
-    setMap(() => new Map(entries));
-  }, []);
-
-  const remove = useCallback((key: K) => {
-    setMap(prev => {
-      if (!prev.has(key)) {
-        return prev;
-      }
-      const nextMap = new Map(prev);
-      nextMap.delete(key);
-      return nextMap;
-    });
-  }, []);
-
   const reset = usePreservedCallback({
     callback: () => {
-      setMap(() => new Map(initialValue));
+      setMap(new Map(initialValue));
     },
   });
 
-  const actions = useMemo<MapActions<K, V>>(() => {
-    return { set, setAll, remove, reset };
-  }, [set, setAll, remove, reset]);
+  const actions = useMemo<MapActions<K, V>>(
+    () => ({
+      set: (key, value) => {
+        setMap(prev => {
+          if (prev.has(key) && Object.is(prev.get(key), value)) {
+            return prev;
+          }
+          const nextMap = new Map(prev);
+          nextMap.set(key, value);
+          return nextMap;
+        });
+      },
+      setAll: entries => {
+        setMap(new Map(entries));
+      },
+      remove: key => {
+        setMap(prev => {
+          if (!prev.has(key)) {
+            return prev;
+          }
+          const nextMap = new Map(prev);
+          nextMap.delete(key);
+          return nextMap;
+        });
+      },
+      reset,
+    }),
+    [reset]
+  );
 
   return [map, actions];
 }
