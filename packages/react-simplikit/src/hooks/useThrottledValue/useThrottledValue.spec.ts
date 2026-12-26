@@ -63,7 +63,14 @@ describe('useThrottledValue', () => {
     act(() => {
       vi.advanceTimersByTime(30);
     });
+    expect(result.current).toBe(4);
+
     rerender({ value: 5 });
+    expect(result.current).toBe(4);
+
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
     expect(result.current).toBe(5);
   });
 
@@ -102,7 +109,7 @@ describe('useThrottledValue', () => {
       seen.push(result.current);
     }
 
-    expect(seen).toEqual([0, 0, 0, 0, 5, 5, 5, 5, 9, 9]);
+    expect(seen).toEqual([0, 0, 0, 4, 4, 4, 7, 7, 7, 10]);
   });
 
   it('defers the first change to the end of the window when leading is false', () => {
