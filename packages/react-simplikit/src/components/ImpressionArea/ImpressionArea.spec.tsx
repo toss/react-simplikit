@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
@@ -54,6 +55,29 @@ describe('ImpressionArea', () => {
     ));
 
     expect(screen.getByText('Test Content')).toBeInTheDocument();
+  });
+
+  it('moves the element to the new ref when the forwarded ref changes', () => {
+    const firstRef = createRef<HTMLDivElement>();
+    const secondRef = createRef<HTMLDivElement>();
+    const { rerender } = render(<ImpressionArea ref={firstRef}>Content</ImpressionArea>);
+
+    rerender(<ImpressionArea ref={secondRef}>Content</ImpressionArea>);
+
+    expect(firstRef.current).toBeNull();
+    expect(secondRef.current).toBe(screen.getByText('Content'));
+  });
+
+  it('observes the element with a new observer when rootMargin changes', () => {
+    const { rerender } = render(<ImpressionArea rootMargin="0px">Content</ImpressionArea>);
+    const previousObserver = mockInstances[mockInstances.length - 1];
+
+    rerender(<ImpressionArea rootMargin="10px">Content</ImpressionArea>);
+    const currentObserver = mockInstances[mockInstances.length - 1];
+
+    expect(currentObserver).not.toBe(previousObserver);
+    expect(previousObserver.unobserve).toHaveBeenCalledTimes(1);
+    expect(currentObserver.observe).toHaveBeenCalledTimes(1);
   });
 
   it('calls onImpressionStart when the element becomes visible', async () => {

@@ -119,10 +119,6 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 
 `startTracking()`으로 시작한 watch는 이제 `enableHighAccuracy`나 `maximumAge`나 `timeout`이 변경되면 새 옵션으로 다시 시작해요. `mountBehavior: 'watch'`는 이전부터 이렇게 동작했어요.
 
-### effect가 다시 실행되면 노출 시작을 다시 알리는 `useImpressionRef`와 `ImpressionArea`
-
-`<Activity mode="hidden">` 내부처럼 상태는 유지한 채 effect만 정리됐다가 다시 실행될 수 있어요. 이때 정리 단계에서 노출 종료를 알렸다면 이제 요소가 다시 보일 때 `onImpressionStart`를 한 번 더 호출해요.
-
 ## deprecated된 이름
 
 아래 이름은 v1에서도 동작하고 에디터에 deprecated 안내만 표시돼요. 인자도 그대로예요. `useThrottle`의 `edges` 옵션만 예외이며 이 옵션은 codemod가 변환해요. 적절한 시점에 새 이름으로 대체해 주세요.

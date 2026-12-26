@@ -43,7 +43,7 @@ function ImpressionArea<T extends ElementType>(
 <Interface
   name="timeThresholdMs"
   type="number"
-  description="Tiempo mínimo durante el que el elemento debe ser visible (en milisegundos)."
+  description="Tiempo mínimo durante el que el elemento debe permanecer visible sin interrupción antes de que se llame a <code>onImpressionStart</code> (en milisegundos)."
 />
 
 <Interface

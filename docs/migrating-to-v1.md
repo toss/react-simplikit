@@ -109,10 +109,6 @@ The default comparison of `usePrevious` is now `Object.is` instead of `===`. Ren
 
 A watch started with `startTracking()` now restarts when `enableHighAccuracy`, `maximumAge` or `timeout` changes, as `mountBehavior: 'watch'` already did.
 
-### `useImpressionRef` and `ImpressionArea` report a new start after effects run again
-
-When effects are cleaned up and run again while state is kept, as inside `<Activity mode="hidden">`, an end reported during cleanup is now followed by a new `onImpressionStart` once the element is seen again.
-
 ## Deprecated names
 
 These still work in v1 and only show a deprecation notice in your editor. Their arguments are unchanged, except the `edges` option of `useThrottle`, which the codemod rewrites for you. Replace them when convenient.
