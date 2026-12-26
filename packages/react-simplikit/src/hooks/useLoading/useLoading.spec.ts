@@ -1,6 +1,6 @@
 import { createElement, type ExoticComponent, type ReactNode } from 'react';
 import { act } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
@@ -69,25 +69,32 @@ describe('useLoading', () => {
     expect(resolvedValue).toBe('test-value');
   });
 
-  it('should handle unmounted components gracefully', async () => {
+  it('should return the resolved value without an error when the promise settles after unmount', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { result, unmount } = await renderHookSSR(() => useLoading());
     const [, startLoading] = result.current;
 
-    const mockPromise = new Promise(resolve => setTimeout(() => resolve('test-value'), 100));
+    let resolvePromise: (value: string) => void = () => {};
+    const promise = new Promise<string>(resolve => {
+      resolvePromise = resolve;
+    });
 
+    let started: Promise<string> = Promise.resolve('');
     await act(async () => {
-      startLoading(mockPromise);
+      started = startLoading(promise);
     });
 
     unmount();
 
     await act(async () => {
-      await mockPromise;
+      resolvePromise('test-value');
+      await expect(started).resolves.toBe('test-value');
     });
 
-    // No errors should occur, and the loading state should not update after unmount
-    expect(true).toBe(true);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
+
   it('should stay loading until every overlapping promise has settled', async () => {
     const { result } = await renderHookSSR(() => useLoading());
     const [, startLoading] = result.current;
