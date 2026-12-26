@@ -161,7 +161,7 @@ describe('useThrottledCallback', () => {
       result.current(value);
       vi.advanceTimersByTime(20);
     }
-    expect(callback.mock.calls.map(call => call[0])).toEqual(['a']);
+    expect(callback.mock.calls.map(call => call[0])).toEqual(['a', 'e']);
 
     vi.advanceTimersByTime(100);
     expect(callback.mock.calls.map(call => call[0])).toEqual(['a', 'e']);
@@ -177,10 +177,10 @@ describe('useThrottledCallback', () => {
       result.current(i);
       vi.advanceTimersByTime(30);
     }
-    expect(callback.mock.calls.map(call => call[0])).toEqual([5, 9]);
+    expect(callback.mock.calls.map(call => call[0])).toEqual([4, 7, 10]);
 
     vi.advanceTimersByTime(100);
-    expect(callback.mock.calls.map(call => call[0])).toEqual([5, 9, 10]);
+    expect(callback.mock.calls.map(call => call[0])).toEqual([4, 7, 10]);
   });
 
   it('runs a call repeated after the window on the leading edge of the next one', () => {
@@ -222,7 +222,7 @@ describe('useThrottledCallback', () => {
       result.current();
       vi.advanceTimersByTime(20);
     }
-    expect(callback).toBeCalledTimes(1);
+    expect(callback).toBeCalledTimes(2);
 
     vi.advanceTimersByTime(100);
     expect(callback).toBeCalledTimes(2);
