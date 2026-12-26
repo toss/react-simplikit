@@ -9,6 +9,7 @@ import { runSmoke, setupConsumer } from './checks/smoke.ts';
 import {
   checkBanner,
   checkExportsExist,
+  checkLicense,
   describeExecError,
   extractTarball,
   runAttw,
@@ -57,6 +58,7 @@ async function main() {
     report(pkg.name, 'use client banner', checkBanner(extractedDir));
     report(pkg.name, 'use no memo directives', checkUseNoMemoDirectives(pkg, extractedDir));
     report(pkg.name, 'exports files exist in tarball', checkExportsExist(extractedDir));
+    report(pkg.name, 'LICENSE', checkLicense(extractedDir));
     report(pkg.name, 'publint', runPublint(extractedDir));
     report(pkg.name, 'attw type resolution', runAttw(tgzPath));
   }
