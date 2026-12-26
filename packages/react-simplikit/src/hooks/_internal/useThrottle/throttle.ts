@@ -1,7 +1,6 @@
-// Simplified version of https://github.com/toss/es-toolkit/blob/main/src/function/throttle.ts
+// Simplified version of https://github.com/toss/es-toolkit/blob/main/packages/es-toolkit/src/function/throttle.ts
 
 import type { CallerTypedArgs } from '../../../_internal/types.ts';
-import { debounce } from '../useDebounce/debounce.ts';
 
 type ThrottleOptions = {
   /**
@@ -27,53 +26,59 @@ export function throttle<F extends (...args: CallerTypedArgs) => void>(
   const leading = edges.includes('leading');
   const trailing = edges.includes('trailing');
 
-  let pendingAt: number | null = null;
-  // `true` while a call is waiting on the debounce timer. A trailing-only throttle uses it to tell a
-  // continuous stream of calls (invoke at the window boundary) from a call after an idle period
-  // (open a fresh window and invoke at its end). es-toolkit invokes at the boundary in both cases,
-  // which makes a trailing-only throttle fire on the leading edge after it has been idle.
-  let isPending = false;
+  let pendingThis: ThisParameterType<F> | undefined = undefined;
+  let pendingArgs: Parameters<F> | null = null;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-  const debounced = debounce(
-    function (this: ThisParameterType<F>, ...args: Parameters<F>) {
-      pendingAt = Date.now();
-      isPending = false;
-      func.apply(this, args);
-    },
-    throttleMs,
-    { edges }
-  );
+  const openWindow = () => {
+    timeoutId = setTimeout(onWindowEnd, throttleMs);
+  };
 
-  const throttled = function (this: ThisParameterType<F>, ...args: Parameters<F>) {
-    if (pendingAt === null) {
-      pendingAt = Date.now();
-    }
+  const invoke = (thisArg: ThisParameterType<F> | undefined, args: Parameters<F>) => {
+    openWindow();
+    func.apply(thisArg, args);
+  };
 
-    const windowElapsed = Date.now() - pendingAt >= throttleMs;
+  const onWindowEnd = () => {
+    timeoutId = null;
 
-    if (windowElapsed && (leading || (trailing && isPending))) {
-      pendingAt = Date.now();
-      isPending = false;
-      func.apply(this, args);
-
-      // Re-arm the timer without arguments so the next call in this window does not count as a
-      // leading call for the debounce.
-      debounced.cancel();
-      debounced.schedule();
+    if (pendingArgs === null) {
       return;
     }
 
-    if (windowElapsed) {
-      pendingAt = Date.now();
+    const thisArg = pendingThis;
+    const args = pendingArgs;
+
+    pendingThis = undefined;
+    pendingArgs = null;
+    invoke(thisArg, args);
+  };
+
+  const throttled = function (this: ThisParameterType<F>, ...args: Parameters<F>) {
+    if (timeoutId === null) {
+      if (leading) {
+        invoke(this, args);
+        return;
+      }
+
+      openWindow();
     }
 
-    isPending = true;
-    debounced.apply(this, args);
+    if (trailing) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      pendingThis = this;
+      pendingArgs = args;
+    }
   };
 
   throttled.cancel = () => {
-    isPending = false;
-    debounced.cancel();
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+
+    pendingThis = undefined;
+    pendingArgs = null;
   };
 
   return throttled;
