@@ -34,20 +34,20 @@ function plainNamedImportOf(code: string, declaration: ImportDeclaration): Plain
   return { declaration, elements, isTypeOnly: declaration.importKind === 'type' };
 }
 
+function lineStartOf(code: string, position: number) {
+  return code.lastIndexOf('\n', position - 1) + 1;
+}
+
 function deletionRange(code: string, statement: ImportDeclaration): Splice {
   const { start, end } = spanOf(statement);
 
-  const lineStart = code.lastIndexOf('\n', start - 1) + 1;
+  const lineStart = lineStartOf(code, start);
   const newlineIndex = code.indexOf('\n', end);
   const lineEnd = newlineIndex === -1 ? code.length : newlineIndex + 1;
 
   const ownsLine = code.slice(lineStart, start).trim() === '' && code.slice(end, lineEnd).trim() === '';
 
   return ownsLine ? { start: lineStart, end: lineEnd, text: '' } : { start, end, text: '' };
-}
-
-function lineStartOf(code: string, position: number) {
-  return code.lastIndexOf('\n', position - 1) + 1;
 }
 
 // A comment on the import's line or a line comment right above it would move to another statement once the import is removed.

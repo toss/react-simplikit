@@ -40,9 +40,7 @@ const IGNORE_PATTERNS = [
   '**/.pnp.*',
 ];
 
-function onCancel() {
-  process.exit(1);
-}
+const EXTENSIONS = ['tsx', 'ts', 'mts', 'cts', 'jsx', 'js', 'mjs', 'cjs'];
 
 // Through the package's own bin file, not `.bin/jscodeshift`: Yarn PnP installs have no `.bin` folder.
 export const jscodeshiftExecutable = require.resolve('jscodeshift/bin/jscodeshift.js');
@@ -56,124 +54,118 @@ type TransformRunnerOptions = {
   jscodeshift?: string;
 };
 
-export async function transformRunner(transform?: string, path?: string, options?: TransformRunnerOptions) {
-  let transformer = transform ?? '';
-  let directory = path ?? '';
+function onCancel() {
+  process.exit(1);
+}
 
+function exitWithError(...lines: string[]): never {
+  console.error(lines.join('\n'));
+  process.exit(1);
+}
+
+async function exitIfGitDirty(cwd: string, force: boolean | undefined) {
+  const git = await execa('git', ['status', '--porcelain'], { cwd, reject: false });
+  const outsideRepository = git.exitCode === undefined || git.stderr.includes('not a git repository');
+
+  if (outsideRepository || (!git.failed && git.stdout === '')) {
+    return;
+  }
+
+  if (force !== true) {
+    exitWithError(
+      git.failed
+        ? `Could not read the git status: ${git.stderr.trim()}`
+        : 'Before we continue, please stash or commit your git changes.',
+      'You may use the --force flag to override this safety check.'
+    );
+  }
+
+  console.warn('WARNING: Git directory is not clean. Forcibly continuing.');
+}
+
+export async function transformRunner(transform?: string, path?: string, options: TransformRunnerOptions = {}) {
   // Without a terminal the prompt never gets an answer, and Node would exit 0 having done nothing.
   if ((transform === undefined || path === undefined) && process.stdin.isTTY !== true) {
-    console.error('Pass both the transform and the path when not running in a terminal, for example:');
-    console.error('  npx @react-simplikit/codemods mobile-to-root .');
-    process.exit(1);
-  }
-
-  if (transform === undefined) {
-    const res = await prompts(
-      {
-        type: 'select',
-        name: 'transformer',
-        message: 'Which transform would you like to apply?',
-        choices: TRANSFORMER_INQUIRER_CHOICES.map(({ title, description }) => ({ title, description, value: title })),
-      },
-      { onCancel }
+    exitWithError(
+      'Pass both the transform and the path when not running in a terminal, for example:',
+      '  npx @react-simplikit/codemods mobile-to-root .'
     );
-
-    transformer = res.transformer;
   }
 
-  const choice = TRANSFORMER_INQUIRER_CHOICES.find(x => x.title === transformer);
+  const transformer: string =
+    transform ??
+    (
+      await prompts(
+        {
+          type: 'select',
+          name: 'transformer',
+          message: 'Which transform would you like to apply?',
+          choices: TRANSFORMER_INQUIRER_CHOICES.map(({ title, description }) => ({ title, description, value: title })),
+        },
+        { onCancel }
+      )
+    ).transformer;
+
+  const choice = TRANSFORMER_INQUIRER_CHOICES.find(({ title }) => title === transformer);
 
   if (choice === undefined) {
-    console.error('Invalid transform choice, pick one of:');
-    console.error(TRANSFORMER_INQUIRER_CHOICES.map(x => `- ${x.title}`).join('\n'));
-    process.exit(1);
-  }
-
-  if (path === undefined) {
-    const res = await prompts(
-      {
-        type: 'text',
-        name: 'path',
-        message: 'On which files or directory should the codemods be applied?',
-        initial: '.',
-      },
-      { onCancel }
+    exitWithError(
+      'Invalid transform choice, pick one of:',
+      ...TRANSFORMER_INQUIRER_CHOICES.map(({ title }) => `- ${title}`)
     );
-
-    directory = res.path;
   }
 
-  if (options?.from !== undefined && semver.valid(options.from) === null) {
-    console.error(`Invalid --from version: ${options.from}. Pass a full version, such as 0.0.42.`);
-    process.exit(1);
-  }
+  const directory: string =
+    path ??
+    (
+      await prompts(
+        {
+          type: 'text',
+          name: 'path',
+          message: 'On which files or directory should the codemods be applied?',
+          initial: '.',
+        },
+        { onCancel }
+      )
+    ).path;
 
-  const args: string[] = [];
-
-  if (options?.dry === true) {
-    args.push('--dry');
-  }
-  if (options?.print === true) {
-    args.push('--print');
-  }
-  if (options?.from !== undefined) {
-    args.push(`--from=${options.from}`);
-  }
-  args.push('--no-babel');
-  args.push('--fail-on-error');
-
-  args.push(...IGNORE_PATTERNS.map(pattern => `--ignore-pattern=${pattern}`));
-
-  const extensions = ['tsx', 'ts', 'mts', 'cts', 'jsx', 'js', 'mjs', 'cjs'];
-
-  if (choice.rewritesPackageJson) {
-    extensions.push('json');
-  }
-
-  args.push(`--extensions=${extensions.join(',')}`);
-
-  if (options?.jscodeshift !== undefined) {
-    args.push(...options.jscodeshift.split(/\s+/).filter(flag => flag !== ''));
+  if (options.from !== undefined && semver.valid(options.from) === null) {
+    exitWithError(`Invalid --from version: ${options.from}. Pass a full version, such as 0.0.42.`);
   }
 
   const target = resolve(directory);
   const stats = statSync(target, { throwIfNoEntry: false });
 
   if (stats === undefined) {
-    console.error(`Path not found: ${directory}`);
-    process.exit(1);
+    exitWithError(`Path not found: ${directory}`);
   }
 
   // jscodeshift matches ignore patterns against the whole path, so a `build` or `dist` parent folder would hide every file.
   const cwd = stats.isDirectory() ? target : dirname(target);
 
-  if (options?.dry !== true) {
-    const git = await execa('git', ['status', '--porcelain'], { cwd, reject: false });
-    const outsideRepository = git.exitCode === undefined || git.stderr.includes('not a git repository');
-
-    if (!outsideRepository && (git.failed || git.stdout !== '')) {
-      if (options?.force !== true) {
-        console.error(
-          git.failed
-            ? `Could not read the git status: ${git.stderr.trim()}`
-            : 'Before we continue, please stash or commit your git changes.'
-        );
-        console.error('You may use the --force flag to override this safety check.');
-        process.exit(1);
-      }
-
-      console.warn('WARNING: Git directory is not clean. Forcibly continuing.');
-    }
+  if (options.dry !== true) {
+    await exitIfGitDirty(cwd, options.force);
   }
 
-  args.push('--transform', join(transformerDirectory, `${transformer}.cjs`));
-  args.push(stats.isDirectory() ? '.' : basename(target));
-
-  if (transformer === 'v0-to-v1' && options?.from === undefined) {
+  if (transformer === 'v0-to-v1' && options.from === undefined) {
     console.log(
       'No --from version given, so calls are migrated from the behavior of 0.4.1 and later. Pass --from <version> when you upgrade from an older one.'
     );
   }
+
+  const args = [
+    ...(options.dry === true ? ['--dry'] : []),
+    ...(options.print === true ? ['--print'] : []),
+    ...(options.from !== undefined ? [`--from=${options.from}`] : []),
+    '--no-babel',
+    '--fail-on-error',
+    ...IGNORE_PATTERNS.map(pattern => `--ignore-pattern=${pattern}`),
+    `--extensions=${[...EXTENSIONS, ...(choice.rewritesPackageJson ? ['json'] : [])].join(',')}`,
+    ...(options.jscodeshift ?? '').split(/\s+/).filter(flag => flag !== ''),
+    '--transform',
+    join(transformerDirectory, `${transformer}.cjs`),
+    stats.isDirectory() ? '.' : basename(target),
+  ];
 
   console.log(`Executing command: jscodeshift ${args.join(' ')}`);
 
@@ -187,7 +179,7 @@ export async function transformRunner(transform?: string, path?: string, options
     process.exit(1);
   }
 
-  if (options?.dry !== true) {
+  if (options.dry !== true) {
     console.log(['', 'Next steps:', ...choice.nextSteps.map((step, index) => `  ${index + 1}. ${step}`)].join('\n'));
   }
 }

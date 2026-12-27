@@ -21,20 +21,15 @@ export function transformSource(code: string, fileName: string): TransformSource
   const merge = buildMergeSplices(parsed, hits);
   const rewrites = hits.filter(hit => hit.declaration === undefined || !merge.mergedDeclarations.has(hit.declaration));
   const output = applySplices(code, [...merge.splices, ...rewrites.map(hit => rewriteSpecifier(code, hit.literal))]);
+  const notes = [...merge.notes];
   const leftover = output.indexOf(MOBILE_PACKAGE_NAME);
 
-  if (leftover === -1) {
-    return { code: output, notes: merge.notes };
+  if (leftover !== -1) {
+    notes.push({
+      line: lineOf(output, leftover),
+      reason: `This file names ${MOBILE_PACKAGE_NAME} somewhere it could not be rewritten as an import. Check it by hand.`,
+    });
   }
 
-  return {
-    code: output,
-    notes: [
-      ...merge.notes,
-      {
-        line: lineOf(output, leftover),
-        reason: `This file names ${MOBILE_PACKAGE_NAME} somewhere it could not be rewritten as an import. Check it by hand.`,
-      },
-    ],
-  };
+  return { code: output, notes };
 }
