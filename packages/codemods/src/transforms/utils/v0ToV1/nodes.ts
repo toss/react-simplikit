@@ -14,7 +14,7 @@ export function unwrap(node: Node): Node {
 }
 
 export function isPlainReference(node: Node): boolean {
-  if (j.MemberExpression.check(node) || j.OptionalMemberExpression.check(node)) {
+  if (j.MemberExpression.check(node)) {
     return node.computed !== true && isPlainReference(node.object);
   }
 

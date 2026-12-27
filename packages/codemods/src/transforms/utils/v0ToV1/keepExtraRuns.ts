@@ -7,7 +7,7 @@ import type { Context } from './createContext.ts';
 import { isInside, type Node, unwrap } from './nodes.ts';
 
 function isStateSetter({ text }: Context, { node, parent }: ASTPath) {
-  const declarator: Node | undefined = parent.parent?.node;
+  const declarator: Node = parent.parent.node;
 
   return (
     j.ArrayPattern.check(parent.node) &&

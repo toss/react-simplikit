@@ -44,8 +44,8 @@ function readsActions(context: Context, path: ASTPath, name: string, keys: strin
 
       return (
         (j.MemberExpression.check(reader) && reader.object === read.node && isAction(reader.property)) ||
-        (j.VariableDeclarator.check(reader) && reader.init === read.node && picksAction(reader.id)) ||
-        (j.AssignmentExpression.check(reader) && reader.right === read.node && picksAction(reader.left))
+        (j.VariableDeclarator.check(reader) && picksAction(reader.id)) ||
+        (j.AssignmentExpression.check(reader) && picksAction(reader.left))
       );
     });
 }
