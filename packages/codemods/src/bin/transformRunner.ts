@@ -95,9 +95,7 @@ function installedVersionFor(folder: string): string | undefined {
 }
 
 function detectVersionOrExit(cwd: string, packageFolders: string[]) {
-  const versions = [...new Set([cwd, ...packageFolders].map(installedVersionFor))].filter(
-    version => version !== undefined
-  );
+  const howToContinue = 'Pass the version you upgrade from with --from <version>, such as --from 0.0.42.';
   const unmetFolder = packageFolders.find(folder => {
     const manifest = readFileSync(join(folder, 'package.json'), 'utf8');
     const range = /"react-simplikit"\s*:\s*"([^"]*)"/.exec(manifest)?.[1];
@@ -108,8 +106,6 @@ function detectVersionOrExit(cwd: string, packageFolders: string[]) {
       (installed === undefined || (semver.validRange(range) !== null && !semver.satisfies(installed, range)))
     );
   });
-  const [version] = versions;
-  const howToContinue = 'Pass the version you upgrade from with --from <version>, such as --from 0.0.42.';
 
   if (unmetFolder !== undefined) {
     exitWithError(
@@ -117,6 +113,11 @@ function detectVersionOrExit(cwd: string, packageFolders: string[]) {
       howToContinue
     );
   }
+
+  const versions = [...new Set([cwd, ...packageFolders].map(installedVersionFor))].filter(
+    version => version !== undefined
+  );
+  const [version] = versions;
 
   if (version === undefined) {
     exitWithError(`Could not find an installed ${ROOT_PACKAGE_NAME} from ${cwd}.`, howToContinue);
