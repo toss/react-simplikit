@@ -1,5 +1,11 @@
 # @react-simplikit/codemods
 
+## 1.1.1
+
+### Patch Changes
+
+- [#692](https://github.com/toss/react-simplikit/pull/692) [`74fe8e5`](https://github.com/toss/react-simplikit/commit/74fe8e5e03bb67bb5ff86c0e848efdd63d76627c) Thanks [@mnxmnz](https://github.com/mnxmnz)! - fix: run outside a git repository when git prints translated messages, report a leftover `@react-simplikit/mobile` in `package.json` even when another field was already reported, and stop `v0-to-v1` from adding a second `useEffect` to a file that takes it from another package
+
 ## 1.1.0
 
 ### Minor Changes

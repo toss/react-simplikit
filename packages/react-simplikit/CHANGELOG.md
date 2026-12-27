@@ -1,5 +1,19 @@
 # react-simplikit
 
+## 1.1.2
+
+### Patch Changes
+
+- [#687](https://github.com/toss/react-simplikit/pull/687) [`4e2cc4b`](https://github.com/toss/react-simplikit/commit/4e2cc4bdf364d8888ecaed82ab202026d6e99047) Thanks [@loocnguyn](https://github.com/loocnguyn)! - fix(useDoubleClick): call the latest onClick when the delay ends
+
+  If the component rendered again while a single click was waiting for `delayMs`, the click ran the `onClick` from the earlier render, which could read old state or props.
+
+- [#689](https://github.com/toss/react-simplikit/pull/689) [`7da412a`](https://github.com/toss/react-simplikit/commit/7da412a09d21e25fd35fcac8ba4727c5fa620478) Thanks [@loocnguyn](https://github.com/loocnguyn)! - fix(useGeolocation): keep a stopped watch stopped when a position option changes
+
+  With `mountBehavior: 'watch'`, changing `enableHighAccuracy`, `maximumAge` or `timeout` after `stopTracking()` started tracking the location again.
+
+- [#699](https://github.com/toss/react-simplikit/pull/699) [`29c29af`](https://github.com/toss/react-simplikit/commit/29c29afbf3bafb761491ea9393967243f3545f60) Thanks [@kojesung](https://github.com/kojesung)! - `useList`'s `updateAt` now counts a negative index back from the end, the same as `insertAt` and `removeAt`, so `updateAt(-1, value)` updates the last item instead of adding a `-1` property to the array. When the index is not an integer, or is still below 0 after counting from the end, the list is left unchanged and no re-render happens. An index past the end still assigns there like a plain array does, now stated in the JSDoc.
+
 ## 1.1.1
 
 ### Patch Changes
