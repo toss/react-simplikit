@@ -1,127 +1,130 @@
 ---
-description: React utility hooks, components and utils for simpler application code
+description: React hooks, components and utilities that help you write React the way React is meant to be written
 ---
 
 # Introduction to react-simplikit
 
-How can we build React-based applications more safely and reliably? We defined the answer as 'writing React code in a React-like way' and the answer really began to take shape through `react-simplikit`.
+`react-simplikit` is a library of hooks, components and utilities built on one idea: **write React the way React is meant to be written**.
 
-`react-simplikit` is a lightweight yet powerful library that provides various useful tools in React environments. It is designed to respect React's design principles while improving the React development experience.
+It follows the patterns React already has instead of introducing new ones. The library takes care of the code you would otherwise repeat, such as setting up and cleaning up timers and event listeners, so your components contain only ordinary React code.
 
-## More Intuitive and Familiar Interface
+## Compare the code
 
-We provide a development experience as similar as possible to using React's declarative API. Write less and do more, more easily.
+This example searches a list of books. The input updates immediately, and the list updates after typing has stopped for 300 milliseconds. The first tab uses React alone, and the second tab uses `react-simplikit`.
 
-### Implementing Toggle Functionality
+To see how it works, render `<BookSearch />` and type `React`. In a framework with Server Components, place the example in a Client Component (`'use client'`).
 
-```tsx
-function Page() {
-  const [isOpen, setOpen] = useState(false); // [!code --]
-  // [!code --]
-  const toggle = useCallback(() => {
-    // [!code --]
-    setOpen(isOpen => !isOpen); // [!code --]
-  }, []); // [!code --]
-  const [isOpen, toggle] = useToggle(false); // [!code ++]
+::: code-group
+
+```tsx [without-react-simplikit.tsx]
+import { useEffect, useState } from 'react';
+
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
+
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(query);
+
+  useEffect(
+    function debounceSearchQuery() {
+      const timeoutId = setTimeout(() => setSearchQuery(query), 300);
+      return () => clearTimeout(timeoutId);
+    },
+    [query]
+  );
+
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
   return (
     <div>
-      <p>Bottom Sheet state: {isOpen ? 'opened' : 'closed'}</p>
-      <button onClick={toggle}>Toggle</button>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 ```
 
-### Rendering Arrays with Specific Separators
+```tsx [with-react-simplikit.tsx]
+import { useState } from 'react';
+import { useDebouncedValue } from 'react-simplikit';
 
-<SplitView
-left-title="without-react-simplikit.tsx"
-right-title="with-react-simplikit.tsx">
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
 
-<template #left>
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const searchQuery = useDebouncedValue(query, { debounceMs: 300 });
 
-```tsx
-// without `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
-function Page() {
   return (
-    <>
-      {texts.map((text, idx) => (
-        <Fragment key={text}>
-          <div>{text}</div>
-          {idx < texts.length - 1 ? (
-            <Border type="padding24" />
-          ) : null}
-        </Fragment>
-      ))}
-    </>
+    <div>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 ```
 
-  </template>
+:::
 
-<template #right>
+[`useDebouncedValue`](/hooks/useDebouncedValue) declares `searchQuery` as a delayed version of `query`, and the input state stays in `useState`. The hook manages the timer and cancels the pending update when the component unmounts.
 
-```tsx
-// with `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+## Design principles {#design-principles}
 
-function Page() {
-  return (
-    <Separated by={<Border type="padding24" />}>
-      {texts.map(text => (
-        <div key={text}>{text}</div>
-      ))}
-    </Separated>
-  );
-}
-```
+Every API in `react-simplikit` follows these four principles.
 
-  </template>
-</SplitView>
+### Stay close to React
 
-## Minimizing Unintended Behavior and Bugs with Concise Implementation
+APIs use the shapes that React developers already know. A hook that manages state returns a tuple like `useState`, and a hook that takes a callback and dependencies takes them in the same order as `useEffect`.
 
-All implementations in `react-simplikit` contain no hidden logic. If feature combinations or extensions are needed, we provide interfaces that can be injected externally. We also maintain clean code through modern implementation.
+The library doesn't interfere with React's lifecycle either. It relies on React's own behavior and doesn't provide hooks such as `useMount` or `useLifecycles`.
 
-This is why using `react-simplikit` can increase your code's stability and reliability.
+### Keep implementations small and explicit
 
-```tsx
-function Page() {
-  // useIntersectionObserver provides minimal functionality for detecting intersection,
-  // and receives callback and intersection options through external injection
-  const ref = useIntersectionObserver<HTMLDivElement>({
-    onIntersect: entry => {
-      if (entry.isIntersecting) {
-        console.log('Element is in view:', entry.target);
-      } else {
-        console.log('Element is out of view:', entry.target);
-      }
-    },
-    threshold: 0.5,
-  });
+Each API does one job and contains no hidden logic. You change or extend its behavior by passing options. For example, `useIntersectionObserver` only detects intersection, and you provide the callback and the threshold.
 
-  return <div ref={ref}>Observe me!</div>;
-}
-```
+### Work reliably in every environment
 
-## High Reliability
+- **Tests**: Every function and branch is tested, and test coverage stays at 100%.
+- **Server rendering**: APIs are safe to render on the server and are designed to avoid hydration mismatches.
+- **Browsers and devices**: iOS Safari and Android Chrome report the visual viewport and the on-screen keyboard differently, and an API such as `window.visualViewport` may be missing. Hooks that read browser state handle these differences, fall back safely when an API is missing, and are verified on real devices.
+- **Types**: Parameters, options and return values are fully typed. Implementation code doesn't use `any`, except for the parameters of a function you pass in, as in `usePreservedCallback`.
 
-`react-simplikit` ensures high reliability by maintaining 100% test coverage for all implementations.
+### Depend on nothing but React
 
-## Ensuring Safe Operation in SSR Environments
+`react-simplikit` has no dependencies other than its peer dependency on React. It is also tree-shakeable, so your bundle includes only what you import.
 
-With the active adoption of SSR environments, poorly written components or hooks can cause errors in SSR environments or hydration mismatches. `react-simplikit` was designed to minimize these issues and guarantee this through 100% test coverage in SSR environments.
+## Next steps
 
-## No Dependencies Beyond React
+- [Installation](/installation): Add `react-simplikit` to your project.
+- [Common use cases](/use-cases): Find an API by the problem you need to solve.
+- [API reference](/reference): Browse every hook, component and utility.
+- [Contributing](/contributing): See how the design principles apply to code.
 
-Compared to react-use, which has [14 dependencies](https://www.npmjs.com/package/react-use?activeTab=dependencies) excluding React and React-DOM, `react-simplikit` has no dependencies other than peer dependencies on React.
-
-## Links
-
-Find the source code on [GitHub](https://github.com/toss/react-simplikit).
-
-Continue with [common use cases](/use-cases) for complete examples, or browse the [API reference](/reference).
+The source code is on [GitHub](https://github.com/toss/react-simplikit).

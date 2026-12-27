@@ -3,7 +3,8 @@ layout: home
 
 hero:
   name: 'react-simplikit'
-  text: 'Biblioteca ligera y potente de utilidades para React'
+  text: 'Escribe React a la manera de React'
+  tagline: Hooks, componentes y utilidades sin más dependencias que React
   image:
     src: /images/symbol.svg
     alt: react-simplikit
@@ -13,10 +14,12 @@ hero:
       link: /es/intro
 
 features:
-  - title: 'Cero dependencias'
-    details: No necesitas bibliotecas externas, así que tu proyecto se mantiene ligero, más rápido y más fácil de mantener. Reduce sin esfuerzo el tamaño del bundle y mejora el rendimiento.
-  - title: Cobertura de pruebas del 100%
-    details: Cada función y cada rama se prueban con rigor, lo que garantiza un código robusto y fiable para cualquier caso de uso.
-  - title: Documentación completa
-    details: Cada funcionalidad incluye comentarios JSDoc claros, guías pensadas para principiantes y ejemplos prácticos. Empieza rápido con instrucciones detalladas y fáciles de seguir.
+  - title: Cerca de React
+    details: Las API usan las formas que ya conocen quienes desarrollan con React y no interfieren en el ciclo de vida de React.
+  - title: Implementación pequeña y explícita
+    details: Cada API hace una sola cosa y no contiene lógica oculta. Puedes ampliarla con opciones.
+  - title: Fiable en cualquier entorno
+    details: La cobertura de pruebas se mantiene en el 100%, y las API tienen en cuenta el renderizado en el servidor y las diferencias entre navegadores.
+  - title: Sin más dependencias que React
+    details: React es la única peer dependency, y tu bundle incluye solo lo que importas.
 ---

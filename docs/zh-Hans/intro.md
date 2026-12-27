@@ -1,127 +1,130 @@
 ---
-description: 了解让 React 代码更简单的 Hook、组件和工具函数。
+description: 帮助你用 React 的方式编写 React 代码的 Hook、组件和工具函数
 ---
 
 # react-simplikit 简介
 
-我们怎样才能更安全、更可靠地构建基于 React 的应用？我们把答案定义为“用 React 的方式编写 React 代码”，而这个答案正是通过 `react-simplikit` 真正成形的。
+`react-simplikit` 是一个提供 Hook、组件和工具函数的库，它只围绕一个理念：**用 React 的方式编写 React 代码**。
 
-`react-simplikit` 是一个轻量而强大的库，在 React 环境中提供各种实用的工具。它在设计上尊重 React 的设计原则，同时改善 React 的开发体验。
+它遵循 React 已有的模式，而不是引入新的模式。注册和清理定时器、事件监听器这类重复代码由库来处理，组件中只留下普通的 React 代码。
 
-## 更直观、更熟悉的接口
+## 对比代码
 
-我们提供尽可能接近 React 声明式 API 的开发体验。写更少的代码，更轻松地完成更多的事。
+下面的示例用于搜索图书列表。输入内容会立即更新，列表则在停止输入 300 毫秒后更新。第一个标签页只使用 React，第二个标签页使用 `react-simplikit`。
 
-### 实现切换功能
+要查看运行效果，请渲染 `<BookSearch />` 并输入 `React`。如果使用支持 Server Components 的框架，请将示例放在 Client Component（`'use client'`）中。
 
-```tsx
-function Page() {
-  const [isOpen, setOpen] = useState(false); // [!code --]
-  // [!code --]
-  const toggle = useCallback(() => {
-    // [!code --]
-    setOpen(isOpen => !isOpen); // [!code --]
-  }, []); // [!code --]
-  const [isOpen, toggle] = useToggle(false); // [!code ++]
+::: code-group
+
+```tsx [without-react-simplikit.tsx]
+import { useEffect, useState } from 'react';
+
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
+
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(query);
+
+  useEffect(
+    function debounceSearchQuery() {
+      const timeoutId = setTimeout(() => setSearchQuery(query), 300);
+      return () => clearTimeout(timeoutId);
+    },
+    [query]
+  );
+
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
   return (
     <div>
-      <p>Bottom Sheet state: {isOpen ? 'opened' : 'closed'}</p>
-      <button onClick={toggle}>Toggle</button>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 ```
 
-### 用特定的分隔元素渲染数组
+```tsx [with-react-simplikit.tsx]
+import { useState } from 'react';
+import { useDebouncedValue } from 'react-simplikit';
 
-<SplitView
-left-title="without-react-simplikit.tsx"
-right-title="with-react-simplikit.tsx">
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
 
-<template #left>
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const searchQuery = useDebouncedValue(query, { debounceMs: 300 });
 
-```tsx
-// without `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
-function Page() {
   return (
-    <>
-      {texts.map((text, idx) => (
-        <Fragment key={text}>
-          <div>{text}</div>
-          {idx < texts.length - 1 ? (
-            <Border type="padding24" />
-          ) : null}
-        </Fragment>
-      ))}
-    </>
+    <div>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 ```
 
-  </template>
+:::
 
-<template #right>
+[`useDebouncedValue`](/zh-Hans/hooks/useDebouncedValue) 把 `searchQuery` 声明为延迟更新的 `query`，输入状态仍由 `useState` 管理。这个 Hook 负责管理定时器，并在组件卸载时取消等待中的更新。
 
-```tsx
-// with `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+## 设计原则 {#design-principles}
 
-function Page() {
-  return (
-    <Separated by={<Border type="padding24" />}>
-      {texts.map(text => (
-        <div key={text}>{text}</div>
-      ))}
-    </Separated>
-  );
-}
-```
+`react-simplikit` 的每个 API 都遵循以下四条原则。
 
-  </template>
-</SplitView>
+### 贴近 React
 
-## 用简洁的实现把非预期行为和 bug 降到最低
+API 采用 React 开发者已经熟悉的形式。管理状态的 Hook 像 `useState` 一样返回元组，接收回调和依赖数组的 Hook 则采用与 `useEffect` 相同的参数顺序。
 
-`react-simplikit` 的所有实现都不含隐藏逻辑。如果需要组合或扩展功能，我们会提供可以从外部注入的接口。我们也通过现代化的实现方式保持代码整洁。
+这个库也不会干预 React 的生命周期，而是直接利用 React 自身的行为，不提供 `useMount` 或 `useLifecycles` 这类 Hook。
 
-这就是使用 `react-simplikit` 能够提升代码稳定性和可靠性的原因。
+### 保持实现小而明确
 
-```tsx
-function Page() {
-  // useIntersectionObserver 只提供检测交叉状态所需的最小功能，
-  // 回调和交叉判定选项则通过外部注入传入
-  const ref = useIntersectionObserver<HTMLDivElement>({
-    onIntersect: entry => {
-      if (entry.isIntersecting) {
-        console.log('Element is in view:', entry.target);
-      } else {
-        console.log('Element is out of view:', entry.target);
-      }
-    },
-    threshold: 0.5,
-  });
+每个 API 只做一件事，不包含隐藏逻辑。需要改变或扩展行为时，将所需的行为作为选项传入。例如，`useIntersectionObserver` 只检测元素是否相交，回调和阈值由你提供。
 
-  return <div ref={ref}>Observe me!</div>;
-}
-```
+### 在各种环境中可靠运行
 
-## 高可靠性
+- **测试**：每个函数和每个分支都经过测试，测试覆盖率保持在 100%。
+- **服务端渲染**：API 可以在服务端安全渲染，并在设计上避免 hydration 不匹配。
+- **浏览器和设备**：iOS Safari 和 Android Chrome 提供视觉视口和屏幕键盘信息的方式不同，有些环境还可能缺少 `window.visualViewport` 这样的 API。读取浏览器状态的 Hook 会处理这些差异，在缺少 API 时安全降级，并在真机上经过验证。
+- **类型**：参数、选项和返回值都有完整的类型。实现代码不使用 `any`，唯一的例外是你传入的函数的参数类型，例如 `usePreservedCallback` 接收的回调。
 
-`react-simplikit` 通过为所有实现保持 100% 的测试覆盖率来确保高可靠性。
+### 只依赖 React
 
-## 保证在 SSR 环境中安全运行
+除了对 React 的 peer dependency 之外，`react-simplikit` 没有任何依赖。它还支持 tree shaking，只有你导入的内容才会进入打包产物。
 
-随着 SSR 环境被广泛采用，写得不够严谨的组件或 Hook 可能会在 SSR 环境中报错，或者引发 hydration 不匹配。`react-simplikit` 在设计上就尽量减少这类问题，并通过 SSR 环境下 100% 的测试覆盖率来保证这一点。
+## 下一步
 
-## 除 React 之外没有任何依赖
+- [安装](/zh-Hans/installation)：将 `react-simplikit` 添加到你的项目中。
+- [常见使用场景](/zh-Hans/use-cases)：根据要解决的问题查找 API。
+- [API 参考](/zh-Hans/reference)：浏览所有 Hook、组件和工具函数。
+- [贡献指南](/zh-Hans/contributing)：了解如何将设计原则应用到代码中。
 
-react-use 在 React 和 React-DOM 之外还有 [14 个依赖](https://www.npmjs.com/package/react-use?activeTab=dependencies)，相比之下，`react-simplikit` 除了对 React 的 peer dependency 之外没有任何依赖。
-
-## 链接
-
-可以在 [GitHub](https://github.com/toss/react-simplikit) 上查看源代码。
-
-在[常见使用场景](/zh-Hans/use-cases) 中查看完整示例，或浏览 [API 参考](/zh-Hans/reference)。
+源代码可以在 [GitHub](https://github.com/toss/react-simplikit) 上查看。

@@ -3,7 +3,8 @@ layout: home
 
 hero:
   name: 'react-simplikit'
-  text: '軽量で強力な React ユーティリティライブラリ'
+  text: 'React を React らしく'
+  tagline: React 以外の依存関係がないフック、コンポーネント、ユーティリティ
   image:
     src: /images/symbol.svg
     alt: react-simplikit
@@ -13,10 +14,12 @@ hero:
       link: /ja/intro
 
 features:
-  - title: '依存関係ゼロ'
-    details: 外部ライブラリが不要なので、プロジェクトを軽く、速く、保守しやすく保てます。バンドルサイズを抑えつつ、パフォーマンスも手軽に改善できます。
-  - title: テストカバレッジ 100%
-    details: すべての関数と分岐を厳密にテストしているため、どのようなユースケースでも安定して動作します。
-  - title: 充実したドキュメント
-    details: 各機能に明確な JSDoc、初心者にもわかりやすいガイド、実用的な使用例が揃っています。詳細で追いやすい説明ですぐに始められます。
+  - title: React に沿った使い方
+    details: React 開発者が使い慣れた形で API を提供し、React のライフサイクルに干渉しません。
+  - title: 小さく明確な実装
+    details: 各 API の役割は 1 つだけで、隠れたロジックはありません。動作を拡張するときはオプションを渡します。
+  - title: あらゆる環境で安定した動作
+    details: テストカバレッジを 100% に保ち、サーバーサイドレンダリングとブラウザごとの違いに対応します。
+  - title: React 以外の依存関係なし
+    details: peer dependency は React だけです。インポートしたものだけがバンドルに含まれます。
 ---

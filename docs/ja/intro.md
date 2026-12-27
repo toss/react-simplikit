@@ -1,127 +1,130 @@
 ---
-description: React のコードをシンプルにするフック、コンポーネント、ユーティリティを紹介します。
+description: React を React らしく書くためのフック、コンポーネント、ユーティリティを紹介します。
 ---
 
 # react-simplikit の紹介
 
-どうすればもっと安全で堅牢な React ベースのアプリケーションを作れるでしょうか。私たちはその答えを「React を React らしく書くこと」と定義し、`react-simplikit` でその答えを具体化しました。
+`react-simplikit` は、**React を React らしく書く**ためのライブラリです。フック、コンポーネント、ユーティリティを提供します。
 
-`react-simplikit` は、React 環境で役立つさまざまなツールを提供する軽量で強力なライブラリです。React の設計原則を尊重しながら、React の開発体験を改善するために設計されています。
+新しいパターンを持ち込まず、React がすでに備えているパターンに従います。タイマーやイベントリスナーの登録とクリーンアップのように繰り返し書くコードはライブラリが処理するため、コンポーネントには普段どおりの React コードだけが残ります。
 
-## より直感的で馴染みのあるインターフェース
+## コードで比べる
 
-React の宣言的な API を使うときにできるだけ近い開発体験を提供します。より少なく書いて、より多くのことをより簡単に実現しましょう。
+次の例では、本の一覧を検索します。入力した内容はすぐに反映され、一覧は入力が 300 ミリ秒間止まると更新されます。1 つ目のタブは React だけを使ったコード、2 つ目のタブは `react-simplikit` を使ったコードです。
 
-### トグル機能の実装
+動作を確認するには、`<BookSearch />` をレンダリングして `React` と入力してください。Server Components を使うフレームワークでは、この例を Client Component（`'use client'`）に配置してください。
 
-```tsx
-function Page() {
-  const [isOpen, setOpen] = useState(false); // [!code --]
-  // [!code --]
-  const toggle = useCallback(() => {
-    // [!code --]
-    setOpen(isOpen => !isOpen); // [!code --]
-  }, []); // [!code --]
-  const [isOpen, toggle] = useToggle(false); // [!code ++]
+::: code-group
+
+```tsx [without-react-simplikit.tsx]
+import { useEffect, useState } from 'react';
+
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
+
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(query);
+
+  useEffect(
+    function debounceSearchQuery() {
+      const timeoutId = setTimeout(() => setSearchQuery(query), 300);
+      return () => clearTimeout(timeoutId);
+    },
+    [query]
+  );
+
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
   return (
     <div>
-      <p>Bottom Sheet state: {isOpen ? 'opened' : 'closed'}</p>
-      <button onClick={toggle}>Toggle</button>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 ```
 
-### 特定の区切り要素で配列をレンダリングする
+```tsx [with-react-simplikit.tsx]
+import { useState } from 'react';
+import { useDebouncedValue } from 'react-simplikit';
 
-<SplitView
-left-title="without-react-simplikit.tsx"
-right-title="with-react-simplikit.tsx">
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
 
-<template #left>
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const searchQuery = useDebouncedValue(query, { debounceMs: 300 });
 
-```tsx
-// without `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
-function Page() {
   return (
-    <>
-      {texts.map((text, idx) => (
-        <Fragment key={text}>
-          <div>{text}</div>
-          {idx < texts.length - 1 ? (
-            <Border type="padding24" />
-          ) : null}
-        </Fragment>
-      ))}
-    </>
+    <div>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 ```
 
-  </template>
+:::
 
-<template #right>
+[`useDebouncedValue`](/ja/hooks/useDebouncedValue) は、`query` を遅れて反映する値として `searchQuery` を宣言します。入力の状態は `useState` で管理したままです。フックはタイマーを管理し、コンポーネントがアンマウントされると保留中の更新をキャンセルします。
 
-```tsx
-// with `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+## 設計原則 {#design-principles}
 
-function Page() {
-  return (
-    <Separated by={<Border type="padding24" />}>
-      {texts.map(text => (
-        <div key={text}>{text}</div>
-      ))}
-    </Separated>
-  );
-}
-```
+`react-simplikit` のすべての API は、次の 4 つの原則に従います。
 
-  </template>
-</SplitView>
+### React の書き方に沿う
 
-## 簡潔な実装で意図しない挙動とバグを最小化する
+API は、React 開発者が使い慣れた形で提供します。状態を管理するフックは `useState` のようにタプルを返し、コールバックと依存配列を受け取るフックは `useEffect` と同じ順序で受け取ります。
 
-`react-simplikit` のすべての実装には隠れたロジックがありません。機能の組み合わせや拡張が必要な場合は、外部から注入できるインターフェースを提供します。また、モダンな実装を通じてクリーンなコードを維持しています。
+React のライフサイクルにも干渉しません。React 本来の動作をそのまま活用し、`useMount` や `useLifecycles` のようなフックは提供しません。
 
-これが、`react-simplikit` を使うことでコードの安定性と信頼性を高められる理由です。
+### 実装を小さく明確に保つ
 
-```tsx
-function Page() {
-  // useIntersectionObserver は交差の検知に必要な最小限の機能だけを提供し、
-  // コールバックと交差判定のオプションは外部から注入して受け取ります
-  const ref = useIntersectionObserver<HTMLDivElement>({
-    onIntersect: entry => {
-      if (entry.isIntersecting) {
-        console.log('Element is in view:', entry.target);
-      } else {
-        console.log('Element is out of view:', entry.target);
-      }
-    },
-    threshold: 0.5,
-  });
+各 API の役割は 1 つだけで、隠れたロジックはありません。動作を変更または拡張するときは、必要な動作をオプションとして渡します。たとえば `useIntersectionObserver` は交差の検出だけを行い、コールバックとしきい値は利用する側で指定します。
 
-  return <div ref={ref}>Observe me!</div>;
-}
-```
+### あらゆる環境で安定して動作する
 
-## 高い信頼性
+- **テスト**: すべての関数と分岐をテストし、テストカバレッジを 100% に保ちます。
+- **サーバーサイドレンダリング**: サーバーで安全にレンダリングでき、ハイドレーションのミスマッチを避けるように設計しています。
+- **ブラウザとデバイス**: iOS Safari と Android Chrome では、ビジュアルビューポートとオンスクリーンキーボードの情報の返し方が異なります。`window.visualViewport` のような API がない環境もあります。ブラウザの状態を読み取るフックはこうした違いに対応し、API がない場合は安全にフォールバックします。動作は実機でも検証しています。
+- **型**: パラメータ、オプション、戻り値のすべてに型があります。実装コードでは `any` を使いません。ただし、`usePreservedCallback` のように関数を受け取る API では、渡された関数のパラメータの型だけが例外です。
 
-`react-simplikit` は、すべての実装で 100% のテストカバレッジを維持することで高い信頼性を保証します。
+### React だけに依存する
 
-## SSR 環境でも安全な動作を保証する
+`react-simplikit` には、React への peer dependency 以外の依存関係がありません。ツリーシェイキングにも対応しているため、インポートしたものだけがバンドルに含まれます。
 
-SSR 環境の積極的な採用に伴い、適切に書かれていないコンポーネントやフックは SSR 環境でエラーを起こしたり、ハイドレーションのミスマッチを引き起こしたりすることがあります。`react-simplikit` はこうした問題を最小化するように設計されており、SSR 環境での 100% テストカバレッジによってそれを保証しています。
+## 次のステップ
 
-## React 以外の依存関係なし
-
-React と React-DOM を除いて [14 個の依存関係](https://www.npmjs.com/package/react-use?activeTab=dependencies)を持つ react-use と比較して、`react-simplikit` は React への peer dependency 以外の依存関係を持ちません。
-
-## リンク
+- [インストール](/ja/installation): プロジェクトに `react-simplikit` を追加します。
+- [用途別の使い方](/ja/use-cases): 解決したい問題から API を探します。
+- [API リファレンス](/ja/reference): すべてのフック、コンポーネント、ユーティリティを確認します。
+- [貢献ガイド](/ja/contributing): 設計原則をコードに適用する方法を確認します。
 
 ソースコードは [GitHub](https://github.com/toss/react-simplikit) で確認できます。
-
-完全な使用例は [用途別の使い方](/ja/use-cases)、ツールの一覧は [API リファレンス](/ja/reference) をご覧ください。

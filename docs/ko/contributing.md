@@ -1,480 +1,213 @@
 # 기여하기
 
-`react-simplikit`에는 누구나 쉽게 기여할 수 있어요. 기여하고 싶다면 아래 가이드를 참고해 주세요.
+`react-simplikit`에는 누구나 기여할 수 있어요. 이 문서에서는 기여할 수 있는 구현체의 범위, 코드가 따르는 규칙, 변경 사항의 배포 과정을 설명해요.
 
-## 범위
+## 기여 범위 {#scope}
 
-`react-simplikit`은 브라우저, 서버 렌더링, React Native 등 모든 React 환경에서 동작하는 훅, 컴포넌트, 유틸리티를 제공해요. 여기에 온스크린 키보드, Safe Area Inset, 비주얼 뷰포트처럼 브라우저와 모바일 웹 브라우저에서만 생기는 문제를 해결하는 훅도 포함돼요. React의 생명주기에 간섭하거나 다른 라이브러리에 의존하는 구현은 범위 밖이에요. [설계 원칙](./design-principles.md)을 참고해 주세요.
+다음 두 종류의 구현체를 기여할 수 있어요.
 
-소스는 `packages/react-simplikit/src` 아래 `hooks/`, `components/`, `utils/`에 있어요.
+- 브라우저, 서버 렌더링, React Native 등 모든 React 환경에서 동작하는 훅, 컴포넌트, 유틸리티
+- 온스크린 키보드, Safe Area Inset, 비주얼 뷰포트처럼 브라우저와 모바일 웹에서 생기는 문제를 해결하는 훅과 유틸리티
 
-## 구현체 기여
+React의 생명주기에 간섭하거나 다른 라이브러리에 의존하는 구현체는 기여 범위에 포함되지 않아요. 이유는 [설계 원칙](./intro.md#design-principles)에서 확인할 수 있어요.
 
-구현체를 기여할 때는 유형에 맞는 디렉터리(`components`, `hooks`, `utils`)에 추가해 주세요. 모든 구현체는 아래 요소를 반드시 포함해야 해요.
+## 기여 순서 {#steps}
 
-- **구현체**
-- **테스트 코드**
-- **JSDoc**
+1. [스캐폴딩 명령어](#scaffolding)로 파일을 생성해요.
+2. [구현 규칙](#implementation-rules)에 맞게 구현체를 작성하고 `packages/react-simplikit/src/index.ts`에서 내보내요.
+3. 커버리지 100%를 유지하도록 [테스트](#tests)를 작성해요.
+4. [JSDoc](#jsdoc)을 작성하고 영어 문서를 생성해요.
+5. 배포되는 패키지에 영향을 주는 변경이면 [changeset](#changeset)을 추가해요.
+6. PR을 생성해요.
 
-::: tip
-**문서는 쓰지 않아도 되나요?**
+가이드나 번역을 수정할 때는 해당 페이지를 수정해 PR을 생성해 주세요. 영어 API 페이지는 자동으로 생성되므로 [JSDoc](#jsdoc)을 수정해 주세요.
 
-맞아요. 문서는 따로 쓰지 않아도 돼요. 대신 JSDoc을 꼼꼼하게 작성한 뒤 `yarn docs:gen <name>`을 실행해 JSDoc에서 영문 문서를 생성하고, 그 결과를 PR에 함께 커밋해 주세요. 번역은 따로 관리해요. 번역이 준비되기 전까지는 해당 페이지가 안내 문구와 함께 영어로 보여요.
-:::
+## 스캐폴딩 {#scaffolding}
 
-### 구현체 작성
-
-`react-simplikit`의 [설계 원칙](./design-principles.md)을 따라야 해요. 특정 라이브러리에 의존하거나 React 생명주기와 밀접하게 관련된 구현체는 제공하지 않아요. 설계 원칙을 준수해 구현체를 작성해 주세요.
-
-### JSDoc 작성
-
-모든 구현체는 [JSDoc](https://jsdoc.app/) 주석을 포함해야 해요. JSDoc 주석은 구현체를 쓸 때 힌트가 되고 문서를 생성하는 데도 중요한 역할을 해요.
-JSDoc 주석은 `@description`과 `@example`을 반드시 포함해야 하고, 파라미터나 반환 값이 있다면 `@param`과 `@returns`를 포함해야 해요.
-
-::: details JSDoc 작성 규칙을 지켜야 문서가 정확하게 생성돼요. JSDoc 검증에 실패하면 CI가 실패할 수도 있어요.
-
-- JSDoc은 영문으로 작성해야 해요.
-- `@description`: 필수 태그예요. 구현체의 기능이나 역할을 명확히 설명해요.
-- `@example`: 필수 태그예요. 구현체의 사용 방법을 예시 코드로 작성해요.
-- `@param`: 파라미터의 이름과 설명을 작성해요. 구현체에 파라미터가 있으면 반드시 포함해야 해요.
-
-  - 필수 파라미터는 `@param {<타입>} <파라미터 이름> - <파라미터 설명>` 형태로 작성해요.
-  - 선택 파라미터는 `@param {<타입>} [<파라미터 이름>] - <파라미터 설명>` 형태로 작성해요.
-  - 객체 파라미터는 객체 자체와 각 속성에 모두 `@param` 태그를 작성해야 해요.
-  - 설명 아래에 목록을 쓰려면 `-` 대신 `--`를 사용해요.
-
-    ```ts
-    type Props = {
-      name: string;
-      age: number;
-      nickname?: string;
-      company: {
-        name: string;
-        address?: string;
-      };
-      paymentMethod?: {
-        type: 'card' | 'account';
-        number?: string;
-      };
-    };
-
-    /**
-     * @param {string} name - Name of the user.
-     * @param {number} age - Age of the user.
-     * @param {string} [nickname] - Nickname of the user.
-     * @param {Object} company - Company information of the user.
-     * @param {string} company.name - Name of the company.
-     * @param {string} [company.address] - Address of the company.
-     * @param {Object} [paymentMethod] - Payment information of the user.
-     * @param {string} paymentMethod.type - Payment method.
-     * @param {string} [paymentMethod.number] - Card or account number.
-     *   -- Card or account number without `-`.
-     *   -- If the number is a card number, it should be 15 or 16 digits.
-     */
-    ```
-
-    이 파라미터 JSDoc은 다음과 같은 문서로 변환돼요.
-
-    <div class='codeblock'>
-      <Interface
-        required
-        name="name"
-        type="string"
-        description="Name of the user."
-      />
-      <Interface
-        required
-        name="age"
-        type="number"
-        description="Age of the user."
-      />
-      <Interface
-        name="nickname"
-        type="string"
-        description="Nickname of the user."
-      />
-      <Interface
-        required
-        name="company"
-        type="Object"
-        description="Company information of the user."
-        :nested="[
-          {
-            name: 'company.name',
-            type: 'string',
-            description: 'Name of the company.',
-            required: true,
-          },
-          {
-            name: 'company.address',
-            type: 'string',
-            description: 'Address of the company.',
-          },  
-        ]"
-      />
-      <Interface
-        name="paymentMethod"
-        type="Object"
-        description="Payment information of the user."
-        :nested="[
-          {
-            name: 'paymentMethod.type',
-            type: 'string',
-            description: 'Payment method.',
-            required: true,
-          },
-          {
-            name: 'paymentMethod.number',
-            type: 'string',
-            description: 'Card or account number.<br/>- Card or account number without <code>-</code>.<br/>- If the number is a card number, it should be 15 or 16 digits.',
-          },
-        ]"
-      />
-    </div>
-
-- `@returns`: 반환 값의 이름과 설명을 작성해요. 구현체에 반환 값이 있으면 반드시 포함해야 해요.
-
-  - `@returns {<타입>} <반환 값 설명>` 형태로 작성해요.
-  - 반환 값이 객체나 튜플이면 각 멤버의 설명을 한 줄씩 포함해야 해요.
-  - 각 멤버에 부연 설명이 필요하면 `:`를 사용해요.
-
-    ```ts
-    type ReturnValue = [Object, () => void];
-
-    /**
-     * @returns {[Object, () => void]} A tuple containing:
-     * - obj `Object` - An object containing:
-     *   : label `string` - The label of the input.
-     *   : value `string` - The value of the input.
-     * - onChange `() => void` - A function to update the value.
-     */
-    ```
-
-    이 반환 값 JSDoc은 다음과 같은 문서로 변환돼요.
-
-    <div class='codeblock'>
-      <Interface
-        name=""
-        type="[obj: Object, onChange: () => void]"
-        description="A tuple containing:"
-        :nested="[
-          {
-            name: 'obj',
-            type: 'Object',
-            description: 'An object containing: <br />  : label <code>string</code> - The label of the input. <br />  : value <code>string</code> - The value of the input.',
-          },
-          {
-            name: 'onChange',
-            type: '() => void',
-            description: 'A function to update the value.',
-          },
-        ]"
-      />
-    </div>
-
-    <br />
-
-    반환 값이 객체인 경우에도 비슷하게 작성할 수 있어요.
-
-    ```ts
-    type ReturnValue = { value: string; onChange: () => void };
-
-    /**
-     * @returns {Object} An object containing:
-     * - value `string` - The value of the input.
-     * - onChange `() => void` - A function to update the value.
-     */
-    ```
-
-    이 반환 값 JSDoc은 다음과 같은 문서로 변환돼요.
-
-    <div class='codeblock'>
-      <Interface
-        name=""
-        type="Object"
-        description="An object containing:"
-        :nested="[
-          {
-            name: 'value',
-            type: 'string',
-            description: 'The value of the input.',
-          },
-          {
-            name: 'onChange',
-            type: '() => void',
-            description: 'A function to update the value.',
-          },
-        ]"
-      />
-    </div>
-
-- `@deprecated`: deprecated된 API에 대체 API의 이름과 전환 방법을 작성해요.
-
-  - 대체 API의 이름은 백틱으로 감싸고, 해당 문서로 이동하는 링크를 작성해요.
-  - 문서 페이지는 유지되며, 제목 아래에 `@deprecated`의 안내가 경고로 표시돼요.
-
-    ```ts
-    /**
-     * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
-     */
-    ```
-
-  - 이름을 바꾼 뒤에도 남겨 둔 옛 이름처럼 별도 문서가 필요하지 않으면 `@no-docs`와 함께 사용해요.
-
-    ```ts
-    /**
-     * @no-docs
-     * @deprecated Use `useNew` instead.
-     */
-    ```
-
-- `@no-docs`: 문서 페이지를 제공하지 않을 API에 작성해요. API는 그대로 사용할 수 있지만, 문서 생성 대상에서 제외돼요.
-
-  ```ts
-  /**
-   * @no-docs
-   */
-  ```
-
-  :::
-
-### 테스트 코드 작성
-
-모든 구현체에는 구현체와 같은 이름의 테스트 코드를 반드시 작성해야 해요. 테스트 커버리지는 항상 100%를 만족해야 해요. 아래 명령어로 테스트 커버리지를 확인할 수 있어요.
-
-```bash
-yarn test:coverage
-```
-
-::: details SSR 환경에서 안전하게 동작하는지 확인해 주세요
-`react-simplikit`은 모든 구현체가 SSR 환경에서 안전하게 동작하는지 전용 렌더링 함수로 테스트해요.
-
-- 컴포넌트 테스트
-
-  ```tsx
-  it('is safe on server side rendering', () => {
-    // renderSSR.serverOnly 메소드는 서버 환경에서 컴포넌트를 렌더링해요.
-    // 이 환경에서는 useEffect와 같은 훅을 실행하지 않고, 렌더링 과정에서 window나 document와 같은 브라우저 단의 객체 및 API들이 사용되었다면 오류가 발생해요.
-    renderSSR.serverOnly(() => (
-      <Component>
-        <div>Test Content</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-
-  it('should render children correctly', async () => {
-    // renderSSR 메소드는 클라이언트에서 컴포넌트를 렌더링해요.
-    // 단, 서버에서 정적으로 렌더링 된 HTML과 클라이언트에서 최초에 렌더링 된 HTML이 다르다면 하이드레이션 불일치 오류가 발생해요.
-    await renderSSR(() => (
-      <Component>
-        <div>Test Content</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-
-  it('should hydration mismatch error occurred', async () => {
-    // 이 테스트 코드는 하이드레이션 오류가 발생하여 테스트가 실패해요.
-    await renderSSR(() => (
-      <Component>
-        <div>Test Content</div>
-        <div>{Math.random()}</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-  ```
-
-- 훅 테스트
-
-  ```ts
-  it('is safe on server side rendering', () => {
-    // renderHookSSR.serverOnly는 클라이언트 단에서 발생하는 동적인 로직들은 수행하지 않기 때문에
-    // 최초 렌더링 결과에 의도한 값들을 반환하는 지, 불필요한 호출이 발생하지는 않는지 확인해요.
-    const result = renderHookSSR.serverOnly(() => useToggle(true));
-    const [bool] = result.current;
-    expect(bool).toBe(true);
-  });
-
-  it('should initialize with the default value true', async () => {
-    const { result } = await renderHookSSR(() => useToggle(true));
-    const [bool] = result.current;
-    expect(bool).toBe(true);
-  });
-  ```
-
-  :::
-
-### Changeset 작성
-
-코드 변경이 패키지에 영향을 주면 changeset을 작성해야 해요. Changeset은 버전 관리와 changelog 생성을 자동화하는 도구예요.
-
-#### Changeset 생성 방법
-
-1. 변경 사항을 구현한 뒤 다음 명령어를 실행하세요.
-
-```bash
-yarn changeset
-```
-
-2. 변경 유형을 선택하세요.
-
-   - `patch`: 버그 수정이나 작은 변경 사항
-   - `minor`: 새로운 기능 추가 (하위 호환성 유지)
-   - `major`: 하위 호환성을 깨는 변경
-
-3. 변경 사항에 대한 간단한 설명을 작성하세요.
-
-::: tip
-버전 유형이 헷갈리면 메인테이너와 상의해 주세요.
-:::
-
-4. 생성된 changeset 파일을 PR에 함께 커밋하세요.
-
-::: tip
-Changeset 파일은 `.changeset` 폴더에 생성돼요. 이 파일은 PR과 함께 커밋해야 해요. PR이 병합되면 자동으로 버전이 업데이트되고 changelog가 생성돼요.
-:::
-
-### 배포
-
-`main` 브랜치에 병합되면 자동으로 배포가 진행돼요. 배포 과정은 다음과 같아요.
-
-1. PR이 `main` 브랜치에 병합되면 GitHub Actions가 실행돼요.
-2. Changeset이 있으면 버전 업데이트 PR이 자동으로 생성돼요.
-3. 버전 업데이트 PR이 병합되면 새로운 버전이 npm에 배포돼요.
-
-배포 결과는 [GitHub Actions](https://github.com/toss/react-simplikit/actions)에서 확인할 수 있어요.
-
-## 문서 기여
-
-문서에 기여할 때 특별한 조건은 없어요. 잘못된 내용이나 어색한 번역을 발견했거나 추가할 내용이 있다면 자유롭게 수정해 주세요. 문서는 독자 입장에서 쉽게 이해할 수 있도록 명확하고 간결하게 작성해 주세요.
-
-## 스캐폴딩
-
-기여에 필요한 최소한의 골격을 만들어 주는 명령어가 있어요. 아래 명령어로 기본 구조를 갖춘 구현체 폴더를 만들 수 있어요.
+다음 명령어로 구현체에 필요한 기본 파일을 생성할 수 있어요.
 
 ```bash
 yarn run scaffold <name> --type <type>
 ```
 
-- `type`: 구현체의 유형이에요. `component`, `hook`, `util` 중 하나여야 해요.
 - `name`: 구현체의 이름이에요.
+- `type`: `component`, `hook`, `util` 중 하나예요. `--t c`, `--t h`, `--t u`로 줄여서 사용할 수 있어요.
 
-### 예시
+예를 들어 `yarn run scaffold useButton --type hook`을 실행하면 `packages/react-simplikit/src/hooks/useButton`에 `useButton.ts`, `useButton.spec.ts`, `index.ts`가 생성돼요.
 
-```bash
-yarn run scaffold Button --type component
-```
+## 구현 규칙 {#implementation-rules}
 
-이 명령어는 `src/components/Button` 폴더에 세 개의 파일을 생성해요.
+[설계 원칙](./intro.md#design-principles)을 코드에 적용하는 규칙이에요.
 
-::: code-group
+### 인자 {#arguments}
 
-```tsx [Button.tsx]
-/**
- * @description
- * <description-here>
- *
- * @param {<param-type>} <param-name> - <param-description>
- * @param {<param-type>} [<param-name>] - <optional-param-description>
- *
- * @returns {<return-type>} <return-description>
- * - <member-description> `<member-name>` - <member-description>
- *
- * @example
- * <example-code>
- */
-export function Button() {
-  // TODO: Implement Button
-}
-```
+값은 위치 인자로 받아요. 콜백과 의존성을 함께 받을 때도 React 훅처럼 위치 인자로 받아요. 나머지는 옵션 객체로 받아서 옵션을 추가해도 breaking change가 생기지 않게 해요.
 
-```tsx [Button.spec.tsx]
-import { describe, expect, it } from 'vitest';
+| 훅이 받는 것  | 형태                         | 예시                                                  |
+| ------------- | ---------------------------- | ----------------------------------------------------- |
+| 값            | 값, 옵션 객체 순서           | `useDebouncedValue(query, { debounceMs: 300 })`       |
+| 콜백만        | 옵션 객체 하나               | `useInterval({ onTick, delayMs: 1000 })`              |
+| 콜백과 의존성 | 콜백, 의존성, 옵션 객체 순서 | `useConditionalEffect(effect, [page], { condition })` |
 
-import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
+### 반환값 {#return-values}
 
-import { Button } from './Button.tsx';
+| 훅이 반환하는 것                             | 형태               | 예시                |
+| -------------------------------------------- | ------------------ | ------------------- |
+| 값 하나                                      | 값 그대로          | `useDebouncedValue` |
+| 상태와 액션 1개                              | `[state, action]`  | `useToggle`         |
+| 상태와 액션 2개 이상                         | `[state, actions]` | `useBooleanState`   |
+| 그 밖의 결과 또는 필드가 추가될 수 있는 결과 | 객체               | `useKeyboardHeight` |
 
-describe('Button', () => {
-  it('is safe on server side rendering', async () => {
-    const result = renderSSR.serverOnly(() => <Button />);
+액션이 2개 이상이면 `const [open, { setTrue, setFalse }] = useBooleanState(false)`처럼 객체 하나에 담아요.
 
-    expect(true).toBe(true);
-  });
+### React와 TypeScript {#react-and-typescript}
 
-  it('should work', async () => {
-    const result = renderSSR.serverOnly(() => <Button />);
+- named export만 사용해요.
+- 타입은 되도록 TypeScript가 추론하게 하고 `any`는 사용하지 않아요. 사용자가 전달하는 함수의 파라미터 타입에는 `src/_internal/types.ts`의 `CallerTypedArgs`를 사용해요.
+- `useEffect`에는 이름 있는 함수를 전달해요. 이벤트를 구독하거나 타이머를 시작하면 cleanup 함수를 반환해요.
 
-    expect(true).toBe(true);
-  });
-});
-```
+### 서버 렌더링 {#server-rendering}
 
-```ts [index.ts]
-export { Button } from './Button.tsx';
-```
+서버에는 `window`가 없어요. 클라이언트의 첫 렌더링 결과가 서버의 HTML과 다르면 하이드레이션 불일치가 발생해요. 하이드레이션이 끝날 때까지 고정된 값을 반환하도록 다음 두 방법 중 하나로 구현해 주세요.
 
-:::
-
-::: tip
-다음과 같은 단축 옵션도 쓸 수 있어요.
-
-```bash
-yarn run scaffold Button --t c # 컴포넌트 생성
-yarn run scaffold useButton --t h # 훅 생성
-yarn run scaffold getButton --t u # 유틸 생성
-```
-
-:::
-
-## 기여 워크플로우
-
-스캐폴딩 → 구현 → 테스트 → 문서화 → 리뷰 → Changeset → 병합
-
-### 커버리지 체크리스트
-
-- [ ] 모든 if/else 브랜치
-- [ ] 모든 switch case
-- [ ] 모든 early return
-- [ ] cleanup 함수 (useEffect return)
-
-### 구현 규칙
-
-- named export만 써요
-- TypeScript 추론을 최대한 활용해요
-- 값, 또는 콜백과 deps는 위치 인자로 받고, 나머지는 모두 끝의 옵션 객체로 받아요. 콜백만 받는 훅은 콜백을 옵션 객체 하나에 담아 받아요
-- 반환할 값이 하나면 그 값을, 상태와 액션 한 쌍이면 `[state, action]` 튜플을 반환해요. 멤버가 더 많거나 키보드 높이, Safe Area Inset 같은 브라우저 측정값처럼 앞으로 멤버가 늘어날 수 있으면 객체를 반환해요
-- 아래 SSR 안전 패턴을 적용해요
-
-### SSR 안전 패턴
-
-렌더링 중에 브라우저 API를 읽지 마세요. 서버에는 `window`가 없고 클라이언트 값이 서버 값과 다르면 hydration mismatch가 생겨요. 고정된 초기값에서 시작해서 effect에서 동기화하세요.
+- 현재 값을 동기적으로 읽고 변경을 구독할 수 있으면 `useSyncExternalStore`를 사용하고 서버 스냅샷에서 고정된 값을 반환해요. `useMediaQuery`가 이 방법을 사용해요.
+- 그 외에는 고정된 값으로 시작하고 effect에서 갱신해요. `useVisualViewport`가 이 방법을 사용해요.
 
 ```ts
 const [state, setState] = useState(FIXED_INITIAL_VALUE);
 
 useEffect(function syncBrowserState() {
-  if (isServer()) {
-    return;
-  }
-
   setState(readBrowserApi());
 }, []);
 ```
 
-### 브라우저·모바일 웹 훅
+### 브라우저와 모바일 웹 {#browsers-and-mobile-web}
 
-- 고빈도 이벤트(`scroll`, `resize`, `visualViewport` 변화)는 약 16ms 간격으로 스로틀링해요. 값이 바뀌지 않았으면 업데이트를 건너뛰고 급하지 않은 업데이트에는 `startTransition`을 써요
-- 핸들러가 `preventDefault`를 호출하지 않으면 패시브 이벤트 리스너를 써요
-- 한 플랫폼에만 맞추지 말고 플랫폼별 차이를 모두 고려해요
+- `scroll`이나 `resize`처럼 자주 발생하는 이벤트는 스로틀하고 값이 그대로면 갱신하지 않아요.
+- 급하지 않은 갱신에는 `startTransition`을 사용해요.
+- 핸들러가 `preventDefault`를 호출하지 않으면 패시브 이벤트 리스너로 등록해요.
+- 한 플랫폼에만 맞추지 않고 플랫폼 간 차이를 처리해요. 예를 들어 온스크린 키보드가 열리면 iOS Safari에서는 비주얼 뷰포트가 작아지면서 위치도 바뀔 수 있지만 Android Chrome에서는 기본적으로 크기만 작아져요.
+- jsdom은 비주얼 뷰포트와 온스크린 키보드를 재현할 수 없어요. 실제 기기의 iOS Safari와 Android Chrome에서도 확인해 주세요.
 
-  | 기능        | iOS                  | Android               |
-  | ----------- | -------------------- | --------------------- |
-  | 키보드 동작 | 뷰포트가 밀려 올라감 | 레이아웃을 리사이즈함 |
+## 테스트 {#tests}
 
-- jsdom은 비주얼 뷰포트나 온스크린 키보드를 재현하지 못하니, 이런 훅은 테스트뿐 아니라 실제 iOS Safari와 Android Chrome 기기에서도 확인해요
+모든 구현체에 테스트를 작성하고 커버리지를 100%로 유지해야 해요. 모든 분기와 조기 반환, effect의 cleanup 함수까지 테스트해 주세요.
+
+```bash
+yarn test:coverage
+```
+
+훅과 컴포넌트에는 서버에서 렌더링하는 테스트도 필요해요. `renderHookSSR.serverOnly`와 `renderSSR.serverOnly`는 `window`와 `document`가 없는 환경에서 렌더링해요. 그래서 렌더링 중에 브라우저 API를 읽으면 테스트가 실패해요.
+
+```tsx
+it('is safe on server side rendering', () => {
+  const result = renderHookSSR.serverOnly(() => useToggle(true));
+  const [isOn] = result.current;
+
+  expect(isOn).toBe(true);
+});
+
+it('is safe on server side rendering', () => {
+  renderSSR.serverOnly(() => <Component>Test Content</Component>);
+
+  expect(screen.getByText('Test Content')).toBeInTheDocument();
+});
+```
+
+`await renderSSR(() => <Component />)`는 컴포넌트를 HTML로 렌더링한 뒤 하이드레이션해요. 하이드레이션에 실패하면 테스트도 실패해요. 두 과정 모두 `window`가 있는 환경에서 실행되므로 `window` 유무를 확인하는 코드 때문에 생기는 불일치는 발견하지 못해요.
+
+## JSDoc {#jsdoc}
+
+영어 API 문서는 [JSDoc](https://jsdoc.app/)에서 생성하므로 따로 작성하지 않아도 돼요. JSDoc을 영어로 작성하고 다음 명령어를 실행한 뒤 생성된 문서를 PR에 함께 커밋해 주세요.
+
+```bash
+yarn docs:gen <name>
+```
+
+번역은 따로 관리해요. 번역이 없는 페이지는 안내 문구와 함께 영어로 표시돼요.
+
+::: warning
+JSDoc이 다음 규칙을 따르지 않으면 CI가 실패할 수 있어요.
+:::
+
+| 태그           | 사용하는 경우               | 형식                                                                                |
+| -------------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| `@description` | 항상                        | 구현체의 역할                                                                       |
+| `@example`     | 항상                        | 사용 방법을 보여 주는 코드                                                          |
+| `@param`       | 파라미터가 있을 때          | `@param {<타입>} <이름> - <설명>`<br>선택 파라미터는 `[<이름>]`처럼 대괄호로 감싸기 |
+| `@returns`     | 반환값이 있을 때            | `@returns {<타입>} <설명>`                                                          |
+| `@deprecated`  | API가 deprecated 상태일 때  | 대체 API와 전환 방법                                                                |
+| `@no-docs`     | API에 문서 페이지가 없을 때 | 태그만 작성                                                                         |
+
+### 객체 파라미터 {#object-parameters}
+
+객체와 각 속성에 모두 `@param` 태그를 작성해요. 설명 아래에 목록을 추가하려면 각 항목을 `-` 대신 `--`로 시작해요.
+
+```ts
+/**
+ * @param {string} name - Name of the user.
+ * @param {Object} [paymentMethod] - Payment information of the user.
+ * @param {string} paymentMethod.type - Payment method.
+ * @param {string} [paymentMethod.number] - Card or account number.
+ *   -- Card or account number without `-`.
+ *   -- If the number is a card number, it should be 15 or 16 digits.
+ */
+```
+
+### 객체와 튜플 반환값 {#object-and-tuple-return-values}
+
+각 멤버를 한 줄씩 설명해요. 멤버의 필드를 설명하려면 줄을 `:`로 시작해요.
+
+```ts
+/**
+ * @returns {[Object, () => void]} A tuple containing:
+ * - obj `Object` - An object containing:
+ *   : label `string` - The label of the input.
+ *   : value `string` - The value of the input.
+ * - onChange `() => void` - A function to update the value.
+ */
+```
+
+### deprecated된 API {#deprecated-apis}
+
+대체 API의 문서 링크를 추가해요. 기존 문서 페이지는 유지되고 `@deprecated`에 작성한 내용이 경고로 표시돼요.
+
+```ts
+/**
+ * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
+ */
+```
+
+이름을 변경한 뒤 남겨 둔 이전 이름처럼 문서 페이지가 필요 없는 API에는 `@no-docs`도 추가해요.
+
+```ts
+/**
+ * @no-docs
+ * @deprecated Use `useNew` instead.
+ */
+```
+
+## Changeset {#changeset}
+
+Changeset은 변경 사항의 버전 유형과 changelog에 들어갈 내용을 기록하는 파일이에요. 배포되는 패키지에 영향을 주는 변경이면 다음 명령어로 생성해 PR에 함께 커밋해 주세요.
+
+```bash
+yarn changeset
+```
+
+변경 유형을 선택하고 간단한 설명을 작성해요.
+
+- `patch`: 버그 수정과 작은 변경
+- `minor`: 하위 호환성을 유지하는 새로운 기능
+- `major`: breaking change
+
+어떤 유형을 선택해야 할지 모르겠다면 메인테이너에게 문의해 주세요.
+
+## 배포 {#release}
+
+배포는 자동으로 진행돼요.
+
+1. Changeset을 포함한 PR이 `main`에 병합되면 버전을 업데이트하는 PR이 생성돼요.
+2. 이 PR이 병합되면 새 버전이 npm에 배포돼요.
+
+결과는 [GitHub Actions](https://github.com/toss/react-simplikit/actions)에서 확인할 수 있어요.

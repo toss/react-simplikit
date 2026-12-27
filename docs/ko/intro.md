@@ -1,127 +1,130 @@
 ---
-description: React 코드를 간단하게 만드는 훅, 컴포넌트, 유틸리티를 소개해요.
+description: 리액트를 리액트답게 작성하도록 돕는 훅, 컴포넌트, 유틸리티를 소개해요.
 ---
 
 # react-simplikit 소개
 
-어떻게 하면 React 기반 앱을 좀 더 안전하고 탄탄하게 만들 수 있을까요? 우리는 그 답을 '리액트를 리액트답게' 작성하는 것이라고 정의했고 `react-simplikit`으로 그 답을 구체화했어요.
+`react-simplikit`은 **리액트를 리액트답게** 작성하도록 돕는 라이브러리예요. 훅과 컴포넌트, 유틸리티를 제공해요.
 
-`react-simplikit`은 가볍고 강력한 라이브러리예요. React 환경에서 유용하게 사용할 수 있는 다양한 도구를 담고 있어요. React의 설계 원칙을 존중하면서 React의 개발 경험을 더 낫게 만드는 것을 목표로 해요.
+새로운 패턴을 도입하지 않고 React가 이미 제공하는 방식을 따라요. 타이머나 이벤트 리스너를 등록하고 정리하는 반복 코드는 라이브러리가 처리해요. 그래서 컴포넌트에는 익숙한 React 코드만 남아요.
 
-## 더 직관적이고 익숙한 인터페이스
+## 코드로 비교하기
 
-React의 선언적인 API를 사용할 때와 최대한 유사한 개발 경험을 제공해요. 코드는 적게 쓰고 더 많은 일을 더 쉽게 해 보세요.
+다음은 책 목록을 검색하는 예제예요. 입력한 내용은 즉시 반영하고 목록은 입력이 300ms 동안 멈추면 갱신해요. 첫 번째 탭은 React만 사용한 코드이고 두 번째 탭은 `react-simplikit`을 사용한 코드예요.
 
-### 토글 기능 구현하기
+`<BookSearch />`를 렌더링하고 `React`를 입력하면 동작을 확인할 수 있어요. Server Components를 사용하는 프레임워크에서는 예제를 Client Component(`'use client'`)에 작성해 주세요.
 
-```tsx
-function Page() {
-  const [isOpen, setOpen] = useState(false); // [!code --]
-  // [!code --]
-  const toggle = useCallback(() => {
-    // [!code --]
-    setOpen(isOpen => !isOpen); // [!code --]
-  }, []); // [!code --]
-  const [isOpen, toggle] = useToggle(false); // [!code ++]
+::: code-group
+
+```tsx [without-react-simplikit.tsx]
+import { useEffect, useState } from 'react';
+
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
+
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(query);
+
+  useEffect(
+    function debounceSearchQuery() {
+      const timeoutId = setTimeout(() => setSearchQuery(query), 300);
+      return () => clearTimeout(timeoutId);
+    },
+    [query]
+  );
+
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
   return (
     <div>
-      <p>Bottom Sheet state: {isOpen ? 'opened' : 'closed'}</p>
-      <button onClick={toggle}>Toggle</button>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 ```
 
-### 특정 구분자로 배열 렌더링하기
+```tsx [with-react-simplikit.tsx]
+import { useState } from 'react';
+import { useDebouncedValue } from 'react-simplikit';
 
-<SplitView
-left-title="without-react-simplikit.tsx"
-right-title="with-react-simplikit.tsx">
+const books = ['React Handbook', 'TypeScript Guide', 'CSS Patterns'];
 
-<template #left>
+function BookSearch() {
+  const [query, setQuery] = useState('');
+  const searchQuery = useDebouncedValue(query, { debounceMs: 300 });
 
-```tsx
-// without `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+  const results = books.filter(book =>
+    book.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
 
-function Page() {
   return (
-    <>
-      {texts.map((text, idx) => (
-        <Fragment key={text}>
-          <div>{text}</div>
-          {idx < texts.length - 1 ? (
-            <Border type="padding24" />
-          ) : null}
-        </Fragment>
-      ))}
-    </>
+    <div>
+      <label>
+        Search books
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <p role="status">{results.length} results</p>
+      <ul>
+        {results.map(book => (
+          <li key={book}>{book}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 ```
 
-  </template>
+:::
 
-<template #right>
+[`useDebouncedValue`](/ko/hooks/useDebouncedValue)는 `query`를 늦게 반영하는 값을 반환해요. 이 값을 `searchQuery`로 사용하고 입력 상태는 그대로 `useState`로 관리해요. 훅은 타이머를 관리하고 컴포넌트가 언마운트되면 대기 중인 갱신을 취소해요.
 
-```tsx
-// with `react-simplikit`
-const texts = ['hello', 'react', 'world'];
+## 설계 원칙 {#design-principles}
 
-function Page() {
-  return (
-    <Separated by={<Border type="padding24" />}>
-      {texts.map(text => (
-        <div key={text}>{text}</div>
-      ))}
-    </Separated>
-  );
-}
-```
+`react-simplikit`의 모든 API는 다음 네 가지 원칙을 따라요.
 
-  </template>
-</SplitView>
+### React와 같은 방식으로 사용하기
 
-## 간결한 구현으로 의도하지 않은 동작과 버그 최소화
+React 개발자에게 익숙한 형태로 API를 제공해요. 상태를 관리하는 훅은 `useState`처럼 튜플을 반환해요. 콜백과 의존성을 받는 훅은 `useEffect`와 같은 순서로 인자를 받아요.
 
-`react-simplikit`의 모든 구현체에는 숨겨진 로직이 없어요. 기능 조합이나 확장이 필요하면 외부에서 주입할 수 있는 인터페이스를 갖추고 있어요. 또한 모던한 구현으로 코드를 깔끔하게 유지해요.
+React의 생명주기에도 간섭하지 않아요. React의 기본 동작을 그대로 활용하고 `useMount`나 `useLifecycles` 같은 훅은 제공하지 않아요.
 
-그래서 `react-simplikit`을 사용하면 코드의 안정성과 신뢰성을 높일 수 있어요.
+### 작고 명확하게 구현하기
 
-```tsx
-function Page() {
-  // useIntersectionObserver는 교차 감지에 필요한 최소한의 기능만 제공하고,
-  // 콜백과 교차 판정 옵션은 외부에서 주입받아요
-  const ref = useIntersectionObserver<HTMLDivElement>({
-    onIntersect: entry => {
-      if (entry.isIntersecting) {
-        console.log('Element is in view:', entry.target);
-      } else {
-        console.log('Element is out of view:', entry.target);
-      }
-    },
-    threshold: 0.5,
-  });
+API 하나는 한 가지 역할만 하고 숨겨진 로직이 없어요. 동작을 변경하거나 확장하려면 필요한 동작을 옵션으로 전달해요. 예를 들어 `useIntersectionObserver`는 교차 여부만 감지하고 콜백과 임계값은 사용하는 쪽에서 정해요.
 
-  return <div ref={ref}>Observe me!</div>;
-}
-```
+### 모든 환경에서 안정적으로 동작하기
 
-## 높은 신뢰성
+- **테스트**: 모든 함수와 분기를 테스트하고 커버리지를 100%로 유지해요.
+- **서버 렌더링**: 서버에서 안전하게 렌더링할 수 있고 하이드레이션 불일치가 생기지 않도록 설계해요.
+- **브라우저와 기기**: iOS Safari와 Android Chrome은 비주얼 뷰포트와 온스크린 키보드 정보를 서로 다르게 제공해요. `window.visualViewport` 같은 API가 없는 환경도 있어요. 브라우저 상태를 읽는 훅은 이 차이를 처리하고 API가 없으면 안전한 기본값을 사용해요. 실제 기기에서도 동작을 검증해요.
+- **타입**: 파라미터와 옵션, 반환값의 타입을 모두 제공해요. 구현 코드에서는 `any`를 사용하지 않아요. 단, `usePreservedCallback`에 전달하는 콜백처럼 사용자가 전달하는 함수의 파라미터 타입은 예외예요.
 
-`react-simplikit`은 모든 구현체의 테스트 커버리지를 100%로 유지해 높은 신뢰성을 보장해요.
+### React에만 의존하기
 
-## SSR 환경에서도 안전한 동작 보장
+peer dependency인 React 외에는 의존성이 없어요. 트리 셰이킹도 지원해서 가져온 API만 번들에 포함돼요.
 
-SSR을 도입하는 곳이 늘면서 잘못 작성된 컴포넌트나 훅이 SSR 환경에서 에러를 내거나 하이드레이션 미스매치를 일으킬 수 있어요. `react-simplikit`은 이러한 문제를 최소화하도록 만들어졌어요. SSR 환경에서도 테스트 커버리지 100%를 지켜 안전한 동작을 보장해요.
+## 다음 단계
 
-## React 외에는 의존성 없음
-
-react-use는 React와 React-DOM을 빼고도 [의존성이 14개](https://www.npmjs.com/package/react-use?activeTab=dependencies)예요. 반면 `react-simplikit`은 React에 대한 peer dependency 외에는 다른 의존성이 없어요.
-
-## 더 알아보기 {#링크}
+- [설치하기](/ko/installation): 프로젝트에 `react-simplikit`을 추가해요.
+- [문제별 사용법](/ko/use-cases): 해결하려는 문제에 맞는 API를 찾아요.
+- [API 레퍼런스](/ko/reference): 모든 훅과 컴포넌트, 유틸리티를 확인해요.
+- [기여하기](/ko/contributing): 설계 원칙을 코드에 적용하는 방법을 확인해요.
 
 소스 코드는 [GitHub](https://github.com/toss/react-simplikit)에서 확인할 수 있어요.
-
-완성된 예제는 [문제별 사용법](/ko/use-cases)에서 확인하고 전체 도구는 [API 레퍼런스](/ko/reference)에서 찾아보세요.

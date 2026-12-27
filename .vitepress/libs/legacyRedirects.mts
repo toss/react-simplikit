@@ -9,16 +9,18 @@ type RedirectPair = { from: string; to: string };
 // Guide pages moved one-to-one, so they are listed instead of derived from a pattern.
 const GUIDE_REDIRECTS: RedirectPair[] = [
   { from: 'core/intro.html', to: 'intro.html' },
-  { from: 'core/why-react-simplikit-matters.html', to: 'why-react-simplikit-matters.html' },
+  { from: 'core/why-react-simplikit-matters.html', to: 'intro.html' },
   { from: 'core/installation.html', to: 'installation.html' },
   { from: 'core/ai-integration.html', to: 'ai-integration.html' },
-  { from: 'core/design-principles.html', to: 'design-principles.html' },
+  { from: 'core/design-principles.html', to: 'intro.html#design-principles' },
   { from: 'core/contributing.html', to: 'contributing.html' },
   { from: 'mobile/intro.html', to: 'mobile-web.html' },
-  { from: 'mobile/roadmap.html', to: 'mobile-web.html#roadmap' },
+  { from: 'mobile/roadmap.html', to: 'mobile-web.html' },
   { from: 'mobile/installation.html', to: 'installation.html' },
-  { from: 'mobile/design-principles.html', to: 'design-principles.html' },
+  { from: 'mobile/design-principles.html', to: 'intro.html#design-principles' },
   { from: 'mobile/contributing.html', to: 'contributing.html' },
+  { from: 'why-react-simplikit-matters.html', to: 'intro.html' },
+  { from: 'design-principles.html', to: 'intro.html#design-principles' },
 ];
 
 // Reference pages sat under core/ or mobile/ before the flattening. Their sources now share

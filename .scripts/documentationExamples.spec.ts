@@ -45,7 +45,7 @@ afterEach(() => {
 
 for (const [directory, filename, locales] of [
   ['docs', 'use-cases.md', ['ko', 'ja', 'zh-Hans', 'es']],
-  ['docs', 'why-react-simplikit-matters.md', ['ko', 'ja', 'zh-Hans', 'es']],
+  ['docs', 'intro.md', ['ko', 'ja', 'zh-Hans', 'es']],
   ['packages/react-simplikit/src/hooks/useDebounce', 'useDebounce.md', ['ko']],
   ['packages/react-simplikit/src/hooks/useDebouncedValue', 'useDebouncedValue.md', ['ko']],
 ] as const) {
@@ -65,7 +65,7 @@ for (const [directory, filename, locales] of [
 
 it('both search examples update the input immediately and debounce the results', () => {
   vi.useFakeTimers();
-  const examples = readExamples('docs/why-react-simplikit-matters.md');
+  const examples = readExamples('docs/intro.md');
   expect(examples).toHaveLength(2);
 
   for (const source of examples) {

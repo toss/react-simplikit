@@ -1,478 +1,213 @@
 # Contribuir a react-simplikit
 
-`react-simplikit` está diseñado para que cualquiera pueda contribuir. Si quieres contribuir, sigue la guía que encontrarás a continuación.
+Cualquiera puede contribuir a `react-simplikit`. Esta guía explica qué acepta la biblioteca, qué reglas sigue el código y cómo se publica un cambio.
 
-## Alcance
+## Alcance {#scope}
 
-`react-simplikit` ofrece Hooks, componentes y utilidades que funcionan en cualquier entorno de React (navegador, renderizado en el servidor y React Native), además de Hooks que resuelven problemas propios de los navegadores y, en particular, de los navegadores de la web móvil, como el teclado en pantalla, los márgenes del área segura y el viewport visual. Todo lo que interfiera en el ciclo de vida de React o dependa de otra biblioteca queda fuera del alcance; consulta los [Principios de diseño](./design-principles.md).
+`react-simplikit` acepta dos tipos de implementaciones.
 
-El código fuente se encuentra en `packages/react-simplikit/src`, dentro de `hooks/`, `components/` y `utils/`.
+- Hooks, componentes y utilidades que funcionan en todos los entornos de React, incluidos los navegadores, el renderizado en el servidor y React Native
+- Hooks y utilidades que resuelven problemas propios de los navegadores y la web móvil, como el teclado en pantalla, los márgenes del área segura y el viewport visual
 
-## Contribuciones a la implementación
+No acepta implementaciones que interfieran en el ciclo de vida de React ni que dependan de otra biblioteca. Los [principios de diseño](./intro.md#design-principles) explican el motivo.
 
-Cuando contribuyas con una implementación, añádela al directorio adecuado según su tipo (`components`, `hooks` o `utils`). Cada implementación debe incluir los siguientes elementos:
+## Pasos {#steps}
 
-- **Implementación**
-- **Código de pruebas**
-- **JSDoc**
+1. Crea los archivos con el [comando de scaffolding](#scaffolding).
+2. Escribe la implementación según las [reglas de implementación](#implementation-rules) y expórtala desde `packages/react-simplikit/src/index.ts`.
+3. Escribe [pruebas](#tests) que mantengan la cobertura en el 100%.
+4. Escribe el [JSDoc](#jsdoc) y genera a partir de él la documentación en inglés.
+5. Agrega un [changeset](#changeset) si el cambio afecta a un paquete publicado.
+6. Abre un PR.
 
-::: tip
-**¿Necesito escribir documentación?**
+Para corregir una guía o una traducción, edita la página y abre un PR. Las páginas de la API en inglés se generan automáticamente, así que en ese caso modifica el [JSDoc](#jsdoc).
 
-No, no hace falta que escribas documentación aparte. En su lugar, escribe comentarios JSDoc detallados y luego ejecuta `yarn docs:gen <name>` para generar la documentación en inglés a partir de ellos; incluye el resultado en el commit de tu PR. Las traducciones se mantienen por separado; hasta que exista una, la página se muestra en inglés con un aviso.
-:::
+## Scaffolding {#scaffolding}
 
-### Escribir implementaciones
-
-Debes seguir los [principios de diseño](./design-principles.md) de `react-simplikit`. No ofrecemos implementaciones que dependan de bibliotecas concretas ni que estén fuertemente acopladas al ciclo de vida de React. Escribe implementaciones que respeten estos principios de diseño.
-
-### Escribir el JSDoc
-
-Todas las implementaciones deben incluir comentarios [JSDoc](https://jsdoc.app/). Estos comentarios ofrecen pistas al usar la implementación y desempeñan un papel esencial en la generación de la documentación.
-Los comentarios JSDoc deben incluir `@description` y `@example` y, si hay parámetros o valores de retorno, también `@param` y `@returns`.
-
-::: details Hay que seguir las reglas de escritura del JSDoc para generar documentación precisa. Si falla la validación del JSDoc, la CI puede fallar.
-
-- El JSDoc debe escribirse en inglés.
-- `@description`: etiqueta obligatoria que explica con claridad la funcionalidad o el papel de la implementación.
-- `@example`: etiqueta obligatoria que muestra código de ejemplo con el uso de la implementación.
-- `@param`: escribe el nombre y la descripción del parámetro. Es obligatorio si la implementación tiene parámetros.
-
-  - Para parámetros obligatorios: `@param {<tipo>} <nombre del parámetro> - <descripción del parámetro>`
-  - Para parámetros opcionales: `@param {<tipo>} [<nombre del parámetro>] - <descripción del parámetro>`
-  - En los parámetros de tipo objeto, tanto el objeto como sus propiedades necesitan etiquetas `@param`.
-  - Si quieres escribir una lista debajo de una descripción, usa `--` en lugar de `-`.
-
-    ```ts
-    type Props = {
-      name: string;
-      age: number;
-      nickname?: string;
-      company: {
-        name: string;
-        address?: string;
-      };
-      paymentMethod?: {
-        type: 'card' | 'account';
-        number?: string;
-      };
-    };
-
-    /**
-     * @param {string} name - Name of the user.
-     * @param {number} age - Age of the user.
-     * @param {string} [nickname] - Nickname of the user.
-     * @param {Object} company - Company information of the user.
-     * @param {string} company.name - Name of the company.
-     * @param {string} [company.address] - Address of the company.
-     * @param {Object} [paymentMethod] - Payment information of the user.
-     * @param {string} paymentMethod.type - Payment method.
-     * @param {string} [paymentMethod.number] - Card or account number.
-     *   -- Card or account number without `-`.
-     *   -- If the number is a card number, it should be 15 or 16 digits.
-     */
-    ```
-
-    Este JSDoc se convertirá en la siguiente documentación.
-
-    <div class='codeblock'>
-      <Interface
-        required
-        name="name"
-        type="string"
-        description="Name of the user."
-      />
-      <Interface
-        required
-        name="age"
-        type="number"
-        description="Age of the user."
-      />
-      <Interface
-        name="nickname"
-        type="string"
-        description="Nickname of the user."
-      />
-      <Interface
-        required
-        name="company"
-        type="Object"
-        description="Company information of the user."
-        :nested="[
-          {
-            name: 'company.name',
-            type: 'string',
-            description: 'Name of the company.',
-            required: true,
-          },
-          {
-            name: 'company.address',
-            type: 'string',
-            description: 'Address of the company.',
-          },  
-        ]"
-      />
-      <Interface
-        name="paymentMethod"
-        type="Object"
-        description="Payment information of the user."
-        :nested="[
-          {
-            name: 'paymentMethod.type',
-            type: 'string',
-            description: 'Payment method.',
-            required: true,
-          },
-          {
-            name: 'paymentMethod.number',
-            type: 'string',
-            description: 'Card or account number.<br/>- Card or account number without <code>-</code>.<br/>- If the number is a card number, it should be 15 or 16 digits.',
-          },
-        ]"
-      />
-    </div>
-
-- `@returns`: escribe el nombre y la descripción del valor de retorno. Es obligatorio si la implementación tiene valores de retorno.
-
-  - Formato: `@returns {<tipo>} <descripción del valor de retorno>`
-  - En los valores de retorno de tipo objeto o tupla, incluye la descripción de cada miembro.
-  - Si cada miembro necesita detalles adicionales, usa `:`.
-
-    ```ts
-    type ReturnValue = [Object, () => void];
-
-    /**
-     * @returns {[Object, () => void]} A tuple containing:
-     * - obj `Object` - An object containing:
-     *   : label `string` - The label of the input.
-     *   : value `string` - The value of the input.
-     * - onChange `() => void` - A function to update the value.
-     */
-    ```
-
-    Este JSDoc se convertirá en la siguiente documentación.
-
-    <div class='codeblock'>
-      <Interface
-        name=""
-        type="[obj: Object, onChange: () => void]"
-        description="A tuple containing:"
-        :nested="[
-          {
-            name: 'obj',
-            type: 'Object',
-            description: 'An object containing: <br />  : label <code>string</code> - The label of the input. <br />  : value <code>string</code> - The value of the input.',
-          },
-          {
-            name: 'onChange',
-            type: '() => void',
-            description: 'A function to update the value.',
-          },
-        ]"
-      />
-    </div>
-
-    <br />
-
-    Los valores de retorno de tipo objeto se pueden escribir de forma parecida.
-
-    ```ts
-    type ReturnValue = { value: string; onChange: () => void };
-
-    /**
-     * @returns {Object} An object containing:
-     * - value `string` - The value of the input.
-     * - onChange `() => void` - A function to update the value.
-     */
-    ```
-
-    Este JSDoc se convertirá en la siguiente documentación.
-
-    <div class='codeblock'>
-      <Interface
-        name=""
-        type="Object"
-        description="An object containing:"
-        :nested="[
-          {
-            name: 'value',
-            type: 'string',
-            description: 'The value of the input.',
-          },
-          {
-            name: 'onChange',
-            type: '() => void',
-            description: 'A function to update the value.',
-          },
-        ]"
-      />
-    </div>
-
-- `@deprecated`: escribe el reemplazo y cómo pasar a él. Añádela a una API obsoleta.
-
-  - Escribe el nombre del reemplazo entre comillas invertidas y enlázalo a su página.
-  - La página se mantiene y muestra el texto de `@deprecated` como un aviso bajo el título.
-
-    ```ts
-    /**
-     * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
-     */
-    ```
-
-  - Si la API no necesita una página propia, como un nombre antiguo que se conserva tras un cambio de nombre, añade también `@no-docs`.
-
-    ```ts
-    /**
-     * @no-docs
-     * @deprecated Use `useNew` instead.
-     */
-    ```
-
-- `@no-docs`: añádela a una API que no tiene página de documentación. La API sigue funcionando, pero no se genera ninguna página para ella.
-
-  ```ts
-  /**
-   * @no-docs
-   */
-  ```
-
-:::
-
-### Escribir el código de pruebas
-
-Todas las implementaciones deben incluir código de pruebas, con el mismo nombre que la implementación. La cobertura de pruebas debe alcanzar siempre el 100%. Usa el siguiente comando para comprobar la cobertura:
-
-```bash
-yarn test:coverage
-```
-
-::: details Comprueba que todo funciona de forma segura en entornos SSR
-Todas las implementaciones de `react-simplikit` usan funciones de renderizado especiales para comprobar que funcionan de forma segura en entornos SSR.
-
-- Pruebas de componentes
-
-  ```tsx
-  it('is safe on server side rendering', () => {
-    // renderSSR.serverOnly es un método que renderiza el componente en el entorno de servidor.
-    // En ese entorno no se ejecutan Hooks como useEffect ni están disponibles objetos como window o document, así que usarlos provoca errores.
-    renderSSR.serverOnly(() => (
-      <Component>
-        <div>Test Content</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-
-  it('should render children correctly', async () => {
-    // renderSSR es un método que renderiza el componente en el entorno de cliente.
-    // Ahora bien, si el HTML renderizado en el servidor y el renderizado en el cliente son distintos, se producen errores de desajuste de hidratación.
-    await renderSSR(() => (
-      <Component>
-        <div>Test Content</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-
-  it('should hydration mismatch error occurred', async () => {
-    // Este código de pruebas fallará por un error de desajuste de hidratación.
-    await renderSSR(() => (
-      <Component>
-        <div>Test Content</div>
-        <div>{Math.random()}</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-  ```
-
-- Pruebas de Hooks
-
-  ```ts
-  it('is safe on server side rendering', () => {
-    // renderHookSSR.serverOnly es un método que renderiza el Hook en el entorno de servidor.
-    // En ese entorno no se ejecutan Hooks como useEffect ni están disponibles objetos como window o document, así que usarlos provoca errores.
-    const result = renderHookSSR.serverOnly(() => useToggle(true));
-    const [bool] = result.current;
-    expect(bool).toBe(true);
-  });
-
-  it('should initialize with the default value true', async () => {
-    const { result } = await renderHookSSR(() => useToggle(true));
-    const [bool] = result.current;
-    expect(bool).toBe(true);
-  });
-  ```
-
-:::
-
-### Crear un changeset
-
-Cuando tus cambios de código afecten al paquete, tienes que crear un changeset. Changesets es una herramienta que automatiza la gestión de versiones y la generación del changelog.
-
-#### Cómo crear un changeset
-
-1. Cuando hayas implementado tus cambios, ejecuta el siguiente comando:
-
-```bash
-yarn changeset
-```
-
-2. Elige el tipo de cambio:
-
-   - `patch`: correcciones de errores o cambios menores
-   - `minor`: nuevas funcionalidades (se mantiene la compatibilidad con versiones anteriores)
-   - `major`: cambios incompatibles (se rompe la compatibilidad con versiones anteriores)
-
-3. Escribe un breve resumen de tus cambios.
-
-::: tip
-Si no tienes claro qué tipo de versión corresponde, coméntalo con los mantenedores del proyecto.
-:::
-
-4. Haz commit del archivo de changeset generado junto con tu PR.
-
-::: tip
-Los archivos de changeset se crean en la carpeta `.changeset` y deben incluirse en el commit de tu PR. Cuando se fusione el PR, la versión se actualizará automáticamente y se generará un changelog.
-:::
-
-### Publicación
-
-Cuando los cambios se fusionan en la rama `main`, el proceso de publicación se ejecuta automáticamente:
-
-1. Cuando se fusiona un PR en la rama `main`, se ejecuta GitHub Actions.
-2. Si hay changesets, se crea automáticamente un PR de actualización de versión.
-3. Cuando se fusiona el PR de actualización de versión, la nueva versión se publica en npm.
-
-Puedes ver el resultado de la publicación en [GitHub Actions](https://github.com/toss/react-simplikit/actions).
-
-## Contribuciones a la documentación
-
-No hay condiciones especiales para contribuir a la documentación. Si encuentras información incorrecta o traducciones de baja calidad, o si tienes contenido que añadir, edita el texto con total libertad. Escribe la documentación de forma clara y concisa, desde el punto de vista de quien la lee.
-
-## Generación de esqueletos
-
-Existe un comando que crea el esqueleto mínimo para una contribución. Usa el siguiente comando para crear una carpeta de implementación con la estructura básica:
+El comando de scaffolding crea los archivos básicos de una implementación.
 
 ```bash
 yarn run scaffold <name> --type <type>
 ```
 
-- `type`: tipo de implementación; debe ser `component`, `hook` o `util`.
-- `name`: nombre de la implementación.
+- `name`: El nombre de la implementación.
+- `type`: `component`, `hook` o `util`. Puedes abreviar la opción como `--t c`, `--t h` o `--t u`.
 
-### Ejemplo
+Por ejemplo, `yarn run scaffold useButton --type hook` crea `useButton.ts`, `useButton.spec.ts` e `index.ts` en `packages/react-simplikit/src/hooks/useButton`.
 
-```bash
-yarn run scaffold Button --type component
-```
+## Reglas de implementación {#implementation-rules}
 
-Este comando crea tres archivos en la carpeta `src/components/Button`:
+Estas reglas aplican los [principios de diseño](./intro.md#design-principles) al código.
 
-::: code-group
+### Argumentos {#arguments}
 
-```tsx [Button.tsx]
-/**
- * @description
- * <description-here>
- *
- * @param {<param-type>} <param-name> - <param-description>
- * @param {<param-type>} [<param-name>] - <optional-param-description>
- *
- * @returns {<return-type>} <return-description>
- * - <member-description> `<member-name>` - <member-description>
- *
- * @example
- * <example-code>
- */
-export function Button() {
-  // TODO: Implement Button
-}
-```
+Los valores y los callbacks con dependencias son posicionales, igual que en los Hooks propios de React. Todo lo demás va en un objeto de opciones, de modo que se puede agregar una opción nueva sin causar un cambio incompatible.
 
-```tsx [Button.spec.tsx]
-import { describe, expect, it } from 'vitest';
+| Qué recibe el Hook             | Forma                                                         | Ejemplo                                               |
+| ------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------- |
+| Un valor                       | El valor y después un objeto de opciones                      | `useDebouncedValue(query, { debounceMs: 300 })`       |
+| Solo un callback               | Un único objeto de opciones                                   | `useInterval({ onTick, delayMs: 1000 })`              |
+| Un callback y sus dependencias | El callback, las dependencias y después un objeto de opciones | `useConditionalEffect(effect, [page], { condition })` |
 
-import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
+### Valores de retorno {#return-values}
 
-import { Button } from './Button.tsx';
+| Qué devuelve el Hook                                                   | Forma              | Ejemplo             |
+| ---------------------------------------------------------------------- | ------------------ | ------------------- |
+| Un solo valor                                                          | El propio valor    | `useDebouncedValue` |
+| Estado y una acción                                                    | `[state, action]`  | `useToggle`         |
+| Estado y dos o más acciones                                            | `[state, actions]` | `useBooleanState`   |
+| Cualquier otro resultado, o uno al que se le puedan agregar más campos | Un objeto          | `useKeyboardHeight` |
 
-describe('Button', () => {
-  it('is safe on server side rendering', async () => {
-    const result = renderSSR.serverOnly(() => <Button />);
-    expect(true).toBe(true);
-  });
+Cuando haya dos o más acciones, agrúpalas en un objeto, como en `const [open, { setTrue, setFalse }] = useBooleanState(false)`.
 
-  it('should work', async () => {
-    const result = renderSSR.serverOnly(() => <Button />);
-    expect(true).toBe(true);
-  });
-});
-```
+### React y TypeScript {#react-and-typescript}
 
-```ts [index.ts]
-export { Button } from './Button.tsx';
-```
+- Usa solo exportaciones con nombre.
+- Deja que TypeScript infiera los tipos siempre que pueda y no uses `any`. Para los parámetros de una función que pasa quien llama a la API, usa `CallerTypedArgs` de `src/_internal/types.ts`.
+- Pasa una función con nombre a `useEffect` y devuelve una función de limpieza cuando el efecto se suscriba a un evento o inicie un temporizador.
 
-:::
+### Renderizado en el servidor {#server-rendering}
 
-::: tip
-También puedes usar estos atajos:
+El servidor no tiene `window` y, si el primer renderizado del cliente difiere del HTML del servidor, se produce un desajuste de hidratación. Devuelve un valor fijo hasta que termine la hidratación, de una de estas dos maneras.
 
-```bash
-yarn run scaffold Button --t c # Crear un componente
-yarn run scaffold useButton --t h # Crear un Hook
-yarn run scaffold getButton --t u # Crear una utilidad
-```
-
-:::
-
-## Flujo de contribución
-
-Generación de esqueletos → Implementación → Pruebas → Documentación → Revisión → Changeset → Fusión
-
-### Lista de comprobación de la cobertura
-
-- [ ] Todas las ramas if/else
-- [ ] Todos los casos de switch
-- [ ] Todos los returns anticipados
-- [ ] Las funciones de limpieza (el return de useEffect)
-
-### Reglas de implementación
-
-- Solo exportaciones con nombre
-- Aprovecha al máximo la inferencia de TypeScript
-- Recibe un valor, o un callback y sus deps, como argumentos posicionales, y todo lo demás en un objeto de opciones al final; un Hook que solo recibe un callback lo recibe dentro de un único objeto de opciones
-- Devuelve un único valor cuando solo hay uno, una tupla `[state, action]` cuando son un par, y un objeto cuando hay más miembros o cuando la forma va a crecer (mediciones del navegador como la altura del teclado o los márgenes del área segura)
-- Aplica el patrón de seguridad para SSR que se describe a continuación
-
-### Patrón de seguridad para SSR
-
-Nunca leas una API del navegador durante el renderizado: el servidor no tiene `window`, y un valor del cliente distinto del que produjo el servidor provoca un desajuste de hidratación. Parte de un valor fijo y sincronízalo en un efecto:
+- Si puedes leer el valor actual de forma síncrona y suscribirte a sus cambios, usa `useSyncExternalStore` y devuelve el valor fijo desde la instantánea del servidor. `useMediaQuery` funciona así.
+- En los demás casos, parte del valor fijo y actualízalo en un efecto. `useVisualViewport` funciona así.
 
 ```ts
 const [state, setState] = useState(FIXED_INITIAL_VALUE);
 
 useEffect(function syncBrowserState() {
-  if (isServer()) {
-    return;
-  }
-
   setState(readBrowserApi());
 }, []);
 ```
 
-### Hooks para el navegador y la web móvil
+### Navegadores y web móvil {#browsers-and-mobile-web}
 
-- Aplica throttling de unos 16 ms a los eventos frecuentes (`scroll`, `resize`, cambios de `visualViewport`), omite las actualizaciones cuando el valor no ha cambiado y usa `startTransition` para las actualizaciones no urgentes
-- Usa detectores de eventos pasivos cuando el manejador nunca llama a `preventDefault`
-- Ten en cuenta las diferencias entre plataformas en lugar de elegir una:
+- Aplica throttling a los eventos que se disparan con frecuencia, como `scroll` y `resize`, y omite la actualización cuando el valor no haya cambiado.
+- Usa `startTransition` para las actualizaciones que no sean urgentes.
+- Registra un detector de eventos pasivo cuando el manejador nunca llame a `preventDefault`.
+- Ten en cuenta las diferencias entre plataformas en lugar de admitir solo una. Por ejemplo, cuando se abre el teclado en pantalla, iOS Safari puede desplazar el viewport visual además de reducirlo, mientras que Android Chrome, de forma predeterminada, solo lo reduce.
+- Prueba también en dispositivos reales con iOS Safari y Android Chrome, porque jsdom no puede reproducir el viewport visual ni el teclado en pantalla.
 
-  | Característica             | iOS                                  | Android                     |
-  | -------------------------- | ------------------------------------ | --------------------------- |
-  | Comportamiento del teclado | El viewport se desplaza hacia arriba | Redimensiona la maquetación |
+## Pruebas {#tests}
 
-- jsdom no puede reproducir el viewport visual ni el teclado en pantalla, así que verifica estos Hooks en un dispositivo real con iOS Safari y Android Chrome, además de en las pruebas
+Todas las implementaciones necesitan pruebas, y la cobertura debe mantenerse en el 100%. Cubre todas las ramas, todos los retornos anticipados y la función de limpieza de cada efecto.
+
+```bash
+yarn test:coverage
+```
+
+Los Hooks y los componentes también necesitan una prueba que los renderice en el servidor. `renderHookSSR.serverOnly` y `renderSSR.serverOnly` renderizan en un entorno sin `window` ni `document`, así que la prueba falla si se lee una API del navegador durante el renderizado.
+
+```tsx
+it('is safe on server side rendering', () => {
+  const result = renderHookSSR.serverOnly(() => useToggle(true));
+  const [isOn] = result.current;
+
+  expect(isOn).toBe(true);
+});
+
+it('is safe on server side rendering', () => {
+  renderSSR.serverOnly(() => <Component>Test Content</Component>);
+
+  expect(screen.getByText('Test Content')).toBeInTheDocument();
+});
+```
+
+En el caso de los componentes, `await renderSSR(() => <Component />)` genera el HTML y después lo hidrata, y la prueba falla si falla la hidratación. Ambos pasos se ejecutan en un entorno con `window`, así que la prueba no detecta un desajuste causado por comprobar si existe `window`.
+
+## JSDoc {#jsdoc}
+
+La documentación de la API en inglés se genera a partir del [JSDoc](https://jsdoc.app/), así que no tienes que escribirla por separado. Escribe el JSDoc en inglés, ejecuta el siguiente comando e incluye el resultado en un commit de tu PR.
+
+```bash
+yarn docs:gen <name>
+```
+
+Las traducciones se mantienen por separado. Una página sin traducción se muestra en inglés con un aviso.
+
+::: warning
+La CI puede fallar si el JSDoc no sigue las reglas siguientes.
+:::
+
+| Etiqueta       | Cuándo usarla                                  | Formato                                                                                                               |
+| -------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `@description` | Siempre                                        | Qué hace la implementación                                                                                            |
+| `@example`     | Siempre                                        | Código que muestra cómo usarla                                                                                        |
+| `@param`       | Cuando hay parámetros                          | `@param {<tipo>} <nombre> - <descripción>`<br>Si es opcional, escribe el nombre entre corchetes, como en `[<nombre>]` |
+| `@returns`     | Cuando hay un valor de retorno                 | `@returns {<tipo>} <descripción>`                                                                                     |
+| `@deprecated`  | Cuando la API está obsoleta                    | El reemplazo y cómo pasar a él                                                                                        |
+| `@no-docs`     | Cuando la API no tiene página de documentación | Solo la etiqueta                                                                                                      |
+
+### Parámetros de tipo objeto {#object-parameters}
+
+Escribe una etiqueta `@param` para el objeto y otra para cada una de sus propiedades. Para agregar una lista debajo de una descripción, empieza cada elemento con `--` en lugar de `-`.
+
+```ts
+/**
+ * @param {string} name - Name of the user.
+ * @param {Object} [paymentMethod] - Payment information of the user.
+ * @param {string} paymentMethod.type - Payment method.
+ * @param {string} [paymentMethod.number] - Card or account number.
+ *   -- Card or account number without `-`.
+ *   -- If the number is a card number, it should be 15 or 16 digits.
+ */
+```
+
+### Valores de retorno de tipo objeto y tupla {#object-and-tuple-return-values}
+
+Describe cada miembro en su propia línea. Para describir los campos de un miembro, empieza cada línea con `:`.
+
+```ts
+/**
+ * @returns {[Object, () => void]} A tuple containing:
+ * - obj `Object` - An object containing:
+ *   : label `string` - The label of the input.
+ *   : value `string` - The value of the input.
+ * - onChange `() => void` - A function to update the value.
+ */
+```
+
+### API obsoletas {#deprecated-apis}
+
+Enlaza a la página del reemplazo. La API obsoleta conserva su página, donde el texto de `@deprecated` aparece como un aviso.
+
+```ts
+/**
+ * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
+ */
+```
+
+Si la API no necesita una página propia, como un nombre antiguo que se conserva tras un cambio de nombre, agrega también `@no-docs`.
+
+```ts
+/**
+ * @no-docs
+ * @deprecated Use `useNew` instead.
+ */
+```
+
+## Changeset {#changeset}
+
+Un changeset registra el cambio de versión y la entrada del changelog que corresponden a un cambio. Crea uno cuando tu cambio afecte a un paquete publicado e incluye el archivo generado en un commit de tu PR.
+
+```bash
+yarn changeset
+```
+
+Elige el tipo de cambio y escribe un breve resumen.
+
+- `patch`: Correcciones de errores y cambios pequeños
+- `minor`: Funcionalidades nuevas que mantienen la compatibilidad con versiones anteriores
+- `major`: Cambios incompatibles
+
+Si no sabes qué tipo elegir, pregunta a los mantenedores del proyecto.
+
+## Publicación {#release}
+
+Las publicaciones están automatizadas.
+
+1. Cuando un PR con un changeset se fusiona en `main`, se crea un PR que actualiza la versión.
+2. Cuando se fusiona ese PR, la nueva versión se publica en npm.
+
+Puedes ver el resultado en [GitHub Actions](https://github.com/toss/react-simplikit/actions).

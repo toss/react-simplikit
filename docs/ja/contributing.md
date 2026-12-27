@@ -1,478 +1,213 @@
 # react-simplikit への貢献
 
-`react-simplikit` は誰でも気軽に貢献できるように設計されています。貢献したい場合は、以下のガイドを参考にしてください。
+`react-simplikit` には誰でも貢献できます。このガイドでは、受け入れる実装の範囲、コードが従うルール、変更がリリースされるまでの流れを説明します。
 
-## スコープ
+## 貢献の範囲 {#scope}
 
-`react-simplikit` は、ブラウザ、サーバーサイドレンダリング、React Native といったあらゆる React 環境で動作するフック、コンポーネント、ユーティリティを提供します。加えて、オンスクリーンキーボード、セーフエリアインセット、ビジュアルビューポートのように、ブラウザやモバイル Web ブラウザに固有の問題を解決するフックも含みます。React のライフサイクルに干渉するものや、他のライブラリに依存するものはスコープ外です。[設計原則](./design-principles.md)を参照してください。
+`react-simplikit` は、次の 2 種類の実装を受け入れます。
 
-ソースは `packages/react-simplikit/src` 配下の `hooks/`、`components/`、`utils/` にあります。
+- ブラウザ、サーバーサイドレンダリング、React Native を含む、あらゆる React 環境で動作するフック、コンポーネント、ユーティリティ
+- オンスクリーンキーボード、セーフエリアインセット、ビジュアルビューポートのように、ブラウザとモバイル Web に固有の問題を解決するフックとユーティリティ
 
-## 実装への貢献
+React のライフサイクルに干渉する実装や、他のライブラリに依存する実装は受け入れません。理由は[設計原則](./intro.md#design-principles)で説明しています。
 
-実装に貢献する際は、その種類（`components`、`hooks`、`utils`）に応じた適切なディレクトリに追加してください。すべての実装には、以下の要素を含める必要があります。
+## 貢献の手順 {#steps}
 
-- **実装**
-- **テストコード**
-- **JSDoc**
+1. [スキャフォールディングコマンド](#scaffolding)でファイルを作成します。
+2. [実装ルール](#implementation-rules)に従って実装を書き、`packages/react-simplikit/src/index.ts` からエクスポートします。
+3. カバレッジ 100% を保つように[テスト](#tests)を書きます。
+4. [JSDoc](#jsdoc) を書き、そこから英語のドキュメントを生成します。
+5. 公開パッケージに影響する変更であれば、[changeset](#changeset) を追加します。
+6. PR を作成します。
 
-::: tip
-**ドキュメントは書かなくてもいいですか？**
+ガイドや翻訳を修正するときは、そのページを編集して PR を作成してください。英語の API ページは自動生成されるため、代わりに [JSDoc](#jsdoc) を修正してください。
 
-はい、ドキュメントを別途書く必要はありません。代わりに、JSDoc コメントを詳しく書いたうえで `yarn docs:gen <name>` を実行すると、JSDoc をもとに英語のドキュメントが生成されるので、その結果を PR に含めてコミットしてください。翻訳は別途管理されており、翻訳が用意されるまでは、そのページは案内とともに英語で表示されます。
-:::
+## スキャフォールディング {#scaffolding}
 
-### 実装を書く
-
-`react-simplikit` の [設計原則](./design-principles.md) に従う必要があります。特定のライブラリに依存したり、React のライフサイクルと密接に結びついたりする実装は提供しません。これらの設計原則に沿って実装を書いてください。
-
-### JSDoc を書く
-
-すべての実装には [JSDoc](https://jsdoc.app/) コメントを含める必要があります。JSDoc は実装を使用する際のヒントを提供するだけでなく、ドキュメント生成においても重要な役割を果たします。
-JSDoc コメントには `@description` と `@example` を必ず含める必要があり、パラメータや戻り値がある場合は `@param` と `@returns` も含める必要があります。
-
-::: details 正確なドキュメントを生成するために、JSDoc の作成ルールを守る必要があります。JSDoc の検証に失敗すると、CI が失敗することがあります。
-
-- JSDoc は英語で書く必要があります。
-- `@description`: 実装の機能や役割を明確に説明する必須タグです。
-- `@example`: 実装の使い方を示すサンプルコードを記述する必須タグです。
-- `@param`: パラメータの名前と説明を書きます。実装にパラメータがある場合は必ず記述してください。
-
-  - 必須パラメータの場合: `@param {<型>} <パラメータ名> - <パラメータの説明>`
-  - 任意パラメータの場合: `@param {<型>} [<パラメータ名>] - <パラメータの説明>`
-  - オブジェクト型のパラメータの場合、オブジェクト自体とそのプロパティの両方に `@param` タグが必要です。
-  - 説明の下にリストを書きたい場合は、`-` の代わりに `--` を使用してください。
-
-    ```ts
-    type Props = {
-      name: string;
-      age: number;
-      nickname?: string;
-      company: {
-        name: string;
-        address?: string;
-      };
-      paymentMethod?: {
-        type: 'card' | 'account';
-        number?: string;
-      };
-    };
-
-    /**
-     * @param {string} name - Name of the user.
-     * @param {number} age - Age of the user.
-     * @param {string} [nickname] - Nickname of the user.
-     * @param {Object} company - Company information of the user.
-     * @param {string} company.name - Name of the company.
-     * @param {string} [company.address] - Address of the company.
-     * @param {Object} [paymentMethod] - Payment information of the user.
-     * @param {string} paymentMethod.type - Payment method.
-     * @param {string} [paymentMethod.number] - Card or account number.
-     *   -- Card or account number without `-`.
-     *   -- If the number is a card number, it should be 15 or 16 digits.
-     */
-    ```
-
-    この JSDoc は次のようなドキュメントに変換されます。
-
-    <div class='codeblock'>
-      <Interface
-        required
-        name="name"
-        type="string"
-        description="Name of the user."
-      />
-      <Interface
-        required
-        name="age"
-        type="number"
-        description="Age of the user."
-      />
-      <Interface
-        name="nickname"
-        type="string"
-        description="Nickname of the user."
-      />
-      <Interface
-        required
-        name="company"
-        type="Object"
-        description="Company information of the user."
-        :nested="[
-          {
-            name: 'company.name',
-            type: 'string',
-            description: 'Name of the company.',
-            required: true,
-          },
-          {
-            name: 'company.address',
-            type: 'string',
-            description: 'Address of the company.',
-          },  
-        ]"
-      />
-      <Interface
-        name="paymentMethod"
-        type="Object"
-        description="Payment information of the user."
-        :nested="[
-          {
-            name: 'paymentMethod.type',
-            type: 'string',
-            description: 'Payment method.',
-            required: true,
-          },
-          {
-            name: 'paymentMethod.number',
-            type: 'string',
-            description: 'Card or account number.<br/>- Card or account number without <code>-</code>.<br/>- If the number is a card number, it should be 15 or 16 digits.',
-          },
-        ]"
-      />
-    </div>
-
-- `@returns`: 戻り値の名前と説明を書きます。実装に戻り値がある場合は必ず記述してください。
-
-  - 形式: `@returns {<型>} <戻り値の説明>`
-  - オブジェクトやタプルの戻り値の場合、各メンバーの説明を含めてください。
-  - 各メンバーに追加の説明が必要な場合は、`:` を使用してください。
-
-    ```ts
-    type ReturnValue = [Object, () => void];
-
-    /**
-     * @returns {[Object, () => void]} A tuple containing:
-     * - obj `Object` - An object containing:
-     *   : label `string` - The label of the input.
-     *   : value `string` - The value of the input.
-     * - onChange `() => void` - A function to update the value.
-     */
-    ```
-
-    この JSDoc は次のようなドキュメントに変換されます。
-
-    <div class='codeblock'>
-      <Interface
-        name=""
-        type="[obj: Object, onChange: () => void]"
-        description="A tuple containing:"
-        :nested="[
-          {
-            name: 'obj',
-            type: 'Object',
-            description: 'An object containing: <br />  : label <code>string</code> - The label of the input. <br />  : value <code>string</code> - The value of the input.',
-          },
-          {
-            name: 'onChange',
-            type: '() => void',
-            description: 'A function to update the value.',
-          },
-        ]"
-      />
-    </div>
-
-    <br />
-
-    オブジェクト型の戻り値も同様に書けます。
-
-    ```ts
-    type ReturnValue = { value: string; onChange: () => void };
-
-    /**
-     * @returns {Object} An object containing:
-     * - value `string` - The value of the input.
-     * - onChange `() => void` - A function to update the value.
-     */
-    ```
-
-    この JSDoc は次のようなドキュメントに変換されます。
-
-    <div class='codeblock'>
-      <Interface
-        name=""
-        type="Object"
-        description="An object containing:"
-        :nested="[
-          {
-            name: 'value',
-            type: 'string',
-            description: 'The value of the input.',
-          },
-          {
-            name: 'onChange',
-            type: '() => void',
-            description: 'A function to update the value.',
-          },
-        ]"
-      />
-    </div>
-
-- `@deprecated`: 非推奨の API に、代替 API の名前と移行方法を書きます。
-
-  - 代替 API の名前はバッククォートで囲み、そのページへのリンクを付けます。
-  - ドキュメントページは残り、タイトルの下に `@deprecated` の内容が警告として表示されます。
-
-    ```ts
-    /**
-     * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
-     */
-    ```
-
-  - 名前の変更後も残している旧名のように、専用のページが不要な場合は `@no-docs` も追加します。
-
-    ```ts
-    /**
-     * @no-docs
-     * @deprecated Use `useNew` instead.
-     */
-    ```
-
-- `@no-docs`: ドキュメントページを提供しない API に付けます。API はそのまま使えますが、ページは生成されません。
-
-  ```ts
-  /**
-   * @no-docs
-   */
-  ```
-
-:::
-
-### テストコードを書く
-
-すべての実装には、実装と同じ名前のテストコードを必ず含める必要があります。テストカバレッジは常に 100% を満たす必要があります。以下のコマンドでカバレッジを確認できます。
-
-```bash
-yarn test:coverage
-```
-
-::: details SSR 環境で安全に動作するか確認してください
-`react-simplikit` のすべての実装は、SSR 環境で安全に動作することを確認するために特別なレンダリング関数を使ってテストされています。
-
-- コンポーネントのテスト
-
-  ```tsx
-  it('is safe on server side rendering', () => {
-    // renderSSR.serverOnly はコンポーネントをサーバー環境でレンダリングするメソッドです。
-    // この環境では useEffect のようなフックは実行されず、window や document のようなオブジェクトも利用できないため、これらを使うとエラーになります。
-    renderSSR.serverOnly(() => (
-      <Component>
-        <div>Test Content</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-
-  it('should render children correctly', async () => {
-    // renderSSR はコンポーネントをクライアント環境でレンダリングするメソッドです。
-    // ただし、サーバーでレンダリングされた HTML とクライアントでレンダリングされた HTML が異なる場合、ハイドレーションのミスマッチエラーが発生します。
-    await renderSSR(() => (
-      <Component>
-        <div>Test Content</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-
-  it('should hydration mismatch error occurred', async () => {
-    // このテストコードは、ハイドレーションのミスマッチエラーによって失敗します。
-    await renderSSR(() => (
-      <Component>
-        <div>Test Content</div>
-        <div>{Math.random()}</div>
-      </Component>
-    ));
-
-    expect(screen.getByText('Test Content')).toBeInTheDocument();
-  });
-  ```
-
-- フックのテスト
-
-  ```ts
-  it('is safe on server side rendering', () => {
-    // renderHookSSR.serverOnly はフックをサーバー環境でレンダリングするメソッドです。
-    // この環境では useEffect のようなフックは実行されず、window や document のようなオブジェクトも利用できないため、これらを使うとエラーになります。
-    const result = renderHookSSR.serverOnly(() => useToggle(true));
-    const [bool] = result.current;
-    expect(bool).toBe(true);
-  });
-
-  it('should initialize with the default value true', async () => {
-    const { result } = await renderHookSSR(() => useToggle(true));
-    const [bool] = result.current;
-    expect(bool).toBe(true);
-  });
-  ```
-
-:::
-
-### Changeset を作成する
-
-コードの変更がパッケージに影響する場合は、changeset を作成する必要があります。Changeset は、バージョン管理と changelog 生成を自動化するツールです。
-
-#### Changeset の作成方法
-
-1. 変更を実装したら、以下のコマンドを実行してください。
-
-```bash
-yarn changeset
-```
-
-2. 変更の種類を選択してください。
-
-   - `patch`: バグ修正や小さな変更
-   - `minor`: 新機能の追加（後方互換性を維持）
-   - `major`: 破壊的変更（後方互換性が失われる）
-
-3. 変更内容の簡単な説明を書いてください。
-
-::: tip
-バージョンの種類に迷う場合は、メンテナーに相談してください。
-:::
-
-4. 生成された changeset ファイルを PR に含めてコミットしてください。
-
-::: tip
-Changeset ファイルは `.changeset` フォルダに作成され、PR と一緒にコミットする必要があります。PR がマージされると、バージョンが自動的に更新され、changelog が生成されます。
-:::
-
-### リリース
-
-変更が `main` ブランチにマージされると、リリースプロセスが自動的に実行されます。
-
-1. PR が `main` ブランチにマージされると、GitHub Actions が実行されます。
-2. changeset がある場合、バージョン更新用の PR が自動的に作成されます。
-3. バージョン更新用の PR がマージされると、新しいバージョンが npm に公開されます。
-
-リリース結果は [GitHub Actions](https://github.com/toss/react-simplikit/actions) で確認できます。
-
-## ドキュメントへの貢献
-
-ドキュメントへの貢献に特別な条件はありません。誤った情報や訳の質が良くない箇所を見つけたり、追加したい内容があれば、自由に編集してください。ドキュメントは読者の視点でわかりやすく、簡潔に書いてください。
-
-## スキャフォールディング
-
-貢献のための最小限の骨組みを作成するコマンドがあります。以下のコマンドを使うと、基本的な構造を持つ実装フォルダを作成できます。
+次のコマンドは、実装に必要な基本ファイルを作成します。
 
 ```bash
 yarn run scaffold <name> --type <type>
 ```
 
-- `type`: 実装の種類。`component`、`hook`、`util` のいずれかを指定してください。
-- `name`: 実装の名前。
+- `name`: 実装の名前です。
+- `type`: `component`、`hook`、`util` のいずれかです。オプションは `--t c`、`--t h`、`--t u` と短く書けます。
 
-### 使用例
+たとえば `yarn run scaffold useButton --type hook` を実行すると、`packages/react-simplikit/src/hooks/useButton` に `useButton.ts`、`useButton.spec.ts`、`index.ts` が作成されます。
 
-```bash
-yarn run scaffold Button --type component
-```
+## 実装ルール {#implementation-rules}
 
-このコマンドは `src/components/Button` フォルダに 3 つのファイルを作成します。
+[設計原則](./intro.md#design-principles)をコードに適用するためのルールです。
 
-::: code-group
+### 引数 {#arguments}
 
-```tsx [Button.tsx]
-/**
- * @description
- * <description-here>
- *
- * @param {<param-type>} <param-name> - <param-description>
- * @param {<param-type>} [<param-name>] - <optional-param-description>
- *
- * @returns {<return-type>} <return-description>
- * - <member-description> `<member-name>` - <member-description>
- *
- * @example
- * <example-code>
- */
-export function Button() {
-  // TODO: Implement Button
-}
-```
+値と、依存配列を伴うコールバックは、React 自身のフックと同じように位置引数で受け取ります。それ以外はオプションオブジェクトにまとめるため、オプションを追加しても破壊的変更になりません。
 
-```tsx [Button.spec.tsx]
-import { describe, expect, it } from 'vitest';
+| フックが受け取るもの   | 形                                                 | 例                                                    |
+| ---------------------- | -------------------------------------------------- | ----------------------------------------------------- |
+| 値                     | 値、オプションオブジェクトの順                     | `useDebouncedValue(query, { debounceMs: 300 })`       |
+| コールバックだけ       | オプションオブジェクト 1 つ                        | `useInterval({ onTick, delayMs: 1000 })`              |
+| コールバックと依存配列 | コールバック、依存配列、オプションオブジェクトの順 | `useConditionalEffect(effect, [page], { condition })` |
 
-import { renderSSR } from '../../_internal/test-utils/renderSSR.tsx';
+### 戻り値 {#return-values}
 
-import { Button } from './Button.tsx';
+| フックが返すもの                                             | 形                 | 例                  |
+| ------------------------------------------------------------ | ------------------ | ------------------- |
+| 1 つの値                                                     | 値そのもの         | `useDebouncedValue` |
+| 状態と 1 つのアクション                                      | `[state, action]`  | `useToggle`         |
+| 状態と 2 つ以上のアクション                                  | `[state, actions]` | `useBooleanState`   |
+| それ以外の結果、または今後フィールドが増える可能性のある結果 | オブジェクト       | `useKeyboardHeight` |
 
-describe('Button', () => {
-  it('is safe on server side rendering', async () => {
-    const result = renderSSR.serverOnly(() => <Button />);
-    expect(true).toBe(true);
-  });
+アクションが 2 つ以上あるときは、`const [open, { setTrue, setFalse }] = useBooleanState(false)` のように 1 つのオブジェクトにまとめます。
 
-  it('should work', async () => {
-    const result = renderSSR.serverOnly(() => <Button />);
-    expect(true).toBe(true);
-  });
-});
-```
+### React と TypeScript {#react-and-typescript}
 
-```ts [index.ts]
-export { Button } from './Button.tsx';
-```
+- 名前付きエクスポートだけを使います。
+- 型はできるだけ TypeScript に推論させ、`any` は使いません。呼び出し側から渡される関数のパラメータの型には、`src/_internal/types.ts` の `CallerTypedArgs` を使います。
+- `useEffect` には名前付き関数を渡します。エフェクトがイベントを購読したりタイマーを開始したりする場合は、クリーンアップ関数を返します。
 
-:::
+### サーバーサイドレンダリング {#server-rendering}
 
-::: tip
-以下のショートカットも使用できます。
+サーバーには `window` がなく、クライアントの最初のレンダリング結果がサーバーの HTML と異なると、ハイドレーションのミスマッチが起きます。ハイドレーションが終わるまで固定の値を返すように、次のどちらかの方法で実装してください。
 
-```bash
-yarn run scaffold Button --t c # コンポーネントを作成
-yarn run scaffold useButton --t h # フックを作成
-yarn run scaffold getButton --t u # ユーティリティを作成
-```
-
-:::
-
-## 貢献の流れ
-
-スキャフォールディング → 実装 → テスト → ドキュメント化 → レビュー → Changeset → マージ
-
-### カバレッジチェックリスト
-
-- [ ] すべての if/else 分岐
-- [ ] すべての switch case
-- [ ] すべての早期リターン
-- [ ] クリーンアップ関数（useEffect の戻り値）
-
-### 実装ルール
-
-- named export のみを使用します
-- TypeScript の型推論を最大限活用します
-- 値、またはコールバックとその deps は位置引数として受け取り、それ以外はすべて末尾のオプションオブジェクトにまとめます。コールバックだけを受け取るフックは、コールバックを 1 つのオプションオブジェクトに入れて受け取ります
-- 値が 1 つならその値を、状態とアクションの組なら `[state, action]` のタプルを、メンバーがそれより多い場合や今後増える見込みの形（キーボードの高さやセーフエリアインセットのようなブラウザの計測値）ならオブジェクトを返します
-- 以下の SSR 安全パターンを適用します
-
-### SSR 安全パターン
-
-レンダリング中にブラウザ API を読み取らないでください。サーバーには `window` がなく、クライアントの値がサーバーの値と異なるとハイドレーションのミスマッチが起きます。固定の初期値から始めて、エフェクトの中で同期してください。
+- 現在の値を同期的に読み取れて、その変更を購読できる場合は、`useSyncExternalStore` を使い、サーバースナップショットから固定の値を返します。`useMediaQuery` はこの方法を使っています。
+- それ以外の場合は、固定の値から始めてエフェクトの中で更新します。`useVisualViewport` はこの方法を使っています。
 
 ```ts
 const [state, setState] = useState(FIXED_INITIAL_VALUE);
 
 useEffect(function syncBrowserState() {
-  if (isServer()) {
-    return;
-  }
-
   setState(readBrowserApi());
 }, []);
 ```
 
-### ブラウザ・モバイル Web 向けフック
+### ブラウザとモバイル Web {#browsers-and-mobile-web}
 
-- 高頻度のイベント（`scroll`、`resize`、`visualViewport` の変化）は約 16ms でスロットリングし、値が変わっていなければ更新をスキップし、緊急でない更新には `startTransition` を使います
-- ハンドラーが `preventDefault` を呼ばない場合はパッシブイベントリスナーを使います
-- 1 つのプラットフォームに決め打ちせず、プラットフォームの違いを考慮します
+- `scroll` や `resize` のように頻繁に発生するイベントはスロットリングし、値が変わっていなければ更新をスキップします。
+- 緊急でない更新には `startTransition` を使います。
+- ハンドラーが `preventDefault` を呼ばない場合は、パッシブイベントリスナーとして登録します。
+- 1 つのプラットフォームだけに対応するのではなく、プラットフォーム間の違いを処理します。たとえばオンスクリーンキーボードが開くと、iOS Safari ではビジュアルビューポートが縮むだけでなく位置もずれることがありますが、Android Chrome ではデフォルトで縮むだけです。
+- jsdom ではビジュアルビューポートとオンスクリーンキーボードを再現できないため、iOS Safari と Android Chrome の実機でもテストしてください。
 
-  | 機能             | iOS                          | Android                    |
-  | ---------------- | ---------------------------- | -------------------------- |
-  | キーボードの挙動 | ビューポートが押し上げられる | レイアウトがリサイズされる |
+## テスト {#tests}
 
-- jsdom はビジュアルビューポートやオンスクリーンキーボードを再現できないため、これらのフックはテストに加えて実機の iOS Safari と Android Chrome でも確認します
+すべての実装にテストが必要で、カバレッジは 100% を保たなければなりません。すべての分岐と早期リターン、すべてのエフェクトのクリーンアップ関数をテストしてください。
+
+```bash
+yarn test:coverage
+```
+
+フックとコンポーネントには、サーバーでレンダリングするテストも必要です。`renderHookSSR.serverOnly` と `renderSSR.serverOnly` は `window` と `document` がない環境でレンダリングするため、レンダリング中にブラウザ API を読み取るとテストが失敗します。
+
+```tsx
+it('is safe on server side rendering', () => {
+  const result = renderHookSSR.serverOnly(() => useToggle(true));
+  const [isOn] = result.current;
+
+  expect(isOn).toBe(true);
+});
+
+it('is safe on server side rendering', () => {
+  renderSSR.serverOnly(() => <Component>Test Content</Component>);
+
+  expect(screen.getByText('Test Content')).toBeInTheDocument();
+});
+```
+
+コンポーネントの場合、`await renderSSR(() => <Component />)` は HTML にレンダリングしたあと、その HTML をハイドレーションします。ハイドレーションに失敗すると、テストも失敗します。どちらの処理も `window` がある環境で実行されるため、`window` の有無を確認するコードが原因のミスマッチは検出できません。
+
+## JSDoc {#jsdoc}
+
+英語の API ドキュメントは [JSDoc](https://jsdoc.app/) から生成されるため、別に書く必要はありません。JSDoc を英語で書いて次のコマンドを実行し、生成された結果を PR に含めてコミットしてください。
+
+```bash
+yarn docs:gen <name>
+```
+
+翻訳は別に管理しています。翻訳がないページは、案内とともに英語で表示されます。
+
+::: warning
+JSDoc が次のルールに従っていないと、CI が失敗することがあります。
+:::
+
+| タグ           | 使う場面                           | 形式                                                                                        |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `@description` | 常に                               | 実装の役割                                                                                  |
+| `@example`     | 常に                               | 使い方を示すコード                                                                          |
+| `@param`       | パラメータがあるとき               | `@param {<型>} <名前> - <説明>`<br>任意のパラメータは `[<名前>]` のように名前を角括弧で囲む |
+| `@returns`     | 戻り値があるとき                   | `@returns {<型>} <説明>`                                                                    |
+| `@deprecated`  | API が非推奨のとき                 | 代わりの API と移行方法                                                                     |
+| `@no-docs`     | API にドキュメントページがないとき | タグのみ                                                                                    |
+
+### オブジェクトのパラメータ {#object-parameters}
+
+オブジェクト自体と、その各プロパティに `@param` タグを書きます。説明の下にリストを追加するには、各項目を `-` ではなく `--` で始めます。
+
+```ts
+/**
+ * @param {string} name - Name of the user.
+ * @param {Object} [paymentMethod] - Payment information of the user.
+ * @param {string} paymentMethod.type - Payment method.
+ * @param {string} [paymentMethod.number] - Card or account number.
+ *   -- Card or account number without `-`.
+ *   -- If the number is a card number, it should be 15 or 16 digits.
+ */
+```
+
+### オブジェクトとタプルの戻り値 {#object-and-tuple-return-values}
+
+各メンバーを 1 行ずつ説明します。メンバーのフィールドを説明するには、行を `:` で始めます。
+
+```ts
+/**
+ * @returns {[Object, () => void]} A tuple containing:
+ * - obj `Object` - An object containing:
+ *   : label `string` - The label of the input.
+ *   : value `string` - The value of the input.
+ * - onChange `() => void` - A function to update the value.
+ */
+```
+
+### 非推奨の API {#deprecated-apis}
+
+代わりの API のページへのリンクを書きます。非推奨の API のページは残り、`@deprecated` に書いた内容が警告として表示されます。
+
+```ts
+/**
+ * @deprecated Use [`useNew`](https://react-simplikit.slash.page/hooks/useNew) instead.
+ */
+```
+
+名前の変更後に残している旧名のように、専用のページが不要な API には `@no-docs` も追加します。
+
+```ts
+/**
+ * @no-docs
+ * @deprecated Use `useNew` instead.
+ */
+```
+
+## Changeset {#changeset}
+
+Changeset は、変更によるバージョンの上げ方と changelog の内容を記録するファイルです。公開パッケージに影響する変更であれば次のコマンドで作成し、生成されたファイルを PR に含めてコミットしてください。
+
+```bash
+yarn changeset
+```
+
+変更の種類を選び、短い要約を書きます。
+
+- `patch`: バグ修正や小さな変更
+- `minor`: 後方互換性を保つ新機能
+- `major`: 破壊的変更
+
+どの種類を選べばよいかわからない場合は、メンテナーに相談してください。
+
+## リリース {#release}
+
+リリースは自動化されています。
+
+1. changeset を含む PR が `main` にマージされると、バージョンを更新する PR が作成されます。
+2. その PR がマージされると、新しいバージョンが npm に公開されます。
+
+結果は [GitHub Actions](https://github.com/toss/react-simplikit/actions) で確認できます。
