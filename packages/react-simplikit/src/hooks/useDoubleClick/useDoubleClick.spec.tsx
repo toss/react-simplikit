@@ -134,6 +134,18 @@ describe('useDoubleClick', () => {
     expect(doubleClickSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('calls the latest onClick when it changes during the delay', () => {
+    const latestClickSpy = vi.fn();
+    const { getByText, rerender } = render(<TestComponent onClick={clickSpy} onDoubleClick={doubleClickSpy} />);
+
+    fireEvent.click(getByText('Test Button'), { detail: 1 });
+    rerender(<TestComponent onClick={latestClickSpy} onDoubleClick={doubleClickSpy} />);
+    vi.advanceTimersByTime(250);
+
+    expect(clickSpy).not.toHaveBeenCalled();
+    expect(latestClickSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('cleans up timers on unmount to prevent memory leaks', () => {
     const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
     const { unmount, getByText } = render(<TestComponent onClick={clickSpy} onDoubleClick={doubleClickSpy} />);

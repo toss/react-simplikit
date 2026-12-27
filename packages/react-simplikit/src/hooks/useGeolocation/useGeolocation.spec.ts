@@ -1,4 +1,5 @@
-import { act } from 'react';
+import { act, StrictMode } from 'react';
+import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
@@ -425,6 +426,59 @@ describe('useGeolocation', () => {
       expect.any(Function),
       expect.objectContaining({ enableHighAccuracy: true })
     );
+  });
+
+  it('should not restart a stopped watch when a position option changes and mountBehavior is "watch"', async () => {
+    mockGeolocation.watchPosition.mockReturnValue(123);
+
+    const { result, rerender } = renderHookSSR(
+      ({ enableHighAccuracy }) => useGeolocation({ mountBehavior: 'watch', enableHighAccuracy }),
+      { initialProps: { enableHighAccuracy: false } }
+    );
+
+    await act(async () => {
+      result.current.stopTracking();
+    });
+
+    rerender({ enableHighAccuracy: true });
+
+    expect(mockGeolocation.watchPosition).toHaveBeenCalledTimes(1);
+    expect(result.current.loading).toBe(false);
+
+    await act(async () => {
+      result.current.startTracking();
+    });
+
+    expect(mockGeolocation.watchPosition).toHaveBeenCalledTimes(2);
+    expect(mockGeolocation.watchPosition).toHaveBeenLastCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      expect.objectContaining({ enableHighAccuracy: true })
+    );
+  });
+
+  it('should start a watch when mountBehavior changes to "watch"', () => {
+    mockGeolocation.watchPosition.mockReturnValue(123);
+
+    const { rerender } = renderHookSSR(({ mountBehavior }) => useGeolocation({ mountBehavior }), {
+      initialProps: { mountBehavior: undefined as 'watch' | undefined },
+    });
+
+    expect(mockGeolocation.watchPosition).not.toHaveBeenCalled();
+
+    rerender({ mountBehavior: 'watch' });
+
+    expect(mockGeolocation.watchPosition).toHaveBeenCalledTimes(1);
+  });
+
+  it('should watch again when StrictMode runs the effects twice', () => {
+    mockGeolocation.watchPosition.mockReturnValueOnce(1).mockReturnValueOnce(2);
+
+    renderHook(() => useGeolocation({ mountBehavior: 'watch' }), { wrapper: StrictMode });
+
+    expect(mockGeolocation.watchPosition).toHaveBeenCalledTimes(2);
+    expect(mockGeolocation.clearWatch).toHaveBeenCalledTimes(1);
+    expect(mockGeolocation.clearWatch).toHaveBeenCalledWith(1);
   });
 
   it('should clean up watchPosition when component unmounts', async () => {
