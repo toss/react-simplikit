@@ -324,8 +324,10 @@ describe('v0-to-v1 — manual review', () => {
     const expected = readFixture('manual-review.output.tsx');
 
     const output = migrate('manual-review.tsx', readFixture('manual-review.input.tsx'), report);
+    const secondRun = migrate('manual-review.tsx', expected);
 
     expect(output).toBe(expected);
+    expect(secondRun).toBe(expected);
     expect(report.mock.calls.map(([message]) => message)).toEqual([
       'line 47: This file still imports @react-simplikit/mobile. Run mobile-to-root first, then run v0-to-v1 again.',
       'line 49: `import ... = require()` is not followed. Migrate the calls made through it by hand.',
