@@ -38,9 +38,7 @@ describe('transformRunner in a terminal', () => {
     process.stdin.isTTY = true;
     prompts.mockImplementationOnce((_question, { onCancel }) => onCancel());
 
-    const run = transformRunner(undefined, 'src');
-
-    await expect(run).rejects.toThrow('process.exit unexpectedly called with "1"');
+    await expect(transformRunner(undefined, 'src')).rejects.toThrow('process.exit unexpectedly called with "1"');
     expect(execa).not.toHaveBeenCalled();
   });
 });
