@@ -528,6 +528,22 @@ describe('v0-to-v1 — manual review', () => {
     ]);
   });
 
+  it('reports a useCounter call whose return value is not destructured in place', () => {
+    const report = vi.fn();
+    const input = [
+      `import { useCounter } from 'react-simplikit';`,
+      `export const useStep = () => useCounter(1);`,
+      ``,
+    ].join('\n');
+
+    const output = migrate('returned-counter.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: useCounter now returns [value, actions]. Update the code reading its return value by hand.',
+    ]);
+  });
+
   it('asks to run mobile-to-root first when the file re-exports @react-simplikit/mobile', () => {
     const report = vi.fn();
     const input = [
@@ -847,6 +863,18 @@ describe('v0-to-v1 — manual review', () => {
           `line ${line}: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.`
       )
     );
+  });
+
+  it('reports a usePreservedCallback mock whose callback has a default value', () => {
+    const report = vi.fn();
+    const input = `vi.mock('react-simplikit', () => ({ usePreservedCallback: (callback = noop) => callback }));\n`;
+
+    const output = migrate('mock.test.ts', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This test mocks react-simplikit. Mocked return values and options of APIs that changed in v1 are not migrated; update them by hand.',
+    ]);
   });
 
   it('reports a mock factory that does not name the APIs it mocks', () => {
