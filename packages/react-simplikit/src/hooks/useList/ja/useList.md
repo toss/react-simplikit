@@ -44,7 +44,7 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       type: '(index: number, value: T) => void',
       required: false,
       description:
-        '指定したインデックスの値を更新します。負のインデックスは <code>insertAt</code> や <code>removeAt</code> と同じく末尾から数えます。インデックスが整数でない場合や、末尾から数えても 0 未満になる場合は、リストを変更しません。末尾を超えるインデックスを指定すると、通常の配列と同じくその位置に値が代入され、間には空のスロットが残ります。',
+        '指定したインデックスの値を更新します。負のインデックスは末尾から数えます。整数でないインデックスや、末尾から数えても 0 未満になるインデックスは無視されます。末尾を超えるインデックスに値を設定すると、間に空のスロットが残ります。',
     },
     {
       name: 'actions.removeAt',

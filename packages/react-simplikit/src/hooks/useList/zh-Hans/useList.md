@@ -43,7 +43,7 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       type: '(index: number, value: T) => void',
       required: false,
       description:
-        '更新指定索引处的值。负索引与 <code>insertAt</code> 和 <code>removeAt</code> 一样从末尾倒数。如果索引不是整数，或从末尾倒数后仍小于 0，则列表保持不变。超出末尾的索引会像普通数组一样在该位置赋值，中间留下空槽。',
+        '更新指定索引处的值。负索引从末尾倒数。不是整数或从末尾倒数后仍小于 0 的索引会被忽略。在超出末尾的索引处设置值时，中间会留下空槽。',
     },
     {
       name: 'actions.removeAt',
