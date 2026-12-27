@@ -146,6 +146,15 @@ Never initialize state with browser API calls (causes hydration mismatch).
 - Deduplicate to skip unchanged updates
 - Use `startTransition` for non-urgent state updates (React 18+)
 
+## Codemods
+
+A new transform in `packages/codemods`:
+
+- edits source files with `applySplices`, so the code it doesn't migrate stays as it is. ESLint rejects `toSource()`, `console` and `fs` in `src/transforms`.
+- reports a usage it can't migrate safely with `api.report`, which prints a `REP` line.
+- has tests for an input that changes, an input that must not change, and a second run that changes nothing.
+- is added to `TRANSFORMER_INQUIRER_CHOICES`, the README, `skills/react-simplikit-codemod` and the end-to-end suite.
+
 ## Documentation
 
 - **Locales**: English source plus the locales registered in `.vitepress/locales.mts` (currently ko, ja, zh-Hans, es), co-located with the source (`useX.md`, `<locale>/useX.md`; guides under `docs/<locale>/`)
