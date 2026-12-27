@@ -1,4 +1,4 @@
-import { ElementType, forwardRef, ReactNode, Ref, RefCallback } from 'react';
+import { ElementType, forwardRef, ReactNode, Ref, RefCallback, useMemo } from 'react';
 
 import { useImpressionRef, UseImpressionRefOptions } from '../../hooks/useImpressionRef/index.ts';
 import { mergeRefs } from '../../utils/mergeRefs/mergeRefs.ts';
@@ -65,7 +65,11 @@ function ImpressionAreaImpl<T extends ElementType = 'div'>(
     rootMargin,
   });
 
-  return <Component ref={mergeRefs(ref, impressionRef) as RefCallback<HTMLElement>} {...props} />;
+  // A new ref callback on every render makes React detach and re-attach it, which unobserves and
+  // re-observes the element on every re-render of the parent.
+  const mergedRef = useMemo(() => mergeRefs(ref, impressionRef) as RefCallback<HTMLElement>, [ref, impressionRef]);
+
+  return <Component ref={mergedRef} {...props} />;
 }
 
 Object.assign(ImpressionArea, {
