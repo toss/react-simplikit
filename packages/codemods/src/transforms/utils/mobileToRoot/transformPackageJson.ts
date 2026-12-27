@@ -51,6 +51,7 @@ export function transformPackageJson(text: string) {
   }
 
   const manual: string[] = [];
+  const reportedFields: string[] = [];
 
   let next = parsed;
 
@@ -68,6 +69,7 @@ export function transformPackageJson(text: string) {
 
     if (reason !== undefined) {
       manual.push(reason);
+      reportedFields.push(field);
     }
   }
 
@@ -78,16 +80,22 @@ export function transformPackageJson(text: string) {
       manual.push(
         `"${field}" still pins ${MOBILE_PACKAGE_NAME}. Remove it by hand — its meaning differs per package manager.`
       );
+      reportedFields.push(field);
     }
+  }
+
+  const unreported = Object.entries(next).filter(([field]) => !reportedFields.includes(field));
+
+  if (JSON.stringify(unreported).includes(MOBILE_PACKAGE_NAME)) {
+    manual.push(`package.json still names ${MOBILE_PACKAGE_NAME} outside the dependency fields. Check it by hand.`);
+  }
+
+  if (next === parsed) {
+    return { text, manual };
   }
 
   const { indent } = detectIndent(text);
   const serialized = JSON.stringify(next, null, indent === '' ? '  ' : indent);
-  const output = next === parsed ? text : `${bom}${serialized}${text.endsWith('\n') ? '\n' : ''}`;
 
-  if (output.includes(MOBILE_PACKAGE_NAME) && manual.length === 0) {
-    manual.push(`package.json still names ${MOBILE_PACKAGE_NAME} outside the dependency fields. Check it by hand.`);
-  }
-
-  return { text: output, manual };
+  return { text: `${bom}${serialized}${text.endsWith('\n') ? '\n' : ''}`, manual };
 }

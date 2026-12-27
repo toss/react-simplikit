@@ -120,11 +120,21 @@ export function keepObservingEachRender(context: Context, path: ASTPath<CallExpr
   insertAt(spanOf(path.node).end, '.bind(null /* observe again on every render, as in v0 */)');
 }
 
-function importEffect({ root, eol, text, hasKey, insertAt }: Context) {
+function importEffect(context: Context, path: ASTPath) {
+  const { root, eol, text, hasKey } = context;
   const declarations = root.find(j.ImportDeclaration).nodes();
   const reactSpecifiers = declarations
     .filter(({ source, importKind }) => source.value === 'react' && importKind !== 'type')
     .flatMap(({ specifiers = [] }) => specifiers);
+
+  function addEffect(position: number, value: string) {
+    if (declarationOf(context, path, 'useEffect') !== undefined) {
+      return undefined;
+    }
+
+    context.insertAt(position, value);
+    return 'useEffect';
+  }
 
   const importedEffect = reactSpecifiers.find(
     specifier => specifier.type === 'ImportSpecifier' && specifier.imported.name === 'useEffect'
@@ -137,8 +147,7 @@ function importEffect({ root, eol, text, hasKey, insertAt }: Context) {
   const lastNamed = reactSpecifiers.findLast(specifier => specifier.type === 'ImportSpecifier');
 
   if (lastNamed !== undefined) {
-    insertAt(spanOf(lastNamed).end, ', useEffect');
-    return 'useEffect';
+    return addEffect(spanOf(lastNamed).end, ', useEffect');
   }
 
   const [wholeReact] = reactSpecifiers;
@@ -157,8 +166,7 @@ function importEffect({ root, eol, text, hasKey, insertAt }: Context) {
     const statement =
       declarations.length === 0 ? `const { useEffect } = require('react');` : `import { useEffect } from 'react';`;
 
-    insertAt(spanOf(firstStatement).start, `${statement}${eol}`);
-    return 'useEffect';
+    return addEffect(spanOf(firstStatement).start, `${statement}${eol}`);
   }
 
   if (!j.ObjectPattern.check(required.id)) {
@@ -171,8 +179,7 @@ function importEffect({ root, eol, text, hasKey, insertAt }: Context) {
     return text(requiredEffect.value);
   }
 
-  insertAt(spanOf(required.id).start + 1, ' useEffect,');
-  return 'useEffect';
+  return addEffect(spanOf(required.id).start + 1, ' useEffect,');
 }
 
 export function keepImmediateOnCallbackChange(
@@ -204,7 +211,10 @@ export function keepImmediateOnCallbackChange(
       comment.start >= outer.start && comment.end <= outer.end && !(comment.start >= start && comment.end <= end)
   );
 
-  if (immediateText !== 'true' || !isOwnStatement || losesComment) {
+  const canSplit = immediateText === 'true' && isOwnStatement && !losesComment;
+  const effectName = canSplit ? context.effectName || importEffect(context, path) : undefined;
+
+  if (effectName === undefined) {
     context.report(
       path.node,
       'useVisibilityEvent: with `immediate`, v1 calls back once on mount and not again when the callback changes. If the callback must run again, call it from a `useEffect` that depends on it.'
@@ -212,14 +222,14 @@ export function keepImmediateOnCallbackChange(
     return;
   }
 
-  context.effectName ||= importEffect(context);
+  context.effectName = effectName;
 
   const indent = code.slice(code.lastIndexOf('\n', outer.start) + 1, outer.start).replace(/\S.*/, '');
 
   function callsWith(name: string) {
     return [
       `${text(path.node.callee)}(${name});`,
-      `${context.effectName}(() => {`,
+      `${effectName}(() => {`,
       `  ${name}(document.visibilityState);`,
       `}, [${name}]);`,
     ].join(`${eol}${indent}`);

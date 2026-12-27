@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import manifest from '../package.json';
 
@@ -25,6 +25,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await rm(fixturesRoot, { force: true, recursive: true });
   await rm(projectsRoot, { force: true, recursive: true });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 // The PnP loader comes in through NODE_OPTIONS, which the child inherits from the test run.
@@ -335,6 +339,25 @@ describe('the git safety check', () => {
     const project = await createProject({ 'src/a.ts': MOBILE_IMPORT });
 
     const result = runCli(['mobile-to-root', project]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await readProjectFile(project, 'src/a.ts')).toBe(ROOT_IMPORT);
+  });
+});
+
+describe('the git safety check with translated git messages', () => {
+  it('runs in a folder outside any git repository', async () => {
+    const project = await createProject({ 'src/a.ts': MOBILE_IMPORT });
+    const translatedGit = [
+      '#!/bin/sh',
+      'if [ "$LC_ALL" = C ]; then echo "fatal: not a git repository" >&2; else echo "fatal: 깃 저장소가 아닙니다" >&2; fi',
+      'exit 128',
+    ].join('\n');
+    await writeFile(path.join(project, 'git'), translatedGit, { mode: 0o755 });
+    vi.stubEnv('PATH', `${project}${path.delimiter}${process.env.PATH}`);
+    vi.stubEnv('LC_ALL', 'ko_KR.UTF-8');
+
+    const result = runCli(['mobile-to-root', path.join(project, 'src')]);
 
     expect(result.exitCode).toBe(0);
     expect(await readProjectFile(project, 'src/a.ts')).toBe(ROOT_IMPORT);

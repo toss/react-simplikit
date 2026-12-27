@@ -1344,6 +1344,22 @@ describe('v0-to-v1 — the effect that keeps the immediate call of useVisibility
 
     expect(output).toBe([...imports, ...migratedComponent('React.useEffect')].join('\n'));
   });
+
+  it('reports the call when useEffect already comes from another package', () => {
+    const report = vi.fn();
+    const imports = [
+      `import { useEffect } from 'preact/hooks';`,
+      `import { useVisibilityEvent } from 'react-simplikit';`,
+    ];
+    const input = [...imports, ...component].join('\n');
+
+    const output = migrateFrom('0.4.0', 'ad.jsx', input, report);
+
+    expect(output).toBe(input);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 4: useVisibilityEvent: with `immediate`, v1 calls back once on mount and not again when the callback changes. If the callback must run again, call it from a `useEffect` that depends on it.',
+    ]);
+  });
 });
 
 describe('v0-to-v1 — the version it upgrades from', () => {
