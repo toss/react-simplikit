@@ -32,7 +32,7 @@ function mobileSpecifierOf(node: object | null | undefined): Span | undefined {
   }
 
   if (j.TemplateLiteral.check(node) && node.expressions.length === 0) {
-    return node.quasis[0]?.value.cooked === MOBILE_PACKAGE_NAME ? spanOf(node) : undefined;
+    return node.quasis[0].value.cooked === MOBILE_PACKAGE_NAME ? spanOf(node) : undefined;
   }
 
   return undefined;

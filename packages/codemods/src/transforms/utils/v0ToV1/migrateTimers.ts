@@ -73,7 +73,7 @@ function isDelay(context: Context, path: ASTPath, node: Node) {
     return j.Identifier.check(binding.node) && binding.node.typeAnnotation?.typeAnnotation?.type === 'TSNumberKeyword';
   }
 
-  const pattern: Node | undefined = binding.parent.parent?.node;
+  const pattern: Node = binding.parent.parent.node;
   const patternType = j.ObjectPattern.check(pattern) ? pattern.typeAnnotation?.typeAnnotation : undefined;
 
   return (

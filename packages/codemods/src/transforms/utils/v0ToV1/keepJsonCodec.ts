@@ -69,7 +69,7 @@ function mayHoldNonJson(context: Context, node: Node, seen = new Set<string>()):
 
 export function keepJsonCodec(context: Context, path: ASTPath<CallExpression>, [key, options]: Node[]) {
   const { hasKey, insertAt } = context;
-  const types = path.node.typeParameters ?? path.node.typeArguments;
+  const types = path.node.typeParameters;
 
   if (types == null || key === undefined || !mayHoldNonJson(context, types)) {
     return;
