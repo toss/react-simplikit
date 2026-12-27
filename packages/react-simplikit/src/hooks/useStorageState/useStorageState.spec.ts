@@ -529,6 +529,19 @@ describe('useStorageState', () => {
       storage.clear();
     });
 
+    it.each(['all', undefined])('should store null instead of falling back to %s', async defaultValue => {
+      const { result } = await renderHookSSR(() =>
+        useStorageState<string | null | undefined>('test-key', { storage, defaultValue })
+      );
+
+      await act(async () => {
+        result.current[1].setValue(null);
+      });
+
+      expect(storage.get('test-key')).toBe('null');
+      expect(result.current[0]).toBeNull();
+    });
+
     it('should throw with the path when a nested Date is set', async () => {
       const { result } = await renderHookSSR(() =>
         useStorageState<{ list: Array<{ at: Date | string }> }>('test-key', {

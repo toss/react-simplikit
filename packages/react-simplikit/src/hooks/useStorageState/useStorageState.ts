@@ -248,7 +248,7 @@ export function useStorageState<T>(
   function writeValue(value: SetStateAction<T | undefined>) {
     const nextValue = isUpdater(value) ? value(getSnapshot()) : value;
 
-    if (nextValue == null) {
+    if (nextValue === undefined) {
       storage.remove(key);
     } else {
       storage.set(key, serialize(nextValue));
