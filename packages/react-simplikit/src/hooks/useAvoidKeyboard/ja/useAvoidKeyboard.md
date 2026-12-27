@@ -25,7 +25,7 @@ function useAvoidKeyboard(
       required: false,
       defaultValue: '0',
       description:
-        'キーボードが非表示のときの、下端からの基本オフセット（ピクセル単位）です。iPhone のホームインジケーター領域を考慮する際に役立ちます。',
+        'キーボードが開いている間に、要素をさらに上へ移動する距離（ピクセル単位）です。キーボードが非表示のときは適用されません。',
     },
     {
       name: 'options.transitionDurationMs',
@@ -91,7 +91,7 @@ function FixedBottomCTA() {
 ```
 
 ```tsx
-// セーフエリアの下端オフセットを指定する場合（例：iPhone のホームインジケーター）
+// キーボードが開いている間、要素をさらに 34px 上へ移動する場合
 function FixedBottomCTA() {
   const { style } = useAvoidKeyboard({ safeAreaBottom: 34 });
 

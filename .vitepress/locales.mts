@@ -10,12 +10,10 @@ export type LocaleCode = 'root' | 'ko' | 'ja' | 'zh-Hans' | 'es';
 
 type GuidePageTitles = {
   intro: string;
-  whyReactSimplikitMatters: string;
   installation: string;
   migratingToV1: string;
   useCases: string;
   aiIntegration: string;
-  designPrinciples: string;
   mobileWeb: string;
   contributing: string;
 };

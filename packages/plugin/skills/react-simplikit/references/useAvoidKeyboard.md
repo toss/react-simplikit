@@ -25,7 +25,7 @@ function useAvoidKeyboard(
       required: false,
       defaultValue: '0',
       description:
-        'Base bottom offset in pixels when the keyboard is hidden. Useful for accounting for the iPhone home indicator area.',
+        'Extra distance in pixels to move the element up while the keyboard is open. It has no effect while the keyboard is hidden.',
     },
     {
       name: 'options.transitionDurationMs',
@@ -91,7 +91,7 @@ function FixedBottomCTA() {
 ```
 
 ```tsx
-// With safe area bottom offset (e.g., for iPhone home indicator)
+// Move the element 34px further up while the keyboard is open
 function FixedBottomCTA() {
   const { style } = useAvoidKeyboard({ safeAreaBottom: 34 });
 

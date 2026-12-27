@@ -28,7 +28,7 @@ bun add react-simplikit
 
 ## Requirements
 
-- React 18 or higher
+- React 18 or 19
 - TypeScript 4.7 or higher (recommended)
 
 ## Usage

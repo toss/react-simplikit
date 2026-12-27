@@ -69,11 +69,11 @@ Versions before 0.4.1 run the callbacks below more often than v1. With `--from`,
 | `useIntersectionObserver` with an options object created during render | before 0.3.0  | after every render while the element is visible | when the visibility or an option value changes |
 | The `immediate` run of `useVisibilityEvent`                            | before 0.4.1  | each time the callback changes                  | once on mount                                  |
 
-A call gets no extra code when running the callback again changes nothing. A call the codemod cannot add the code to is printed on a `REP` line.
+A `useIntersectionObserver` or `useVisibilityEvent` call gets no extra code when running the callback again changes nothing. A call the codemod cannot add the code to is printed on a `REP` line.
 
 ## 3. What to check by hand
 
-These changes keep the same code but behave differently, so no codemod can make them for you.
+These changes keep the same code but behave differently, so no codemod can make them for you. Where a change names a v0 version, it applies only if you upgrade from an earlier one.
 
 ### Browser hooks start from a fixed value
 
@@ -89,7 +89,7 @@ These changes keep the same code but behave differently, so no codemod can make 
 
 ### `useStorageState` checks JSON values
 
-Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed.
+Without `serializer` and `deserializer`, setting a value that JSON cannot hold, such as a `Date`, `Map`, `NaN` or an object holding a function, now throws with its path. `defaultValue` is checked the same way on mount, even when storage already holds a value. Store those values with both `serializer` and `deserializer`: the two must be passed together, and a lone one is a type error and is ignored at runtime. The state is now typed `T` instead of `Serializable<T>`, so with `defaultValue: null`, `useStorageState<string | null>` is typed `string | null` where it was `string`. `refresh` now deserializes the stored value again even when the stored string has not changed. Before 0.4.2, it also wrote the current value back to storage, which saved `defaultValue` under a key that had no stored value. It now only reads.
 
 When the type argument holds a type JSON cannot hold, such as `Date`, or a type declared in another file, the codemod keeps the v0 behavior by passing `JSON.stringify` and `JSON.parse` as `serializer` and `deserializer`. Check calls without a type argument, and calls that can store `NaN`, by hand.
 
@@ -101,6 +101,32 @@ The callback now runs once right after subscribing. Pass `immediate: false` to k
 
 They no longer skip a call that repeats the value they forwarded last. A state setter such as `setQuery` ends in the same state, but a function with side effects, such as sending a log or a request, now runs again for the same value. If you relied on the skip, compare the value inside that function.
 
+### Throttle and debounce hooks share one timer across calls
+
+Before 0.3.0, these hooks ran the callback at different times than they do in v1 when calls kept coming.
+
+| Hook                                                          | Before 0.3.0                         | v1                                                |
+| ------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------- |
+| `useThrottle` and `useThrottledCallback` with only `trailing` | once, after the calls stop           | once per `throttleMs` while the calls continue    |
+| `useThrottledCallback` with `leading`                         | on every call with a different value | at most once per `throttleMs`                     |
+| `useDebouncedCallback` with `leading`                         | on every call with a different value | on the first call, then once after the calls stop |
+
+`useDebouncedCallback` and `useThrottledCallback` now also cancel a waiting call when `debounceMs`, `throttleMs`, `leading` or `trailing` changes.
+
+### `useOutsideClickEffect` ignores the click that renders the element
+
+Before 0.4.2, the click that opened a popup could also run the callback and close the popup at once. Clicks are now ignored until a `setTimeout` of 0 has run after the element appears, so a test must wait for that timer before it clicks outside.
+
+A click on an element inside that removes itself, such as a delete button, no longer counts as an outside click either.
+
+### `useControlledState` calls `onChange` after the update
+
+Before 0.3.1, without `value`, `onChange` ran inside every setter call. It now runs once after the state updates, with the final value. It does not run when that value is unchanged or when the component unmounts in the same update. Without `value`, function updates in the same event now also add up, so calling `setCount(count => count + 1)` twice adds 2 instead of 1.
+
+### `useMap` and `useSet` skip updates that change nothing
+
+Setting the value a key already holds, adding a value the set already has and removing a missing one no longer re-render. If you mutate a stored object and set it again, pass a new object instead. Before 0.4.2, `reset` returned to the first initial value. It now uses the latest one.
+
 ### `usePrevious` compares with `Object.is`
 
 The default comparison of `usePrevious` is now `Object.is` instead of `===`. Rendering `NaN` again no longer overwrites the previous value, and a change between `0` and `-0` now counts as a change.
@@ -108,6 +134,10 @@ The default comparison of `usePrevious` is now `Object.is` instead of `===`. Ren
 ### `useGeolocation` restarts a manual watch when options change
 
 A watch started with `startTracking()` now restarts when `enableHighAccuracy`, `maximumAge` or `timeout` changes, as `mountBehavior: 'watch'` already did.
+
+### `useImpressionRef` and `ImpressionArea` delay the end of a short impression
+
+Before 0.3.0, an element that left the view within `timeThresholdMs` of appearing reported `onImpressionEnd` right away. The end is now reported `timeThresholdMs` after the element leaves. An element that returns before then reports neither the end nor a new start, so impression logs can hold fewer events.
 
 ### `useImpressionRef` and `ImpressionArea` report a new start after effects run again
 

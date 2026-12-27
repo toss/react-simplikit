@@ -9,12 +9,10 @@ export const en: LocaleThemeStrings = {
   utilsLabel: 'Utils',
   guidePages: {
     intro: 'Introduction',
-    whyReactSimplikitMatters: 'Why react-simplikit matters',
     installation: 'Installation',
     migratingToV1: 'Migrating to v1',
     useCases: 'Common use cases',
     aiIntegration: 'AI Integration',
-    designPrinciples: 'Design Principles',
     mobileWeb: 'Mobile Web',
     contributing: 'Contributing',
   },

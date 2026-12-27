@@ -34,14 +34,9 @@ export function buildLocaleConfig(
             text: strings.guideLabel,
             items: [
               { text: strings.guidePages.intro, link: `${prefix}/intro` },
-              {
-                text: strings.guidePages.whyReactSimplikitMatters,
-                link: `${prefix}/why-react-simplikit-matters`,
-              },
               { text: strings.guidePages.installation, link: `${prefix}/installation` },
               { text: strings.guidePages.useCases, link: `${prefix}/use-cases` },
               { text: strings.guidePages.aiIntegration, link: `${prefix}/ai-integration` },
-              { text: strings.guidePages.designPrinciples, link: `${prefix}/design-principles` },
               { text: strings.guidePages.mobileWeb, link: `${prefix}/mobile-web` },
               { text: strings.guidePages.migratingToV1, link: `${prefix}/migrating-to-v1` },
               { text: strings.guidePages.contributing, link: `${prefix}/contributing` },

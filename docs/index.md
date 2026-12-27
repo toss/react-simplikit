@@ -3,7 +3,8 @@ layout: home
 
 hero:
   name: 'react-simplikit'
-  text: 'Lightweight and powerful React utility library'
+  text: 'Write React the way React is meant to be written'
+  tagline: Hooks, components and utilities with no dependencies beyond React
   image:
     src: /images/symbol.svg
     alt: react-simplikit
@@ -13,10 +14,12 @@ hero:
       link: /intro
 
 features:
-  - title: 'Zero dependencies'
-    details: No external libraries are needed, making your project lightweight, faster, and easier to maintain. Effortlessly reduce bundle size and improve performance.
-  - title: 100% Test Coverage
-    details: Every function and branch is rigorously tested, ensuring robust and reliable code for any use case.
-  - title: Comprehensive Documentation
-    details: Each feature includes clear JSDoc comments, beginner-friendly guides, and practical examples. Start quickly with detailed and easy-to-follow instructions.
+  - title: Close to React
+    details: APIs use the shapes React developers already know and leave the React lifecycle alone.
+  - title: Small and explicit
+    details: Each API does one job and contains no hidden logic. You extend it by passing options.
+  - title: Reliable in every environment
+    details: Test coverage stays at 100%, and APIs account for server rendering and browser differences.
+  - title: No dependencies beyond React
+    details: React is the only peer dependency, and your bundle includes only what you import.
 ---

@@ -4,8 +4,8 @@ Welcome! We appreciate your interest in contributing to react-simplikit. This pa
 
 ## Every contribution needs
 
-- **Implementation** — following the [Design Principles](https://react-simplikit.slash.page/design-principles.html)
-- **Test code** — 100% coverage, including an SSR test
+- **Implementation** — following the [Design Principles](https://react-simplikit.slash.page/intro.html#design-principles)
+- **Test code** — 100% coverage, including an SSR test for hooks and components
 - **JSDoc** — the English documentation is generated from it (`yarn docs:gen <name>`)
 
 ## Scaffolding

@@ -3,7 +3,8 @@ layout: home
 
 hero:
   name: 'react-simplikit'
-  text: '轻量而强大的 React 工具库'
+  text: '用 React 的方式编写 React'
+  tagline: 除 React 之外没有任何依赖的 Hook、组件和工具函数
   image:
     src: /images/symbol.svg
     alt: react-simplikit
@@ -13,10 +14,12 @@ hero:
       link: /zh-Hans/intro
 
 features:
-  - title: '零依赖'
-    details: 不需要任何外部库，你的项目因此更轻量、更快，也更容易维护。可以轻松减小包体积并提升性能。
-  - title: 100% 测试覆盖率
-    details: 每个函数和每个分支都经过严格测试，无论在哪种使用场景下都能提供稳健可靠的代码。
-  - title: 完善的文档
-    details: 每个功能都配有清晰的 JSDoc 注释、面向初学者的指南和实用示例。详尽易懂的说明让你可以快速上手。
+  - title: 贴近 React
+    details: API 采用 React 开发者已经熟悉的形式，并且不干预 React 的生命周期。
+  - title: 小而明确
+    details: 每个 API 只做一件事，不包含隐藏逻辑。需要扩展时，传入选项即可。
+  - title: 在各种环境中可靠运行
+    details: 测试覆盖率保持在 100%。API 兼顾服务端渲染，并处理浏览器之间的差异。
+  - title: 除 React 之外没有依赖
+    details: 唯一的 peer dependency 是 React，只有你导入的内容才会进入打包产物。
 ---

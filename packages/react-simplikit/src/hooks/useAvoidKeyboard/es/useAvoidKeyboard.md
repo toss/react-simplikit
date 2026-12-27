@@ -25,7 +25,7 @@ function useAvoidKeyboard(
       required: false,
       defaultValue: '0',
       description:
-        'Desplazamiento inferior base en píxeles cuando el teclado está oculto. Útil para tener en cuenta el área del indicador de inicio del iPhone.',
+        'Distancia adicional en píxeles que el elemento se desplaza hacia arriba mientras el teclado está abierto. No tiene efecto cuando el teclado está oculto.',
     },
     {
       name: 'options.transitionDurationMs',
@@ -91,7 +91,7 @@ function FixedBottomCTA() {
 ```
 
 ```tsx
-// Con desplazamiento inferior del área segura (p. ej., para el indicador de inicio del iPhone)
+// Desplaza el elemento 34px más hacia arriba mientras el teclado está abierto
 function FixedBottomCTA() {
   const { style } = useAvoidKeyboard({ safeAreaBottom: 34 });
 

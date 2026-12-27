@@ -9,12 +9,10 @@ export const ko: LocaleThemeStrings = {
   utilsLabel: '유틸리티',
   guidePages: {
     intro: '소개',
-    whyReactSimplikitMatters: 'react-simplikit, 선택의 이유',
     installation: '설치하기',
     migratingToV1: 'v1으로 마이그레이션하기',
     useCases: '문제별 사용법',
     aiIntegration: 'AI 연동',
-    designPrinciples: '설계 원칙',
     mobileWeb: '모바일 웹',
     contributing: '기여하기',
   },

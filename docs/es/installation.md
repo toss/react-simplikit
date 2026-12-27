@@ -28,7 +28,7 @@ bun add react-simplikit
 
 ## Requisitos
 
-- React 18 o superior
+- React 18 o 19
 - TypeScript 4.7 o superior (recomendado)
 
 ## Uso
@@ -41,6 +41,6 @@ import { useToggle } from 'react-simplikit';
 
 Todos los Hooks admiten tree shaking, así que en tu bundle solo se incluye lo que realmente usas.
 
-Consulta [casos de uso comunes](/es/use-cases) para ver ejemplos completos, o explora la [referencia de API](/es/reference).
+Consulta los [casos de uso comunes](/es/use-cases) para ver ejemplos completos, o explora la [referencia de API](/es/reference).
 
 Si usas Claude Code o Codex, instala el [plugin de react-simplikit](/es/ai-integration); otros agentes de programación pueden usar la skill de agente. Así, tu agente elige la API adecuada de `react-simplikit` en lugar de escribir la suya.

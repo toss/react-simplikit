@@ -1,5 +1,5 @@
 ---
-description: 解決したい問題に合う React ユーティリティを選ぶ
+description: 解決したい問題に合う API を選ぶ
 ---
 
 # 用途別の使い方

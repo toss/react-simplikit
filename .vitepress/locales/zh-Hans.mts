@@ -9,12 +9,10 @@ export const zhHans: LocaleThemeStrings = {
   utilsLabel: '工具函数',
   guidePages: {
     intro: '简介',
-    whyReactSimplikitMatters: '为什么选择 react-simplikit',
     installation: '安装',
     migratingToV1: '迁移到 v1',
     useCases: '常见使用场景',
     aiIntegration: 'AI 集成',
-    designPrinciples: '设计原则',
     mobileWeb: '移动端 Web',
     contributing: '贡献指南',
   },

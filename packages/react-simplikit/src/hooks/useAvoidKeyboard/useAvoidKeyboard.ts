@@ -5,7 +5,7 @@ import { useKeyboardHeight } from '../useKeyboardHeight/useKeyboardHeight.ts';
 
 type UseAvoidKeyboardOptions = {
   /**
-   * Base bottom offset in pixels when keyboard is hidden.
+   * Extra distance in pixels to move the element up while the keyboard is open.
    * @default 0
    */
   safeAreaBottom?: number;
@@ -41,7 +41,7 @@ type UseAvoidKeyboardResult = {
  * to smoothly move them above the keyboard when it appears.
  *
  * @param {UseAvoidKeyboardOptions} [options] - Configuration options.
- * @param {number} [options.safeAreaBottom=0] - Base bottom offset in pixels when the keyboard is hidden. Useful for accounting for the iPhone home indicator area.
+ * @param {number} [options.safeAreaBottom=0] - Extra distance in pixels to move the element up while the keyboard is open. It has no effect while the keyboard is hidden.
  * @param {number} [options.transitionDurationMs=200] - Transition duration in milliseconds for smooth animation.
  * @param {CSSProperties['transitionTimingFunction']} [options.transitionTimingFunction='ease-out'] - Transition timing function for the animation.
  * @param {boolean} [options.immediate=true] - If true, gets the initial keyboard height on mount.
@@ -69,7 +69,7 @@ type UseAvoidKeyboardResult = {
  * }
  *
  * @example
- * // With safe area bottom offset (e.g., for iPhone home indicator)
+ * // Move the element 34px further up while the keyboard is open
  * function FixedBottomCTA() {
  *   const { style } = useAvoidKeyboard({ safeAreaBottom: 34 });
  *

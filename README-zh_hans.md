@@ -4,7 +4,7 @@
 
 [English](./README.md) | [한국어](./README-ko_kr.md) | [日本語](./README-ja_jp.md) | 简体中文 | [Español](./README-es.md)
 
-一组轻量、零依赖的 React 工具函数，帮你构建健壮的应用。
+帮助你用 React 的方式编写 React 代码的 Hook、组件和工具函数库。
 
 ## 包
 
@@ -15,11 +15,12 @@
 
 ## 特性
 
-- **零依赖** - 极其轻量
-- **100% TypeScript** - 完整的类型安全
-- **100% 测试覆盖率** - 可靠且稳定
-- **SSR 安全** - 可在 Next.js 等 SSR 框架中使用
-- **支持 tree shaking** - 只把你用到的部分打进包里
+- **贴近 React** - 遵循 React 自身的模式，不干预它的生命周期
+- **小而明确** - 每个 API 只做一件事，没有隐藏逻辑
+- **在各种环境中可靠运行** - 100% 测试覆盖率、SSR 安全、类型完整
+- **除 React 之外没有依赖** - 唯一的 peer dependency 是 React，库本身支持 tree shaking
+
+各项特性的说明请参阅[设计原则](https://react-simplikit.slash.page/zh-Hans/intro.html#design-principles)。
 
 ## 安装
 
@@ -61,9 +62,9 @@ function SearchInput() {
 
 组件卸载时会自动取消待执行的调用。
 
-### 让固定元素始终位于软键盘上方
+### 让固定元素始终位于屏幕键盘上方
 
-应用 `useAvoidKeyboard` 返回的样式，即可在软键盘弹出时将固定的输入框移到键盘上方。
+应用 `useAvoidKeyboard` 返回的样式，即可在屏幕键盘弹出时将固定的输入框移到键盘上方。
 
 ```tsx
 import { useAvoidKeyboard } from 'react-simplikit';
@@ -91,7 +92,7 @@ npx skills add toss/react-simplikit --skill react-simplikit
 
 ## 文档
 
-在[常见使用场景](https://react-simplikit.slash.page/zh-Hans/use-cases.html) 中，根据要解决的问题选择 Hook。
+[常见使用场景](https://react-simplikit.slash.page/zh-Hans/use-cases.html)按要解决的问题列出了相应的 API。
 
 完整文档请访问 [react-simplikit.slash.page](https://react-simplikit.slash.page/zh-Hans)。
 
@@ -106,9 +107,7 @@ packages/
 
 ## 贡献
 
-我们欢迎每一个人的贡献！请查看我们的贡献指南。
-
-[CONTRIBUTING](./.github/CONTRIBUTING.md)
+欢迎任何人参与贡献。开始之前，请阅读[贡献指南](https://react-simplikit.slash.page/zh-Hans/contributing.html)。
 
 ## 许可证
 

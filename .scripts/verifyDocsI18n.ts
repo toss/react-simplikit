@@ -141,7 +141,7 @@ try {
       )
     )
   ).reduce((total, count) => total + count, 0);
-  const guidePageCount = 11;
+  const guidePageCount = 13;
   const renamedPageRedirectCount = 4;
 
   assert.equal(
@@ -285,12 +285,10 @@ const unregisteredLocaleFixture = {
     utilsLabel: 'Utilitários',
     guidePages: {
       intro: 'Introdução',
-      whyReactSimplikitMatters: 'Por que o react-simplikit importa',
       installation: 'Instalação',
       migratingToV1: 'Migrar para a v1',
       useCases: 'Casos de uso comuns',
       aiIntegration: 'Integração com IA',
-      designPrinciples: 'Princípios de design',
       mobileWeb: 'Web móvel',
       contributing: 'Contribuir',
     },
@@ -322,11 +320,9 @@ assert.deepEqual((koConfig.themeConfig?.sidebar as Record<string, DefaultTheme.S
   text: '가이드',
   items: [
     { text: '소개', link: '/ko/intro' },
-    { text: 'react-simplikit, 선택의 이유', link: '/ko/why-react-simplikit-matters' },
     { text: '설치하기', link: '/ko/installation' },
     { text: '문제별 사용법', link: '/ko/use-cases' },
     { text: 'AI 연동', link: '/ko/ai-integration' },
-    { text: '설계 원칙', link: '/ko/design-principles' },
     { text: '모바일 웹', link: '/ko/mobile-web' },
     { text: 'v1으로 마이그레이션하기', link: '/ko/migrating-to-v1' },
     { text: '기여하기', link: '/ko/contributing' },
