@@ -65,6 +65,7 @@ export function transformPackageJson(text: string): TransformPackageJsonResult {
   }
 
   const manual: string[] = [];
+  const reportedFields: string[] = [];
 
   let next = parsed;
   let changed = false;
@@ -82,6 +83,10 @@ export function transformPackageJson(text: string): TransformPackageJsonResult {
     next = { ...next, [field]: { ...rest, [ROOT_PACKAGE_NAME]: root.spec } };
     changed = true;
     manual.push(...root.manual);
+
+    if (root.manual.length > 0) {
+      reportedFields.push(field);
+    }
   }
 
   for (const field of MANUAL_FIELDS) {
@@ -91,6 +96,7 @@ export function transformPackageJson(text: string): TransformPackageJsonResult {
       manual.push(
         `"${field}" still pins ${MOBILE_PACKAGE_NAME}. Remove it by hand — its meaning differs per package manager.`
       );
+      reportedFields.push(field);
     }
   }
 
@@ -98,7 +104,9 @@ export function transformPackageJson(text: string): TransformPackageJsonResult {
   const serialized = JSON.stringify(next, null, indent === '' ? '  ' : indent);
   const output = changed ? `${bom}${serialized}${text.endsWith('\n') ? '\n' : ''}` : text;
 
-  if (output.includes(MOBILE_PACKAGE_NAME) && manual.length === 0) {
+  const unreported = Object.entries(next).filter(([field]) => !reportedFields.includes(field));
+
+  if (JSON.stringify(unreported).includes(MOBILE_PACKAGE_NAME)) {
     manual.push(`package.json still names ${MOBILE_PACKAGE_NAME} outside the dependency fields. Check it by hand.`);
   }
 
