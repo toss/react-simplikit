@@ -1,5 +1,5 @@
 ---
-description: Elegir una utilidad de React según el problema que necesitas resolver
+description: Elegir una API según el problema que necesitas resolver
 ---
 
 # Casos de uso comunes

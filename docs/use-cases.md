@@ -1,5 +1,5 @@
 ---
-description: Choose a React utility by the problem you need to solve
+description: Choose an API by the problem you need to solve
 ---
 
 # Common use cases

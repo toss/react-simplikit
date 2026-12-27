@@ -28,7 +28,7 @@ bun add react-simplikit
 
 ## 要件
 
-- React 18 以上
+- React 18 または 19
 - TypeScript 4.7 以上（推奨）
 
 ## 使い方

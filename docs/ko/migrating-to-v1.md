@@ -49,7 +49,7 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | `useLongPress`와 `useIntersectionObserver`와 `usePreservedCallback`이 옵션 객체 하나를 받음 | `useLongPress(open, { delay: 500 })`                                     | `useLongPress({ onLongPress: open, delayMs: 500 })`                                    |
 |                                                                                             | `useIntersectionObserver(onIntersect)`                                   | `useIntersectionObserver({ onIntersect })`                                             |
 |                                                                                             | `usePreservedCallback(submit)`                                           | `usePreservedCallback({ callback: submit })`                                           |
-| 값 뒤나 콜백과 의존성 배열 뒤에 오는 인자를 옵션 객체로 받음                                | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
+| 값 다음에 오는 인자, 콜백과 의존성 배열 다음에 오는 인자를 옵션 객체로 받음                 | `useInputState('', trim)`                                                | `useInputState('', { transformValue: trim })`                                          |
 |                                                                                             | `usePrevious(user, isSameUser)`                                          | `usePrevious(user, { equalityFn: isSameUser })`                                        |
 |                                                                                             | `usePreservedReference(filters, isSame)`                                 | `usePreservedReference(filters, { equalityFn: isSame })`                               |
 |                                                                                             | `useOutsideClickEffect(element, close)`                                  | `useOutsideClickEffect(element, { onOutsideClick: close })`                            |
@@ -109,19 +109,19 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 
 ### 같은 값으로도 다시 실행하는 `useDebouncedCallback`과 `useThrottledCallback`
 
-이제 훅이 반환한 함수를 마지막으로 콜백에 전달한 값과 같은 값으로 다시 호출해도 콜백 실행을 생략하지 않아요. `setQuery` 같은 상태 setter는 다시 실행돼도 상태가 변하지 않지만 로그를 남기거나 요청을 보내는 함수는 한 번 더 실행돼요. 생략하는 동작이 필요하면 그 함수 안에서 값을 직접 비교해 주세요.
+v0에서는 콜백에 마지막으로 전달한 값과 같은 값으로 다시 호출하면 콜백을 실행하지 않았어요. v1에서는 값이 같아도 콜백을 실행해요. `setQuery` 같은 상태 setter는 다시 실행돼도 상태가 변하지 않지만 로그를 남기거나 요청을 보내는 함수는 한 번 더 실행돼요. v0처럼 같은 값을 건너뛰어야 하면 그 함수 안에서 값을 직접 비교해 주세요.
 
 ### `Object.is`로 비교하는 `usePrevious`
 
-기본 비교 방식이 `===`에서 `Object.is`로 변경됐어요. 이제 다음 렌더링의 값도 `NaN`이면 이전 값을 덮어쓰지 않고 `0`과 `-0`은 서로 다른 값으로 판단해요.
+기본 비교 방식이 `===`에서 `Object.is`로 변경됐어요. 이제 `NaN`으로 다시 렌더링해도 이전 값을 덮어쓰지 않아요. `0`과 `-0`은 서로 다른 값으로 판단해요.
 
-### 옵션이 변경되면 watch를 다시 시작하는 `useGeolocation`
+### 옵션이 변경되면 직접 시작한 위치 추적을 다시 시작하는 `useGeolocation`
 
-`startTracking()`으로 시작한 watch는 이제 `enableHighAccuracy`나 `maximumAge`나 `timeout`이 변경되면 새 옵션으로 다시 시작해요. `mountBehavior: 'watch'`는 이전부터 이렇게 동작했어요.
+`startTracking()`으로 시작한 위치 추적은 이제 `enableHighAccuracy`나 `maximumAge`나 `timeout`이 변경되면 새 옵션으로 다시 시작돼요. `mountBehavior: 'watch'`는 이전부터 이렇게 동작했어요.
 
 ### effect가 다시 실행되면 노출 시작을 다시 알리는 `useImpressionRef`와 `ImpressionArea`
 
-`<Activity mode="hidden">` 내부처럼 상태는 유지한 채 effect만 정리됐다가 다시 실행될 수 있어요. 이때 정리 단계에서 노출 종료를 알렸다면 이제 요소가 다시 보일 때 `onImpressionStart`를 한 번 더 호출해요.
+`<Activity mode="hidden">` 내부처럼 상태는 유지된 채 effect만 정리됐다가 다시 실행될 수 있어요. 이때 cleanup 함수에서 노출 종료를 알렸다면 이제 요소가 다시 보일 때 `onImpressionStart`를 한 번 더 호출해요.
 
 ## deprecated된 이름
 

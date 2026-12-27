@@ -1,5 +1,5 @@
 ---
-description: 根据要解决的问题选择 React 工具函数
+description: 根据要解决的问题选择 API
 ---
 
 # 常见使用场景
@@ -91,4 +91,4 @@ export function FruitSearch() {
 
 ## 后续步骤
 
-在[完整 API 参考](/zh-Hans/reference) 中查找其他工具，或设置 [AI 集成](/zh-Hans/ai-integration)，让 agent 查阅同样的文档。
+在[完整 API 参考](/zh-Hans/reference)中查找其他工具，或设置 [AI 集成](/zh-Hans/ai-integration)，让 agent 查阅同样的文档。
