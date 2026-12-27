@@ -64,7 +64,7 @@ function exitWithError(...lines: string[]): never {
 }
 
 async function exitIfGitDirty(cwd: string, force: boolean | undefined) {
-  const git = await execa('git', ['status', '--porcelain'], { cwd, reject: false });
+  const git = await execa('git', ['status', '--porcelain'], { cwd, env: { LC_ALL: 'C' }, reject: false });
   const isOutsideRepository = git.exitCode === undefined || git.stderr.includes('not a git repository');
 
   if (isOutsideRepository || (!git.failed && git.stdout === '')) {

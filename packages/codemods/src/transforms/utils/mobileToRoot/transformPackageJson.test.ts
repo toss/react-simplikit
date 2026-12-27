@@ -149,6 +149,25 @@ describe('transformPackageJson — what it leaves alone', () => {
     expect(result.manual).toEqual([expect.stringContaining('"resolutions"'), expect.stringContaining('"overrides"')]);
   });
 
+  it('reports a mention outside the dependency fields next to a dependency it could not check', () => {
+    const input = `{\n  "dependencies": {\n    "@react-simplikit/mobile": "catalog:"\n  },\n  "pnpm": {\n    "overrides": {\n      "@react-simplikit/mobile": "0.1.1"\n    }\n  }\n}\n`;
+
+    const result = transformPackageJson(input);
+
+    expect(result.manual).toEqual([
+      expect.stringContaining('"dependencies" pinned @react-simplikit/mobile as `catalog:`'),
+      expect.stringContaining('outside the dependency fields'),
+    ]);
+  });
+
+  it('reports a dependency once when its version names the package', () => {
+    const input = `{\n  "dependencies": {\n    "@react-simplikit/mobile": "patch:@react-simplikit/mobile@0.1.1#fix.patch"\n  }\n}\n`;
+
+    const result = transformPackageJson(input);
+
+    expect(result.manual).toEqual([expect.stringContaining('"dependencies" pinned @react-simplikit/mobile')]);
+  });
+
   it('reports a mention outside the dependency fields', () => {
     const input = `{\n  "peerDependenciesMeta": {\n    "@react-simplikit/mobile": { "optional": true }\n  }\n}\n`;
 
