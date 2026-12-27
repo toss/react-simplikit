@@ -4,7 +4,7 @@
 
 [English](./README.md) | [한국어](./README-ko_kr.md) | 日本語 | [简体中文](./README-zh_hans.md) | [Español](./README-es.md)
 
-堅牢なアプリケーションを構築するための、軽量で依存関係のない React ユーティリティ集です。
+React を React らしく書くためのフック、コンポーネント、ユーティリティのライブラリです。
 
 ## パッケージ
 
@@ -15,11 +15,12 @@
 
 ## 特長
 
-- **依存関係ゼロ** - 非常に軽量
-- **100% TypeScript** - 完全な型安全性
-- **100% テストカバレッジ** - 信頼性と安定性
-- **SSR 安全** - Next.js などの SSR フレームワークで動作
-- **ツリーシェイキング対応** - 使用するものだけがバンドルされる
+- **React に沿った使い方** - React のパターンに従い、ライフサイクルに干渉しない
+- **小さく明確な実装** - 各 API の役割は 1 つだけで、隠れたロジックがない
+- **あらゆる環境で安定した動作** - テストカバレッジ 100%、SSR でも安全に動作、完全な型付け
+- **React 以外の依存関係なし** - peer dependency は React だけで、ツリーシェイキングに対応
+
+詳しくは[設計原則](https://react-simplikit.slash.page/ja/intro.html#design-principles)をご覧ください。
 
 ## インストール
 
@@ -81,7 +82,7 @@ function ChatInput() {
 
 ## AI 連携
 
-付属のエージェントスキルを使うと、AI コーディングアシスタントが既存のフック、コンポーネント、ユーティリティを探し、import と SSR のルールを確認するのに役立ちます。
+付属のエージェントスキルを使うと、AI コーディングアシスタントが既存のフック、コンポーネント、ユーティリティを探し、import と SSR のルールを確認できるようになります。
 
 ```bash
 npx skills add toss/react-simplikit --skill react-simplikit
@@ -91,7 +92,7 @@ npx skills add toss/react-simplikit --skill react-simplikit
 
 ## ドキュメント
 
-解決したい問題に合うフックは [用途別の使い方](https://react-simplikit.slash.page/ja/use-cases.html) で探せます。
+解決したい問題に合う API は[用途別の使い方](https://react-simplikit.slash.page/ja/use-cases.html)で探せます。
 
 詳しいドキュメントは [react-simplikit.slash.page](https://react-simplikit.slash.page/ja) をご覧ください。
 
@@ -106,9 +107,7 @@ packages/
 
 ## 貢献ガイド
 
-どなたからの貢献も歓迎します！貢献ガイドをご確認ください。
-
-[CONTRIBUTING](./.github/CONTRIBUTING.md)
+どなたからの貢献も歓迎します。まずは[貢献ガイド](https://react-simplikit.slash.page/ja/contributing.html)をご覧ください。
 
 ## ライセンス
 

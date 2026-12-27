@@ -56,17 +56,6 @@ claude plugin uninstall react-design-philosophy@react-design-philosophy
 claude plugin marketplace remove react-design-philosophy
 ```
 
-## What each skill contains
-
-`skills/react-simplikit/`
-
-- `SKILL.md` — when to use the library, import and SSR rules, a "common needs → use" table, and the full catalog grouped by category (hooks, components, utils).
-- `references/<name>.md` — the documentation page of each entry: signature, parameters, return value, example.
-
-`skills/react-simplikit-codemod/`
-
-- `SKILL.md` — preconditions, the commands and their flags, how to read the jscodeshift output, the manual follow-ups to act on afterwards, and what each exit code means. It has no `references/`.
-
 ## Contributing
 
 The two skills are maintained differently.

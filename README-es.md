@@ -4,7 +4,7 @@
 
 [English](./README.md) | [한국어](./README-ko_kr.md) | [日本語](./README-ja_jp.md) | [简体中文](./README-zh_hans.md) | Español
 
-Una colección de utilidades de React ligeras y sin dependencias para crear aplicaciones robustas.
+Hooks, componentes y utilidades que te ayudan a escribir código de React a la manera de React.
 
 ## Paquetes
 
@@ -15,11 +15,12 @@ Una colección de utilidades de React ligeras y sin dependencias para crear apli
 
 ## Características
 
-- **Cero dependencias** - Extremadamente ligero
-- **100% TypeScript** - Seguridad de tipos total
-- **100% de cobertura de pruebas** - Fiable y estable
-- **Seguro para SSR** - Funciona con Next.js y otros frameworks de SSR
-- **Compatible con tree shaking** - En el bundle solo entra lo que usas
+- **Cerca de React** - Sigue los patrones propios de React y no interfiere en su ciclo de vida
+- **Implementación pequeña y explícita** - Cada API hace una sola cosa, sin lógica oculta
+- **Fiable en cualquier entorno** - 100% de cobertura de pruebas, segura para SSR y completamente tipada
+- **Sin más dependencias que React** - React es la única peer dependency, y la biblioteca es compatible con tree shaking
+
+Los [principios de diseño](https://react-simplikit.slash.page/es/intro.html#design-principles) explican cada uno de estos puntos.
 
 ## Instalación
 
@@ -91,7 +92,7 @@ Consulta la [guía de integración con IA](https://react-simplikit.slash.page/es
 
 ## Documentación
 
-Elige un Hook según el problema que necesitas resolver en [Casos de uso comunes](https://react-simplikit.slash.page/es/use-cases.html).
+[Casos de uso comunes](https://react-simplikit.slash.page/es/use-cases.html) reúne las API según el problema que resuelven.
 
 Consulta la documentación completa en [react-simplikit.slash.page](https://react-simplikit.slash.page/es).
 
@@ -106,9 +107,7 @@ packages/
 
 ## Contribuir
 
-¡Damos la bienvenida a las contribuciones de cualquier persona! Consulta nuestra guía de contribución.
-
-[CONTRIBUTING](./.github/CONTRIBUTING.md)
+Las contribuciones de cualquier persona son bienvenidas. Para empezar, lee la [guía de contribución](https://react-simplikit.slash.page/es/contributing.html).
 
 ## Licencia
 
