@@ -20,8 +20,8 @@ npx @react-simplikit/codemods@latest v0-to-v1 .
 
 `--from`을 생략하면 codemod는 프로젝트에 설치된 `react-simplikit` 버전을 읽고 해당 버전의 콜백 실행 시점을 유지하도록 코드를 변환해요. 다음 경우에는 `--from 0.0.42`처럼 업그레이드하기 전에 사용하던 버전을 직접 전달해 주세요.
 
-- `mobile-to-root`를 실행한 경우: `react-simplikit`이 `^0.2.0`으로 올라갈 수 있어요. `mobile-to-root`를 실행하기 전에 사용하던 버전을 전달해 주세요.
-- 설치된 버전을 찾지 못했거나 v1이 설치되어 있어 codemod가 실행을 중단한 경우: Yarn PnP 프로젝트에서 `npx`로 실행하면 설치된 버전을 찾지 못해요.
+- `mobile-to-root`를 실행했다면 `react-simplikit`이 `^0.2.0`으로 올라갔을 수 있어요. `mobile-to-root`를 실행하기 전에 사용하던 버전을 전달해 주세요.
+- 설치된 버전을 찾지 못하거나 v1이 설치되어 있으면 codemod가 실행을 중단해요. Yarn PnP 프로젝트에서 `npx`로 실행하면 설치된 버전을 찾지 못해요.
 
 버전이 여러 개라서 실행을 중단한 경우에는 워크스페이스마다 따로 실행해 주세요.
 
