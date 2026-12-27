@@ -24,7 +24,9 @@ describe('mobile-to-root — rewrites', () => {
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 7: Left on its own line: a comment sits on it or right above it, and merging would strand that comment.',
+    ]);
   });
 
   it('appends to a tab-indented import one binding per line', () => {
@@ -32,7 +34,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('tabs.output.ts');
 
     const output = migrate('tabs.ts', readFixture('tabs.input.ts'), report);
-    const secondRun = migrate('tabs.ts', expected);
+    const secondRun = migrate('tabs.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -44,7 +46,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('crlf.output.ts');
 
     const output = migrate('crlf.ts', readFixture('crlf.input.ts'), report);
-    const secondRun = migrate('crlf.ts', expected);
+    const secondRun = migrate('crlf.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -56,7 +58,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('bom.output.ts');
 
     const output = migrate('bom.ts', readFixture('bom.input.ts'), report);
-    const secondRun = migrate('bom.ts', expected);
+    const secondRun = migrate('bom.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -68,7 +70,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('specifier-forms.output.ts');
 
     const output = migrate('specifier-forms.ts', readFixture('specifier-forms.input.ts'), report);
-    const secondRun = migrate('specifier-forms.ts', expected);
+    const secondRun = migrate('specifier-forms.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -84,7 +86,9 @@ describe('mobile-to-root — rewrites', () => {
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 9: This file names @react-simplikit/mobile somewhere it could not be rewritten as an import. Check it by hand.',
+    ]);
   });
 
   it('rewrites require and jest mocks in a .cjs file', () => {
@@ -92,7 +96,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('commonjs.output.cjs');
 
     const output = migrate('commonjs.cjs', readFixture('commonjs.input.cjs'), report);
-    const secondRun = migrate('commonjs.cjs', expected);
+    const secondRun = migrate('commonjs.cjs', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -104,19 +108,19 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('default-import.output.mjs');
 
     const output = migrate('default-import.mjs', readFixture('default-import.input.mjs'), report);
-    const secondRun = migrate('default-import.mjs', expected);
+    const secondRun = migrate('default-import.mjs', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('rewrites a declaration file without lifting imports out of declare module', () => {
+  it('rewrites every specifier in a declaration file', () => {
     const report = vi.fn();
     const expected = readFixture('declaration-file.output.d.ts');
 
     const output = migrate('declaration-file.d.ts', readFixture('declaration-file.input.d.ts'), report);
-    const secondRun = migrate('declaration-file.d.ts', expected);
+    const secondRun = migrate('declaration-file.d.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -128,7 +132,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('import-equals.output.ts');
 
     const output = migrate('import-equals.ts', readFixture('import-equals.input.ts'), report);
-    const secondRun = migrate('import-equals.ts', expected);
+    const secondRun = migrate('import-equals.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -140,7 +144,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('modern-syntax.output.tsx');
 
     const output = migrate('modern-syntax.tsx', readFixture('modern-syntax.input.tsx'), report);
-    const secondRun = migrate('modern-syntax.tsx', expected);
+    const secondRun = migrate('modern-syntax.tsx', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -156,7 +160,7 @@ describe('mobile-to-root — rewrites', () => {
       readFixture('empty-and-side-effect-imports.input.ts'),
       report
     );
-    const secondRun = migrate('empty-and-side-effect-imports.ts', expected);
+    const secondRun = migrate('empty-and-side-effect-imports.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -168,7 +172,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('same-line.output.ts');
 
     const output = migrate('same-line.ts', readFixture('same-line.input.ts'), report);
-    const secondRun = migrate('same-line.ts', expected);
+    const secondRun = migrate('same-line.ts', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -180,7 +184,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('flow.output.js');
 
     const output = migrate('flow.js', readFixture('flow.input.js'), report);
-    const secondRun = migrate('flow.js', expected);
+    const secondRun = migrate('flow.js', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -192,7 +196,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('sloppy-script.output.js');
 
     const output = migrate('sloppy-script.js', readFixture('sloppy-script.input.js'), report);
-    const secondRun = migrate('sloppy-script.js', expected);
+    const secondRun = migrate('sloppy-script.js', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -204,7 +208,7 @@ describe('mobile-to-root — rewrites', () => {
     const expected = readFixture('jsx-in-js.output.js');
 
     const output = migrate('jsx-in-js.js', readFixture('jsx-in-js.input.js'), report);
-    const secondRun = migrate('jsx-in-js.js', expected);
+    const secondRun = migrate('jsx-in-js.js', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -218,7 +222,7 @@ describe('mobile-to-root — package.json', () => {
     const expected = readFixture('dependencies.output.json');
 
     const output = migrate('package.json', readFixture('dependencies.input.json'), report);
-    const secondRun = migrate('package.json', expected);
+    const secondRun = migrate('package.json', expected, report);
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
@@ -234,7 +238,9 @@ describe('mobile-to-root — package.json', () => {
 
     expect(output).toBe(expected);
     expect(secondRun).toBe(expected);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      '"devDependencies" pinned @react-simplikit/mobile as `workspace:*`, which is not a version range. Point react-simplikit at the same source by hand.',
+    ]);
   });
 
   it('reports resolutions without editing them', () => {
@@ -244,7 +250,9 @@ describe('mobile-to-root — package.json', () => {
     const output = migrate('package.json', input, report);
 
     expect(output).toBe(input);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      '"resolutions" still pins @react-simplikit/mobile. Remove it by hand — its meaning differs per package manager.',
+    ]);
   });
 
   it('skips every other JSON file', () => {
@@ -274,7 +282,9 @@ describe('mobile-to-root — files it must not change', () => {
     const output = migrate('jest.config.js', input, report);
 
     expect(output).toBe(input);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 2: This file names @react-simplikit/mobile somewhere it could not be rewritten as an import. Check it by hand.',
+    ]);
   });
 
   it('leaves the package name in comments and strings and reports it', () => {
@@ -284,7 +294,9 @@ describe('mobile-to-root — files it must not change', () => {
     const output = migrate('string-mention.ts', input, report);
 
     expect(output).toBe(input);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This file names @react-simplikit/mobile somewhere it could not be rewritten as an import. Check it by hand.',
+    ]);
   });
 
   it('leaves a subpath import and reports it', () => {
@@ -294,7 +306,9 @@ describe('mobile-to-root — files it must not change', () => {
     const output = migrate('subpath.ts', input, report);
 
     expect(output).toBe(input);
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls.map(([message]) => message)).toEqual([
+      'line 1: This file names @react-simplikit/mobile somewhere it could not be rewritten as an import. Check it by hand.',
+    ]);
   });
 });
 
