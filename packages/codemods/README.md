@@ -18,15 +18,15 @@ The codemods require Node.js 22 or later. They rewrite files in place, so **comm
 npx @react-simplikit/codemods@latest <transform> <path>
 ```
 
-| Option                        | Meaning                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `-d, --dry`                   | Report what would change without writing anything                                             |
-| `-p, --print`                 | Print the transformed files to stdout                                                         |
-| `-f, --force`                 | Run even when the git repository has uncommitted changes or its status cannot be read         |
-| `--from <version>`            | `v0-to-v1` only: the `react-simplikit` version you upgrade from, such as `0.0.42`             |
-| `-j, --jscodeshift <options>` | Pass options to jscodeshift, such as `--jscodeshift="--cpus=2 --ignore-pattern=**/legacy/**"` |
-| `-v, --version`               | Print the version                                                                             |
-| `-h, --help`                  | Print the help                                                                                |
+| Option                        | Meaning                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `-d, --dry`                   | Report what would change without writing anything                                                                  |
+| `-p, --print`                 | Print the transformed files to stdout                                                                              |
+| `-f, --force`                 | Run even when the git repository has uncommitted changes or its status cannot be read                              |
+| `--from <version>`            | `v0-to-v1` only: the `react-simplikit` version you upgrade from, such as `0.0.42` (default: the installed version) |
+| `-j, --jscodeshift <options>` | Pass options to jscodeshift, such as `--jscodeshift="--cpus=2 --ignore-pattern=**/legacy/**"`                      |
+| `-v, --version`               | Print the version                                                                                                  |
+| `-h, --help`                  | Print the help                                                                                                     |
 
 If `<transform>` or `<path>` is missing, the command asks for it in a terminal and exits with `1` anywhere else, such as in CI.
 
@@ -37,7 +37,7 @@ Folders named `node_modules`, `dist`, `build`, `out`, `coverage`, `.next`, `.yar
 - `ERR`: The file could not be transformed and was left as it is. The other files are still migrated.
 - `REP`: The codemod left something for you to check by hand. The line shows the file and what to check, and the line number for a source file.
 
-A summary and the next steps follow. The command exits with `1` when a file failed, when the transform or the path does not exist, when the git check fails without `--force`, or when a prompt is cancelled.
+A summary and the next steps follow. The command exits with `1` when a file failed, when the transform or the path does not exist, when the git check fails without `--force`, when `v0-to-v1` runs without `--from` and does not find exactly one installed v0 version, or when a prompt is cancelled.
 
 ## `mobile-to-root`
 
@@ -65,7 +65,7 @@ Use this transform when you upgrade `react-simplikit` from v0 to v1. If your pro
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-If you use a version before 0.4.1, add it as in `--from 0.0.42`, so the codemod keeps the timing of your callbacks.
+It reads the installed `react-simplikit` version and keeps the timing of your callbacks. Pass the version you upgrade from yourself, as in `--from 0.0.42`, if you ran `mobile-to-root`, which can raise the installed version, or if the codemod finds no installed version or finds v1. If it finds more than one version, run it on each workspace separately.
 
 The [migration guide](https://react-simplikit.slash.page/migrating-to-v1.html) lists every rewrite, explains what `--from` keeps, and covers the behavior changes to check by hand.
 
@@ -81,4 +81,4 @@ Search for these forms yourself.
 - The namespace passed along whole, as in `const { useTimeout } = simplikit`
 - A CommonJS export of the namespace, as in `module.exports = simplikit`
 - A `require` in any form other than `const simplikit = require('react-simplikit')` or `const { useTimeout, useInterval: tick } = require('react-simplikit')`, such as one wrapped in a type assertion, assigned after its declaration or destructured with a default value
-- With `--from` and React Compiler, options that `useIntersectionObserver` receives as a spread, as in `{ ...options }`. They are not observed again when only the identity of `options` changes
+- With React Compiler, when you upgrade from a version before 0.3.0, options that `useIntersectionObserver` receives as a spread, as in `{ ...options }`. They are not observed again when only the identity of `options` changes

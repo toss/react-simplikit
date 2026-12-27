@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +50,12 @@ async function createProject(files: Record<string, string>) {
   }
 
   return project;
+}
+
+function installed(version: string, folder = '.') {
+  return {
+    [`${folder}/node_modules/react-simplikit/package.json`]: JSON.stringify({ name: 'react-simplikit', version }),
+  };
 }
 
 function readProjectFile(project: string, relative: string) {
@@ -203,6 +209,7 @@ describe('v0-to-v1', () => {
     const project = await createProject({
       'src/a.tsx': `import { useInterval } from 'react-simplikit';\nuseInterval(poll, 1000);\nuseInterval(poll, POLL_MS);\n`,
       'package.json': manifestSource,
+      ...installed('0.4.3'),
     });
 
     const result = runCli(['v0-to-v1', project]);
@@ -231,19 +238,17 @@ describe('--from', () => {
     const contents = await readProjectFile(project, 'poll.js');
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).not.toContain('No --from version given');
     expect(contents).toContain('immediate: enabled !== false, enabled }');
   });
 
-  it('migrates from the latest v0 and says so without a version', async () => {
-    const project = await createProject({ 'poll.js': source });
+  it('takes precedence over the installed version', async () => {
+    const project = await createProject({ 'poll.js': source, ...installed('0.4.3') });
 
-    const result = runCli(['v0-to-v1', project]);
-    const contents = await readProjectFile(project, 'poll.js');
+    const result = runCli(['v0-to-v1', project, '--from', '0.0.42']);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('No --from version given');
-    expect(contents).toContain('immediate: true, enabled }');
+    expect(result.stdout).not.toContain('Migrating from the installed');
+    expect(await readProjectFile(project, 'poll.js')).toContain('immediate: enabled !== false, enabled }');
   });
 
   it('exits 1 on a version it cannot read and writes nothing', async () => {
@@ -255,6 +260,155 @@ describe('--from', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('Invalid --from version: ^0.0.42');
     expect(contents).toBe(source);
+  });
+});
+
+describe('v0-to-v1 without --from', () => {
+  const source = [
+    `import { useInterval } from 'react-simplikit';`,
+    `const usePoll = (poll, enabled) => useInterval(poll, { delay: 100, immediate: true, enabled });`,
+    ``,
+  ].join('\n');
+  const dependent = JSON.stringify({ dependencies: { 'react-simplikit': '^0.0.42' } });
+
+  it('migrates from the installed version and prints it', async () => {
+    const project = await createProject({ 'src/poll.js': source, 'package.json': dependent, ...installed('0.0.42') });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Migrating from the installed react-simplikit 0.0.42.');
+    expect(await readProjectFile(project, 'src/poll.js')).toContain('immediate: enabled !== false, enabled }');
+  });
+
+  it('finds the version installed above a single file', async () => {
+    const project = await createProject({ 'src/poll.js': source, ...installed('0.0.42') });
+
+    const result = runCli(['v0-to-v1', path.join(project, 'src', 'poll.js')]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Migrating from the installed react-simplikit 0.0.42.');
+  });
+
+  it('uses the version of the workspaces when the root has none', async () => {
+    const project = await createProject({
+      'package.json': '{}',
+      'apps/a/package.json': dependent,
+      'apps/a/poll.js': source,
+      ...installed('0.0.42', 'apps/a'),
+    });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await readProjectFile(project, 'apps/a/poll.js')).toContain('immediate: enabled !== false, enabled }');
+  });
+
+  it('stops when a workspace has another version than the root', async () => {
+    const project = await createProject({
+      'package.json': JSON.stringify({ dependencies: { 'react-simplikit': '^0.4.3' } }),
+      'apps/a/package.json': dependent,
+      'apps/a/poll.js': source,
+      ...installed('0.4.3'),
+      ...installed('0.0.42', 'apps/a'),
+    });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('Found more than one installed react-simplikit version: 0.0.42, 0.4.3.');
+    expect(await readProjectFile(project, 'apps/a/poll.js')).toBe(source);
+  });
+
+  it('stops when one of the workspaces is not installed', async () => {
+    const project = await createProject({
+      'apps/a/package.json': dependent,
+      'apps/b/package.json': dependent,
+      'apps/b/poll.js': source,
+      ...installed('0.0.42', 'apps/a'),
+    });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain(
+      `Could not find the react-simplikit version that ${path.join(project, 'apps', 'b', 'package.json')} asks for.`
+    );
+    expect(await readProjectFile(project, 'apps/b/poll.js')).toBe(source);
+  });
+
+  it('stops when a workspace that is not installed only finds another version above it', async () => {
+    const project = await createProject({
+      'package.json': '{}',
+      'apps/a/package.json': '{ "dependencies": { "react-simplikit" : "^0.0.42" } }',
+      'apps/a/poll.js': source,
+      ...installed('0.4.3'),
+    });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain(
+      `Could not find the react-simplikit version that ${path.join(project, 'apps', 'a', 'package.json')} asks for.`
+    );
+    expect(await readProjectFile(project, 'apps/a/poll.js')).toBe(source);
+  });
+
+  it('uses the installed version when package.json takes it from a catalog', async () => {
+    const project = await createProject({
+      'package.json': JSON.stringify({ dependencies: { 'react-simplikit': 'catalog:' } }),
+      'poll.js': source,
+      ...installed('0.0.42'),
+    });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Migrating from the installed react-simplikit 0.0.42.');
+  });
+
+  it('skips a package.json link that points to a missing file', async () => {
+    const project = await createProject({
+      'apps/a/package.json': dependent,
+      'template/poll.js': source,
+      ...installed('0.0.42', 'apps/a'),
+    });
+    await symlink(path.join(project, 'missing.json'), path.join(project, 'template', 'package.json'));
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Migrating from the installed react-simplikit 0.0.42.');
+  });
+
+  it('stops when react-simplikit is not installed', async () => {
+    const project = await createProject({ 'poll.js': source });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain(`Could not find an installed react-simplikit from ${project}.`);
+    expect(result.stderr).toContain('--from <version>');
+    expect(await readProjectFile(project, 'poll.js')).toBe(source);
+  });
+
+  it('stops when v1 is installed', async () => {
+    const project = await createProject({ 'poll.js': source, ...installed('1.0.0-rc.0') });
+
+    const result = runCli(['v0-to-v1', project]);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('react-simplikit 1.0.0-rc.0 is installed, which is not a v0 version.');
+    expect(await readProjectFile(project, 'poll.js')).toBe(source);
+  });
+
+  it('stops on a dry run too', async () => {
+    const project = await createProject({ 'poll.js': source });
+
+    const result = runCli(['v0-to-v1', project, '--dry']);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('Could not find an installed react-simplikit');
   });
 });
 

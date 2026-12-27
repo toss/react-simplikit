@@ -16,7 +16,12 @@ Ahora ejecuta `v0-to-v1` desde la raíz de tu proyecto:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-Si usas una versión anterior a la 0.4.1, indícala también, por ejemplo con `--from 0.0.42`. El codemod la necesita para que tus callbacks se sigan ejecutando en los mismos momentos que con esa versión.
+Sin `--from`, el codemod lee la versión instalada de `react-simplikit` y hace que tus callbacks se sigan ejecutando en los mismos momentos que con esa versión. Indica tú mismo la versión desde la que actualizas, por ejemplo con `--from 0.0.42`, en estos casos:
+
+- Ejecutaste `mobile-to-root`. Puede subir `react-simplikit` a `^0.2.0`, así que indica la versión que usabas antes de ejecutarlo.
+- El codemod se detiene porque no encuentra ninguna versión instalada o porque encuentra v1. En un proyecto con Yarn PnP, `npx` no puede encontrar la versión instalada.
+
+Si se detiene porque encuentra más de una versión, ejecútalo por separado en cada espacio de trabajo.
 
 Añade `--dry --print` para ver los cambios sin escribir archivos. El codemod solo modifica las llamadas importadas desde `react-simplikit`.
 
@@ -61,7 +66,7 @@ El codemod reescribe automáticamente el código v0 de la tabla siguiente al có
 | `edges` pasa a ser `leading` y `trailing` en los Hooks de throttle                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | Las opciones de `useDoubleClick` cambian de nombre                                                    | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-Las versiones anteriores a la 0.4.1 ejecutan los siguientes callbacks más veces que v1. Con `--from`, el codemod añade código que mantiene los momentos de ejecución de la versión indicada. Si no necesitas mantener los momentos de ejecución de v0, omite `--from`.
+Las versiones anteriores a la 0.4.1 ejecutan los siguientes callbacks más veces que v1. El codemod añade código que mantiene los momentos de ejecución de la versión desde la que actualizas. Si no necesitas mantener los momentos de ejecución de v0, usa `--from 0.4.1`.
 
 | Callback                                                                          | Versiones de v0     | Cuándo lo ejecuta v0                                        | Cuándo lo ejecuta v1                                  |
 | --------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |

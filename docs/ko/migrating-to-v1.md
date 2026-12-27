@@ -18,7 +18,12 @@ codemod를 실행하려면 Node.js 22 이상이 필요해요. 추적하지 않�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-0.4.1보다 낮은 버전을 사용하고 있다면 `--from 0.0.42`처럼 현재 버전을 함께 전달해 주세요. codemod가 해당 버전의 콜백 실행 시점을 유지하도록 코드를 변환해요.
+`--from`을 생략하면 codemod는 프로젝트에 설치된 `react-simplikit` 버전을 읽고 해당 버전의 콜백 실행 시점을 유지하도록 코드를 변환해요. 다음 경우에는 `--from 0.0.42`처럼 업그레이드하기 전에 사용하던 버전을 직접 전달해 주세요.
+
+- `mobile-to-root`를 실행한 경우: `react-simplikit`이 `^0.2.0`으로 올라갈 수 있어요. `mobile-to-root`를 실행하기 전에 사용하던 버전을 전달해 주세요.
+- 설치된 버전을 찾지 못했거나 v1이 설치되어 있어 codemod가 실행을 중단한 경우: Yarn PnP 프로젝트에서 `npx`로 실행하면 설치된 버전을 찾지 못해요.
+
+버전이 여러 개라서 실행을 중단한 경우에는 워크스페이스마다 따로 실행해 주세요.
 
 `--dry --print`를 함께 전달하면 파일을 수정하지 않고 변경될 내용만 출력해요. codemod는 `react-simplikit`에서 import한 훅의 호출만 변환해요.
 
@@ -65,7 +70,7 @@ codemod는 아래 표의 v0 코드를 v1 코드로 자동 변환해요.
 | 스로틀 훅의 `edges`가 `leading`과 `trailing`으로 변경됨                                     | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick`의 옵션 이름이 변경됨                                                       | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-0.4.1보다 낮은 버전에서는 아래 콜백이 v1보다 더 자주 실행돼요. `--from`으로 버전을 전달하면 codemod가 해당 버전의 실행 시점을 유지하는 코드를 추가해요. v0의 실행 시점을 유지할 필요가 없다면 `--from`을 생략해 주세요.
+0.4.1보다 낮은 버전에서는 아래 콜백이 v1보다 더 자주 실행돼요. codemod는 업그레이드하기 전 버전의 실행 시점을 유지하는 코드를 추가해요. v0의 실행 시점을 유지할 필요가 없다면 `--from 0.4.1`을 전달해 주세요.
 
 | 콜백                                                            | 해당하는 v0 버전 | v0의 실행 시점                     | v1의 실행 시점                         |
 | --------------------------------------------------------------- | ---------------- | ---------------------------------- | -------------------------------------- |

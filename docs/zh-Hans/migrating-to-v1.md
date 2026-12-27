@@ -16,7 +16,12 @@ v1 让 Hook 的接口更容易预测。这些改动大多是机械性的，所�
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-如果你使用的是 0.4.1 之前的版本，请同时传入当前版本，例如 `--from 0.0.42`。codemod 需要它来保持该版本执行回调的时机。
+省略 `--from` 时，codemod 会读取已安装的 `react-simplikit` 版本，并保持该版本执行回调的时机。在以下情况下，请自行传入升级前的版本，例如 `--from 0.0.42`：
+
+- 你运行过 `mobile-to-root`。它可能会把 `react-simplikit` 提升到 `^0.2.0`，所以请传入运行它之前使用的版本。
+- codemod 因为找不到已安装的版本，或发现已安装的是 v1 而停止。在 Yarn PnP 项目中，用 `npx` 运行时找不到已安装的版本。
+
+如果它因为找到多个版本而停止，请对每个工作区分别运行。
 
 加上 `--dry --print` 可以只查看改动而不写入文件。codemod 只改写从 `react-simplikit` 导入的调用。
 
@@ -61,7 +66,7 @@ codemod 会把下表中的 v0 代码自动改写为 v1 代码。
 | 节流 Hook 的 `edges` 改为 `leading` 和 `trailing`                                    | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` 的选项改名                                                          | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-0.4.1 之前的版本会比 v1 更频繁地执行下列回调。传入 `--from` 后，codemod 会添加代码来保持你所传版本的执行时机。如果不需要保持 v0 的执行时机，可以省略 `--from`。
+0.4.1 之前的版本会比 v1 更频繁地执行下列回调。codemod 会添加代码来保持升级前版本的执行时机。如果不需要保持 v0 的执行时机，请传入 `--from 0.4.1`。
 
 | 回调                                                       | 涉及的 v0 版本 | v0 的执行时机            | v1 的执行时机             |
 | ---------------------------------------------------------- | -------------- | ------------------------ | ------------------------- |
