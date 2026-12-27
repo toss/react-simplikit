@@ -47,6 +47,7 @@ export function useDoubleClick<E extends HTMLElement = HTMLElement>({
   onDoubleClick,
 }: UseDoubleClickProps<E>) {
   const clickTimeout = useRef<number>(null);
+  const preservedOnClick = usePreservedCallback({ callback: (event: MouseEvent<E>) => onClick?.(event) });
 
   const clearClickTimeout = usePreservedCallback({
     callback: () => {
@@ -72,7 +73,7 @@ export function useDoubleClick<E extends HTMLElement = HTMLElement>({
 
       if (onClick && event.detail === 1) {
         clickTimeout.current = window.setTimeout(() => {
-          onClick(event);
+          preservedOnClick(event);
         }, delayMs);
       }
 
@@ -80,7 +81,7 @@ export function useDoubleClick<E extends HTMLElement = HTMLElement>({
         onDoubleClick(event);
       }
     },
-    [onClick, onDoubleClick, delayMs, clearClickTimeout]
+    [onClick, onDoubleClick, delayMs, clearClickTimeout, preservedOnClick]
   );
 
   return handleEvent;

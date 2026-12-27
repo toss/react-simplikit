@@ -115,6 +115,7 @@ export function useGeolocation(options?: GeolocationOptions) {
   const [isTracking, setIsTracking] = useState(false);
 
   const clearWatchRef = useRef<(() => void) | null>(null);
+  const appliedMountBehaviorRef = useRef<GeolocationMountBehaviorType | undefined>(undefined);
 
   const checkGeolocationSupport = useCallback(() => {
     if (typeof window === 'undefined' || navigator.geolocation === undefined) {
@@ -226,8 +227,15 @@ export function useGeolocation(options?: GeolocationOptions) {
   }, []);
 
   useEffect(() => {
+    const isNewMountBehavior = appliedMountBehaviorRef.current !== options?.mountBehavior;
+    appliedMountBehaviorRef.current = options?.mountBehavior;
+
     // `startTracking` changes with the position options, so this also restarts a running watch with the new ones.
-    if (options?.mountBehavior === GeolocationMountBehavior.WATCH || clearWatchRef.current !== null) {
+    // A watch that `stopTracking` ended stays stopped.
+    if (
+      clearWatchRef.current !== null ||
+      (options?.mountBehavior === GeolocationMountBehavior.WATCH && isNewMountBehavior)
+    ) {
       startTracking();
     } else if (options?.mountBehavior === GeolocationMountBehavior.GET) {
       /* eslint-disable-next-line react-hooks/set-state-in-effect -- `mountBehavior` is an
@@ -242,6 +250,8 @@ export function useGeolocation(options?: GeolocationOptions) {
   useEffect(function clearWatchOnUnmount() {
     return () => {
       clearWatchRef.current?.();
+      // Effects can run again with the same refs, as in StrictMode, and `mountBehavior` applies again then.
+      appliedMountBehaviorRef.current = undefined;
     };
   }, []);
 
