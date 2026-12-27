@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 /**
  * @description
@@ -32,50 +32,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  */
 export function useLoading(): [boolean, <T>(promise: Promise<T>) => Promise<T>] {
   const [loading, setLoading] = useState(false);
-  const ref = useIsMountedRef();
   // Counts the promises that have not settled yet, so that `loading` stays `true`
   // until the last of several overlapping calls finishes.
   const pendingCountRef = useRef(0);
 
-  const startTransition = useCallback(
-    async <T>(promise: Promise<T>) => {
-      pendingCountRef.current += 1;
-      try {
-        setLoading(true);
-        const data = await promise;
-        return data;
-      } finally {
-        pendingCountRef.current -= 1;
-        if (ref.isMounted && pendingCountRef.current === 0) {
-          setLoading(false);
-        }
+  const startTransition = useCallback(async <T>(promise: Promise<T>) => {
+    pendingCountRef.current += 1;
+    try {
+      setLoading(true);
+      const data = await promise;
+      return data;
+    } finally {
+      pendingCountRef.current -= 1;
+      if (pendingCountRef.current === 0) {
+        setLoading(false);
       }
-    },
-    [ref.isMounted]
-  );
+    }
+  }, []);
 
   return useMemo(() => [loading, startTransition], [loading, startTransition]);
-}
-
-function useIsMountedRef() {
-  // Without `'use no memo'`, React Compiler throws when `panicThreshold` is not `'none'`
-  // because `.current` is read during render. The directive has to live here rather than on
-  // `useLoading` — it applies only to the function that carries it, not to the whole module.
-  'use no memo';
-
-  /* eslint-disable-next-line react-hooks/refs -- reading `.current` here is what makes the
-     returned object stable across renders; the effect below is its only writer. */
-  const ref = useRef({ isMounted: true }).current;
-
-  useEffect(
-    function trackMountedState() {
-      ref.isMounted = true;
-      return () => {
-        ref.isMounted = false;
-      };
-    },
-    [ref]
-  );
-
-  return ref;
 }
