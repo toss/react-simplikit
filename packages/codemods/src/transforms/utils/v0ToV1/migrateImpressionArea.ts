@@ -114,9 +114,8 @@ function spreadThresholdEdits(context: Context, path: ASTPath, spread: JSXSpread
 
   const isRest = binding.parent.node.type === 'RestElement';
   const isProps = isRest || j.Function.check(binding.parent.node);
-  const annotated: Node[] = isProps
-    ? [isRest ? binding.parent.parent.node : binding.node]
-    : root.find(j.TSPropertySignature, { key: { name: text(argument) } }).nodes();
+  const declared: Node = isRest ? binding.parent.parent.node : binding.node;
+  const annotated = isProps ? [declared] : root.find(j.TSPropertySignature, { key: { name: text(argument) } }).nodes();
 
   const isThresholdTyped = annotated.some(
     node =>

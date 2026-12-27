@@ -43,7 +43,7 @@ const IGNORE_PATTERNS = [
 const EXTENSIONS = ['tsx', 'ts', 'mts', 'cts', 'jsx', 'js', 'mjs', 'cjs'];
 
 // Through the package's own bin file, not `.bin/jscodeshift`: Yarn PnP installs have no `.bin` folder.
-export const jscodeshiftExecutable = require.resolve('jscodeshift/bin/jscodeshift.js');
+const jscodeshiftExecutable = require.resolve('jscodeshift/bin/jscodeshift.js');
 export const transformerDirectory = join(__dirname, '../', '../', 'dist', 'transforms');
 
 type TransformRunnerOptions = {
@@ -65,9 +65,9 @@ function exitWithError(...lines: string[]): never {
 
 async function exitIfGitDirty(cwd: string, force: boolean | undefined) {
   const git = await execa('git', ['status', '--porcelain'], { cwd, env: { LC_ALL: 'C' }, reject: false });
-  const outsideRepository = git.exitCode === undefined || git.stderr.includes('not a git repository');
+  const isOutsideRepository = git.exitCode === undefined || git.stderr.includes('not a git repository');
 
-  if (outsideRepository || (!git.failed && git.stdout === '')) {
+  if (isOutsideRepository || (!git.failed && git.stdout === '')) {
     return;
   }
 

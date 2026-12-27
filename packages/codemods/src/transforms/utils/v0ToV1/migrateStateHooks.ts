@@ -24,6 +24,8 @@ function untypedIdOf(path: ASTPath): Node | undefined {
 function readsActions(context: Context, path: ASTPath, name: string, keys: string[]) {
   const own = declarationOf(context, path, name);
   const isAction = (key: Node) => keys.includes(context.text(key).replace(/['"`]/g, ''));
+  const picksAction = (pattern: Node) =>
+    j.ObjectPattern.check(pattern) && pattern.properties.some(property => 'key' in property && isAction(property.key));
 
   return j(path.scope.path)
     .find(j.Identifier, { name })
@@ -40,18 +42,10 @@ function readsActions(context: Context, path: ASTPath, name: string, keys: strin
 
       const reader: Node = read.parent.node;
 
-      if (j.MemberExpression.check(reader)) {
-        return reader.object === read.node && isAction(reader.property);
-      }
-
-      const pattern =
-        j.VariableDeclarator.check(reader) && reader.init === read.node
-          ? reader.id
-          : j.AssignmentExpression.check(reader) && reader.right === read.node && reader.left;
-
       return (
-        j.ObjectPattern.check(pattern) &&
-        pattern.properties.some(property => 'key' in property && isAction(property.key))
+        (j.MemberExpression.check(reader) && reader.object === read.node && isAction(reader.property)) ||
+        (j.VariableDeclarator.check(reader) && reader.init === read.node && picksAction(reader.id)) ||
+        (j.AssignmentExpression.check(reader) && reader.right === read.node && picksAction(reader.left))
       );
     });
 }
@@ -105,8 +99,20 @@ function returnedTupleEdits(context: Context, path: ASTPath, hook: string): Spli
   ];
 }
 
+export function valueActionsTuple({ text }: Context, [value, ...actions]: (Node | null)[], keys: string[]) {
+  const properties = actions.flatMap((action, index) => {
+    if (action === null) {
+      return [];
+    }
+
+    return text(action) === keys[index] ? [keys[index]] : [`${keys[index]}: ${text(action)}`];
+  });
+
+  return `[${value === null ? '' : text(value)}, { ${properties.join(', ')} }]`;
+}
+
 export function migrateTuple(context: Context, path: ASTPath<CallExpression>, hook: string) {
-  const { text, report } = context;
+  const { report } = context;
   const returnedEdits = returnedTupleEdits(context, path, hook);
 
   if (returnedEdits !== undefined) {
@@ -122,7 +128,7 @@ export function migrateTuple(context: Context, path: ASTPath<CallExpression>, ho
     return;
   }
 
-  const [value, ...actions] = id.elements;
+  const [, ...actions] = id.elements;
   const [first] = actions;
 
   if (
@@ -147,15 +153,7 @@ export function migrateTuple(context: Context, path: ASTPath<CallExpression>, ho
     return;
   }
 
-  const properties = actions.flatMap((element, index) => {
-    if (!j.Identifier.check(element)) {
-      return [];
-    }
-
-    return element.name === keys[index] ? [element.name] : [`${keys[index]}: ${element.name}`];
-  });
-
-  context.replaceNode(id, `[${value === null ? '' : text(value)}, { ${properties.join(', ')} }]`);
+  context.replaceNode(id, valueActionsTuple(context, id.elements, keys));
 }
 
 export function migrateCounter(context: Context, path: ASTPath<CallExpression>) {
