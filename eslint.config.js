@@ -133,5 +133,30 @@ export default defineConfig(
       '@typescript-eslint/no-explicit-any': 'warn',
     },
   },
+  {
+    files: ['packages/codemods/src/transforms/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-console': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['fs', 'fs/*', 'node:fs', 'node:fs/*'],
+              message: 'Return the new source instead. jscodeshift skips the write on a dry run.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='toSource']",
+          message: 'Use applySplices instead. toSource() can drop the BOM and CRLF line endings.',
+        },
+      ],
+    },
+  },
   prettierRecommended
 );
