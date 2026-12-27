@@ -4,12 +4,10 @@ import { ROOT_PACKAGE_NAME } from '../constants.ts';
 import { lineOf, type ParsedSource, spanOf, type Splice } from '../source.ts';
 
 import type { SpecifierHit } from './collectSpecifiers.ts';
-import type { SourceNote } from './types.ts';
 
-export type MergeResult = {
-  splices: Splice[];
-  notes: SourceNote[];
-  mergedDeclarations: Set<ImportDeclaration>;
+type SourceNote = {
+  line: number;
+  reason: string;
 };
 
 type PlainNamedImport = {
@@ -67,14 +65,6 @@ function losesComment({ code, comments }: ParsedSource, statement: ImportDeclara
   );
 }
 
-function elementSeparator(code: string, last: ImportSpecifier) {
-  const lastStart = spanOf(last).start;
-  const lead = code.slice(lineStartOf(code, lastStart), lastStart);
-  const newline = code.includes('\r\n') ? '\r\n' : '\n';
-
-  return lead.trim() === '' ? `,${newline}${lead}` : ', ';
-}
-
 function insertIntoNamedImports(code: string, target: PlainNamedImport, appended: readonly string[]): Splice {
   const last = target.elements.at(-1);
 
@@ -84,14 +74,16 @@ function insertIntoNamedImports(code: string, target: PlainNamedImport, appended
     return { start: position, end: position, text: appended.join(', ') };
   }
 
-  const separator = elementSeparator(code, last);
-  const position = spanOf(last).end;
+  const { start, end } = spanOf(last);
+  const lead = code.slice(lineStartOf(code, start), start);
+  const newline = code.includes('\r\n') ? '\r\n' : '\n';
+  const separator = lead.trim() === '' ? `,${newline}${lead}` : ', ';
 
-  return { start: position, end: position, text: `${separator}${appended.join(separator)}` };
+  return { start: end, end, text: `${separator}${appended.join(separator)}` };
 }
 
 // Babel rejects a name imported twice in one scope, so two imports that reach this point never bind the same name.
-export function buildMergeSplices(parsed: ParsedSource, hits: readonly SpecifierHit[]): MergeResult {
+export function buildMergeSplices(parsed: ParsedSource, hits: readonly SpecifierHit[]) {
   const { code } = parsed;
   const statements = parsed.root.find(j.Program).nodes()[0].body;
   const targets = statements
@@ -121,11 +113,9 @@ export function buildMergeSplices(parsed: ParsedSource, hits: readonly Specifier
       continue;
     }
 
-    const line = lineOf(code, spanOf(declaration).start);
-
     if (losesComment(parsed, declaration)) {
       notes.push({
-        line,
+        line: lineOf(code, spanOf(declaration).start),
         reason: 'Left on its own line: a comment sits on it or right above it, and merging would strand that comment.',
       });
       continue;
