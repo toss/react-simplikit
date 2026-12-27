@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 type InitialValue = boolean | (() => boolean);
 
@@ -27,19 +27,14 @@ type BooleanStateActions = {
 export function useBooleanState(initialValue: InitialValue = false): readonly [boolean, BooleanStateActions] {
   const [bool, setBool] = useState(initialValue);
 
-  const setTrue = useCallback(() => {
-    setBool(true);
-  }, []);
-
-  const setFalse = useCallback(() => {
-    setBool(false);
-  }, []);
-
-  const toggle = useCallback(() => {
-    setBool(prevBool => !prevBool);
-  }, []);
-
-  const actions = useMemo<BooleanStateActions>(() => ({ setTrue, setFalse, toggle }), [setTrue, setFalse, toggle]);
+  const actions = useMemo<BooleanStateActions>(
+    () => ({
+      setTrue: () => setBool(true),
+      setFalse: () => setBool(false),
+      toggle: () => setBool(prevBool => !prevBool),
+    }),
+    []
+  );
 
   return [bool, actions] as const;
 }
