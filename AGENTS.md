@@ -1,173 +1,117 @@
 # AGENTS.md
 
-> Tool-agnostic project conventions for AI coding assistants.
-> For Claude Code-specific instructions, see [CLAUDE.md](./CLAUDE.md).
+Project conventions for AI coding assistants.
 
-## Project Overview
+## Philosophy
 
-React utility hooks/components library. Two published packages and an agent plugin:
+**Write React the way React is meant to be written.** Every decision in this repository follows from that sentence.
 
-- `react-simplikit` (`packages/react-simplikit`) — React hooks, components and utils
-- `@react-simplikit/codemods` (`packages/codemods`) — bin-only CLI that runs upgrade codemods on consumer codebases (`mobile-to-root`, `v0-to-v1`)
-- `packages/plugin` — agent skills for Claude Code, Codex and skills.sh. No `package.json`, so it is neither a workspace nor on npm. `yarn skill:gen` regenerates `skills/react-simplikit` from the public exports and `yarn test:skill` fails CI when the committed copy drifts; `skills/react-simplikit-codemod` is hand-written
+- [Design principles](./docs/intro.md#design-principles) explain what it means for the library.
+- The [contributing guide](./docs/contributing.md) turns the principles into rules for scope, arguments, return values, server rendering, browser hooks, tests and JSDoc.
+
+Read both before you add or change a public API. This file covers only what they leave out.
+
+## Packages
+
+- `react-simplikit` (`packages/react-simplikit`): React hooks, components and utils.
+- `@react-simplikit/codemods` (`packages/codemods`): a bin-only CLI that runs upgrade codemods on consumer codebases (`mobile-to-root`, `v0-to-v1`).
+- `packages/plugin`: agent skills for Claude Code (through the root `.claude-plugin/marketplace.json`), Codex and skills.sh. It has no `package.json`, so it is neither a workspace nor on npm. `yarn skill:gen` generates `skills/react-simplikit` from the public exports, and `yarn test:skill` fails when the committed copy differs. `skills/react-simplikit-codemod` is hand-written.
+
+The rules below describe the library. Exceptions for the CLI are noted where they apply.
 
 ## Architecture
 
-Layer dependency is **unidirectional** — no upward or circular imports:
+Imports go in one direction, and circular imports are not allowed.
 
 ```
 components → hooks → utils → _internal
 ```
 
-- Components may use hooks, utils, \_internal
-- Hooks may use utils, \_internal
-- Utils may use \_internal only
-
-## File Structure
-
-Each hook/component/util lives in its own folder with co-located docs:
+## File structure
 
 ```
-src/hooks/useHookName/
-├── index.ts               # Re-export
-├── useHookName.ts         # Implementation
-├── useHookName.test.ts    # Tests (`.spec.ts` in older folders)
-├── useHookName.ssr.test.ts # SSR safety tests
-├── useHookName.md         # English docs
-└── ko/
-    └── useHookName.md     # Korean docs
+packages/react-simplikit/src/
+├── hooks/                          # components/ and utils/ have the same shape
+│   └── useHookName/
+│       ├── index.ts                # Re-export
+│       ├── useHookName.ts          # Implementation
+│       ├── useHookName.test.ts     # Tests
+│       ├── useHookName.ssr.test.ts # SSR tests
+│       ├── useHookName.md          # English docs, generated from the JSDoc
+│       └── <locale>/useHookName.md # Translations (ko, ja, zh-Hans, es)
+└── index.ts                        # Public exports, sorted alphabetically
 ```
 
-## Coding Standards
+Some folders, and the files the scaffold command creates, use `.spec.ts` instead of `.test.ts`. Keep the name a folder already uses.
 
-- **`type` over `interface`** — Always use `type` for type aliases
-- **Named functions in useEffect** — `useEffect(function handleResize() { ... }, [])` not arrow functions
-- **No implicit boolean coercion** — `if (value)` → `if (value != null)` (enforced by `strict-boolean-expressions`)
-- **Import extensions** — Use `.ts`/`.tsx` extensions in source imports (tsdown rewrites them to `.mjs`/`.cjs` in the output)
-- **Named exports only** — No default exports
-- **No `any` in implementation** — Full TypeScript strict mode, and lint rejects `any`. For the parameter list of a function the caller passes in, use `CallerTypedArgs` from `src/_internal/types.ts`
-- **Zero runtime dependencies**
+## Coding standards
 
-### Nullish Checks and Control Flow
+- Use `type`, not `interface`.
+- Compare explicitly instead of relying on truthiness. Use `== null` and `!= null` to check for both `null` and `undefined`, and `!== undefined` only when the difference between them matters.
+- Return early instead of nesting `if` and `else`.
+- Declare functions with the `function` keyword. Use arrow functions for short inline callbacks.
+- Pass a named function to `useEffect`, as in `useEffect(function handleResize() { ... }, [])`.
+- Use `.ts` and `.tsx` extensions in source imports. tsdown rewrites them to `.mjs` and `.cjs`.
+- Don't use `any` in implementation code. For the parameter list of a function the caller passes in, use `CallerTypedArgs` from `src/_internal/types.ts`.
+- Use named exports only. The exception is a transform in `packages/codemods/src/transforms/`, which jscodeshift loads through its default export.
+- Don't add runtime dependencies to `react-simplikit`. `@react-simplikit/codemods` is a development tool and declares its own.
 
-**Use `== null` for nullish checks** — checks both null and undefined:
-
-```ts
-// ✅ Good
-if (ref == null) {
-  continue;
-}
-items.filter(item => item != null);
-
-// ✅ Use !== undefined only when null/undefined distinction matters
-const controlled = valueProp !== undefined;
-```
-
-**Prefer early returns (guard clauses)** over nested if-else:
-
-```ts
-// ✅ Good — guard clause
-function process(value: string | null) {
-  if (value == null) {
-    return DEFAULT;
-  }
-  return transform(value);
-}
-
-// ❌ Bad — nested if-else
-function process(value: string | null) {
-  if (value != null) {
-    return transform(value);
-  } else {
-    return DEFAULT;
-  }
-}
-```
-
-**Function declarations use `function` keyword**, arrow functions only for short inline callbacks:
-
-```ts
-// ✅ Good — function keyword for declarations
-function toggle(state: boolean) {
-  return !state;
-}
-
-// ✅ Good — arrow for inline callbacks
-items.filter(item => item != null);
-
-// ❌ Bad — arrow for function declarations
-const toggle = (state: boolean) => !state;
-```
-
-### SSR-Safe Pattern
-
-All hooks/utils accessing browser APIs must be SSR-safe:
-
-```ts
-const [state, setState] = useState(FIXED_INITIAL_VALUE);
-useEffect(function syncBrowserState() {
-  if (isServer()) return;
-  setState(getBrowserAPI());
-}, []);
-```
-
-Never initialize state with browser API calls (causes hydration mismatch).
-
-### Hook Argument Convention
-
-- **A value**: the value first, everything else in a trailing options object, as in `useDebouncedValue(query, { debounceMs: 300 })`
-- **Only a callback**: one options object, as in `useInterval({ onTick, delayMs: 1000 })`
-- **A callback and deps**: `(callback, deps)`, like `useEffect`, everything else in a trailing options object, as in `useAsyncEffect(effect, [id])` and `useConditionalEffect(effect, [page], { condition })`
-
-### Hook Return Value Convention
-
-- **Single value**: `useDebouncedValue<T>(value, { debounceMs }): T`
-- **Tuple** (state + one action): `useToggle(init): [boolean, () => void]`
-- **Tuple with an actions object** (state + two or more actions): `useBooleanState(init): [boolean, { setTrue, setFalse, toggle }]`, `useList`, `useCounter`
-- **Object** for results that are not state + actions, and whenever the shape is expected to grow: browser measurements such as `useKeyboardHeight(): { keyboardHeight }`
+tsdown adds a `"use client"` banner to every emitted file.
 
 ## Testing
 
-- **100% coverage mandatory** — Enforced by Vitest coverage threshold
-- **SSR tests required** — All hooks accessing browser APIs need `.ssr.test.ts`
-- **useEffect cleanup** — Always return cleanup in useEffect to remove listeners
-- **SSR test pattern**:
-  ```ts
-  import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
-  it('is safe on server side rendering', () => {
-    const result = renderHookSSR.serverOnly(() => useHookName());
-    expect(result.current).toBeDefined();
-  });
-  ```
-
-### Performance Patterns
-
-- Throttle subscriptions at ~16ms (60fps)
-- Deduplicate to skip unchanged updates
-- Use `startTransition` for non-urgent state updates (React 18+)
+- Vitest enforces 100% coverage in both packages.
+- The codemods package excludes `src/bin/*.ts` and `constants.ts` from coverage. The end-to-end suite runs the built bin in a child process, where v8 cannot attribute lines, and `constants.ts` has no executable statements. The behavior of an excluded file still needs a test, so the end-to-end suite checks `-v`, `-h` and the exit codes.
 
 ## Documentation
 
-- **Locales**: English source plus the locales registered in `.vitepress/locales.mts` (currently ko, ja, zh-Hans, es), co-located with the source (`useX.md`, `<locale>/useX.md`; guides under `docs/<locale>/`)
-- **JSDoc required**: Every public API must have `@description` + `@example` + `@param` + `@returns`
-- **English API docs are generated**: `yarn docs:gen <name>` turns the JSDoc into `<name>.md`. Do not hand-edit the English API `.md`
-- **Translations are written with your local AI harness**: draft from the English source, then review with `.claude/agents/agent-translation-reviewer.md` (glossary and rules inside). Nothing in CI translates
-- **Keep translations in sync**: a PR that changes an English doc updates every translated counterpart. Untranslated pages fall back to English with a banner
+- English is the source. The other locales are registered in `.vitepress/locales.mts`. Guides live in `docs/<locale>/`, and API pages live next to the source.
+- Don't edit an English API page by hand. Change the JSDoc and run `yarn docs:gen <name>`.
+- A pull request that changes an English page updates every translation of it. A page without a translation falls back to English with a banner.
+- Draft translations from the English source, then review them with `.claude/agents/agent-translation-reviewer.md`, which holds the glossary. Nothing in CI translates.
 
-## Commit Convention
+## Commits and branches
 
-Format: `<type>(<scope>): <description>`
-
-Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`
-Scope: the hook, component, util or area the change touches (`useToggle`, `docs`, `codemod`, `ci`); omit when it spans the package
+- Commit message: `<type>(<scope>): <description>`, as in `feat(useKeyboardHeight): add a threshold option`.
+- Type: `feat`, `fix`, `docs`, `chore`, `refactor` or `test`.
+- Scope: the hook, component, util or area the change touches (`useToggle`, `docs`, `codemod`, `ci`). Leave it out when the change spans the package.
+- Branch name: `<type>/<name>` in lowercase English with hyphens, as in `fix/ssr-hydration-mismatch`.
 
 ## Commands
 
 ```bash
 yarn build          # Build all packages (tsdown)
-yarn test           # Lint + format check + typecheck
+yarn test           # Lint, format check and type check
 yarn test:spec      # Run tests (Vitest)
 yarn test:coverage  # Run tests with the coverage threshold
-yarn fix            # Auto-fix lint + format
-yarn typecheck      # Type check (tsc --noEmit)
+yarn test:docs      # Build the site and verify the documentation
+yarn test:skill     # Check that the generated skill is up to date
+yarn fix            # Fix lint and format
+yarn changeset      # Create a changeset
+```
+
+Before you open a pull request, run `yarn test` and `yarn test:coverage`, and add a changeset if the change affects a published package.
+
+## Package manifests
+
+- Declare `main`, `module`, `types` and `exports` at the top level of `package.json`. npm doesn't support overriding them in `publishConfig` ([npm/cli#7586](https://github.com/npm/cli/issues/7586)). Yarn does, but the manifest must also work with plain `npm pack`, which `yarn verify:pack` checks.
+- Keep only `access: "public"` in `publishConfig`.
+- A bin-only package such as `packages/codemods` declares `bin` instead, and it must point at the built `dist/bin/codemods.cjs`. Run `yarn install` after you change it, because `yarn.lock` records the value.
+
+## Releases
+
+Changesets and GitHub Actions automate releases. Merging a pull request with a changeset creates a version pull request, and merging that one publishes to npm, pushes tags and creates GitHub Releases.
+
+- Upgrade `changesets/action` and `@changesets/cli` together. Version 2 of the action requires version 3 of the CLI.
+- Keep `changelog` in `.changeset/config.json` pointing at `.changeset/changelog.mjs`. The package name `@changesets/changelog-github` doesn't resolve under Yarn PnP.
+- Keep `publish-script` calling the Changesets CLI. It reads `CHANGESETS_OUTPUT` to decide what to tag and release.
+- npm authentication uses OIDC, so the workflow needs `id-token: write`. Yarn exchanges the token, not the npm CLI.
+- Don't add `npm install -g npm@latest` back to the workflow. It is unpinned, and it broke the release job when npm 12 raised its minimum Node.js version above `.nvmrc`.
+- Provenance comes from `YARN_NPM_PUBLISH_PROVENANCE: true`. Yarn ignores `NPM_CONFIG_PROVENANCE`.
+
+To publish a canary snapshot, log in to npm and run the following commands. The second one asks for a one-time password.
+
+```bash
+GITHUB_TOKEN=$(gh auth token) yarn changeset version --snapshot canary
+yarn changeset publish --tag canary
 ```

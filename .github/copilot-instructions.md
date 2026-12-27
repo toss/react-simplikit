@@ -1,6 +1,6 @@
 # Copilot Instructions for react-simplikit
 
-> Full coding standards with examples: see [AGENTS.md](../AGENTS.md)
+Write React the way React is meant to be written. The [contributing guide](../docs/contributing.md) turns this into API rules, and [AGENTS.md](../AGENTS.md) holds the full project conventions.
 
 ## Quick Reference
 
