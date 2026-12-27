@@ -16,7 +16,12 @@ Now run `v0-to-v1` from your project root:
 npx @react-simplikit/codemods@latest v0-to-v1 .
 ```
 
-If you use a version before 0.4.1, pass it too, as in `--from 0.0.42`. The codemod needs it to keep running your callbacks when that version did.
+Without `--from`, the codemod reads the installed `react-simplikit` version and keeps running your callbacks when that version did. Pass the version you upgrade from yourself, as in `--from 0.0.42`, in these cases:
+
+- You ran `mobile-to-root`. It can raise `react-simplikit` to `^0.2.0`, so pass the version you used before that run.
+- The codemod stops because it finds no installed version or finds v1. In a Yarn PnP project, `npx` cannot find the installed version.
+
+If it stops because it finds more than one version, run it on each workspace separately.
 
 Add `--dry --print` to see the changes without writing files. The codemod only touches calls imported from `react-simplikit`.
 
@@ -61,7 +66,7 @@ The codemod rewrites the v0 code in the table below to the v1 code.
 | `edges` becomes `leading` and `trailing` in the throttle hooks                               | `useThrottle(fn, 100, { edges: ['leading'] })`                           | `useThrottle(fn, 100, { leading: true, trailing: false })`                             |
 | `useDoubleClick` options are renamed                                                         | `useDoubleClick({ click: select, doubleClick: open, delay: 300 })`       | `useDoubleClick({ onClick: select, onDoubleClick: open, delayMs: 300 })`               |
 
-Versions before 0.4.1 run the callbacks below more often than v1. With `--from`, the codemod adds code that keeps the timing of the version you pass. Leave `--from` out if you do not need to keep the v0 timing.
+Versions before 0.4.1 run the callbacks below more often than v1. The codemod adds code that keeps the timing of the version you upgrade from. Pass `--from 0.4.1` if you do not need to keep the v0 timing.
 
 | Callback                                                               | v0 versions   | When v0 runs it                                 | When v1 runs it                                |
 | ---------------------------------------------------------------------- | ------------- | ----------------------------------------------- | ---------------------------------------------- |

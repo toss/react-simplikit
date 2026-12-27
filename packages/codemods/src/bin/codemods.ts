@@ -28,7 +28,10 @@ program
   .option('-d, --dry', 'Dry run (no changes are made to files)')
   .option('-p, --print', 'Print transformed files to stdout, useful for development')
   .option('-f, --force', 'Bypass Git safety checks and forcibly run codemods')
-  .option('--from <version>', '(v0-to-v1) The react-simplikit version you upgrade from, such as 0.0.42')
+  .option(
+    '--from <version>',
+    '(v0-to-v1) The react-simplikit version you upgrade from, such as 0.0.42 (default: the installed version)'
+  )
   .option('-j, --jscodeshift <options>', '(Advanced) Pass options directly to jscodeshift')
   .addHelpText(
     'after',

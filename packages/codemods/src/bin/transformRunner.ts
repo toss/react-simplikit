@@ -1,8 +1,11 @@
 import execa from 'execa';
-import { statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
 import prompts from 'prompts';
 import semver from 'semver';
+
+import { ROOT_PACKAGE_NAME } from '../transforms/utils/constants.ts';
 
 export const TRANSFORMER_INQUIRER_CHOICES = [
   {
@@ -28,17 +31,9 @@ export const TRANSFORMER_INQUIRER_CHOICES = [
   },
 ];
 
-const IGNORE_PATTERNS = [
-  '**/node_modules/**',
-  '**/dist/**',
-  '**/build/**',
-  '**/out/**',
-  '**/coverage/**',
-  '**/.next/**',
-  '**/.yarn/**',
-  '**/.git/**',
-  '**/.pnp.*',
-];
+const IGNORED_FOLDERS = ['node_modules', 'dist', 'build', 'out', 'coverage', '.next', '.yarn', '.git'];
+
+const IGNORE_PATTERNS = [...IGNORED_FOLDERS.map(folder => `**/${folder}/**`), '**/.pnp.*'];
 
 const EXTENSIONS = ['tsx', 'ts', 'mts', 'cts', 'jsx', 'js', 'mjs', 'cjs'];
 
@@ -81,6 +76,69 @@ async function exitIfGitDirty(cwd: string, force: boolean | undefined) {
   }
 
   console.warn('WARNING: Git directory is not clean. Forcibly continuing.');
+}
+
+function packageFoldersIn(folder: string): string[] {
+  const nested = readdirSync(folder, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !IGNORED_FOLDERS.includes(entry.name))
+    .flatMap(({ name }) => packageFoldersIn(join(folder, name)));
+
+  return existsSync(join(folder, 'package.json')) ? [folder, ...nested] : nested;
+}
+
+function installedVersionFor(folder: string): string | undefined {
+  try {
+    return createRequire(join(folder, 'package.json'))(`${ROOT_PACKAGE_NAME}/package.json`).version;
+  } catch {
+    return undefined;
+  }
+}
+
+function detectVersionOrExit(cwd: string, packageFolders: string[]) {
+  const howToContinue = 'Pass the version you upgrade from with --from <version>, such as --from 0.0.42.';
+  const unmetFolder = packageFolders.find(folder => {
+    const manifest = readFileSync(join(folder, 'package.json'), 'utf8');
+    const range = /"react-simplikit"\s*:\s*"([^"]*)"/.exec(manifest)?.[1];
+    const installed = installedVersionFor(folder);
+
+    return (
+      range !== undefined &&
+      (installed === undefined || (semver.validRange(range) !== null && !semver.satisfies(installed, range)))
+    );
+  });
+
+  if (unmetFolder !== undefined) {
+    exitWithError(
+      `Could not find the ${ROOT_PACKAGE_NAME} version that ${join(unmetFolder, 'package.json')} asks for.`,
+      howToContinue
+    );
+  }
+
+  const versions = [...new Set([cwd, ...packageFolders].map(installedVersionFor))].filter(
+    version => version !== undefined
+  );
+  const [version] = versions;
+
+  if (version === undefined) {
+    exitWithError(`Could not find an installed ${ROOT_PACKAGE_NAME} from ${cwd}.`, howToContinue);
+  }
+
+  if (versions.length > 1) {
+    exitWithError(
+      `Found more than one installed ${ROOT_PACKAGE_NAME} version: ${versions.sort(semver.compare).join(', ')}.`,
+      'Run the transform on each workspace separately, or pass one version for all of them with --from <version>.'
+    );
+  }
+
+  if (semver.major(version) > 0) {
+    exitWithError(`${ROOT_PACKAGE_NAME} ${version} is installed, which is not a v0 version.`, howToContinue);
+  }
+
+  console.log(
+    `Migrating from the installed ${ROOT_PACKAGE_NAME} ${version}. Pass --from <version> if you upgrade from another one.`
+  );
+
+  return version;
 }
 
 export async function transformRunner(transform?: string, path?: string, options: TransformRunnerOptions = {}) {
@@ -143,20 +201,19 @@ export async function transformRunner(transform?: string, path?: string, options
   // jscodeshift matches ignore patterns against the whole path, so a `build` or `dist` parent folder would hide every file.
   const cwd = stats.isDirectory() ? target : dirname(target);
 
+  const from =
+    transformer === 'v0-to-v1' && options.from === undefined
+      ? detectVersionOrExit(cwd, stats.isDirectory() ? packageFoldersIn(cwd) : [])
+      : options.from;
+
   if (options.dry !== true) {
     await exitIfGitDirty(cwd, options.force);
-  }
-
-  if (transformer === 'v0-to-v1' && options.from === undefined) {
-    console.log(
-      'No --from version given, so calls are migrated from the behavior of 0.4.1 and later. Pass --from <version> when you upgrade from an older one.'
-    );
   }
 
   const args = [
     ...(options.dry === true ? ['--dry'] : []),
     ...(options.print === true ? ['--print'] : []),
-    ...(options.from !== undefined ? [`--from=${options.from}`] : []),
+    ...(from !== undefined ? [`--from=${from}`] : []),
     '--no-babel',
     '--fail-on-error',
     ...IGNORE_PATTERNS.map(pattern => `--ignore-pattern=${pattern}`),
