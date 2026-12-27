@@ -141,7 +141,7 @@ function migrateArguments(context: Context, path: ASTPath<CallExpression>, hook:
 export function migrateCalls(context: Context) {
   context.root.find(j.CallExpression).forEach(path => {
     const hook = exportedName(context, path, path.node.callee);
-    const args = path.node.arguments as Node[];
+    const args = path.node.arguments;
 
     if (hook === 'useThrottle' || hook === 'useDebounce') {
       widenEventParameters(context, path, args[0]);

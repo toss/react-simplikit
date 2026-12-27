@@ -6,6 +6,7 @@ import { spanOf, type Splice } from '../source.ts';
 import { importOf, NAMESPACE } from './bindings.ts';
 import { ARGUMENT_CHANGES, CHANGED_EXPORTS, IMPRESSION_AREA_CHANGE, OPTION_CHANGES, TUPLE_ACTIONS } from './changes.ts';
 import type { Context } from './createContext.ts';
+import { valueActionsTuple } from './migrateStateHooks.ts';
 import { enclosingFunction, type Node, unwrap } from './nodes.ts';
 
 export const MOCK_CALLS = new Set(
@@ -28,12 +29,12 @@ function returnedValues(fn: Node): Node[] {
     .map(({ argument }) => unwrap(argument ?? j.identifier('undefined')));
 }
 
-function tupleEdits({ text, containsComment }: Context, keys: string[], tuple: Node): Splice[] | undefined {
-  if (!j.ArrayExpression.check(tuple) || containsComment(tuple)) {
+function tupleEdits(context: Context, keys: string[], tuple: Node): Splice[] | undefined {
+  if (!j.ArrayExpression.check(tuple) || context.containsComment(tuple)) {
     return undefined;
   }
 
-  const [value, ...actions] = tuple.elements;
+  const [, ...actions] = tuple.elements;
 
   if (actions.length > keys.length || tuple.elements.some(element => element?.type === 'SpreadElement')) {
     return undefined;
@@ -43,15 +44,7 @@ function tupleEdits({ text, containsComment }: Context, keys: string[], tuple: N
     return [];
   }
 
-  const properties = actions.flatMap((action, index) => {
-    if (action === null) {
-      return [];
-    }
-
-    return text(action) === keys[index] ? [keys[index]] : [`${keys[index]}: ${text(action)}`];
-  });
-
-  return [{ ...spanOf(tuple), text: `[${value === null ? '' : text(value)}, { ${properties.join(', ')} }]` }];
+  return [{ ...spanOf(tuple), text: valueActionsTuple(context, tuple.elements, keys) }];
 }
 
 function tupleMockEdits(context: Context, keys: string[], mock: Node): Splice[] | undefined {
