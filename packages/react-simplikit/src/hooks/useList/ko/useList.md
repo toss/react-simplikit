@@ -42,7 +42,8 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       name: 'actions.updateAt',
       type: '(index: number, value: T) => void',
       required: false,
-      description: '지정한 인덱스의 값을 업데이트해요.',
+      description:
+        '지정한 인덱스의 값을 업데이트해요. 음수 인덱스는 <code>insertAt</code>, <code>removeAt</code>과 같이 뒤에서부터 세어요. 인덱스가 정수가 아니거나, 뒤에서부터 센 뒤에도 0보다 작으면 리스트를 바꾸지 않아요. 끝을 넘는 인덱스는 일반 배열처럼 그 위치에 값을 넣고, 사이에는 빈 슬롯이 남아요.',
     },
     {
       name: 'actions.removeAt',

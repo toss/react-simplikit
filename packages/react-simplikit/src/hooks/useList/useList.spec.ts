@@ -103,6 +103,76 @@ describe('useList', () => {
     expect(result.current[0]).toEqual(['a', 'x', 'c']);
   });
 
+  it.each([
+    { index: -1, expected: ['a', 'b', 'x'] },
+    { index: -3, expected: ['x', 'b', 'c'] },
+  ])('should count a negative index ($index) from the end in updateAt', async ({ index, expected }) => {
+    const { result, rerender } = await renderHookSSR(() => useList(['a', 'b', 'c']));
+    const [, actions] = result.current;
+
+    await act(async () => {
+      actions.updateAt(index, 'x');
+      rerender();
+    });
+
+    expect(result.current[0]).toEqual(expected);
+  });
+
+  it.each([-4, 1.5, -1.5, NaN, Infinity, -Infinity])(
+    'should leave the list unchanged when updateAt gets the index %s',
+    async index => {
+      const { result, rerender } = await renderHookSSR(() => useList(['a', 'b', 'c']));
+      const [initialList, actions] = result.current;
+
+      await act(async () => {
+        actions.updateAt(index, 'x');
+        rerender();
+      });
+
+      expect(result.current[0]).toBe(initialList);
+
+      await act(async () => {
+        actions.push('d');
+        rerender();
+      });
+
+      expect(result.current[0]).toEqual(['a', 'b', 'c', 'd']);
+    }
+  );
+
+  it('should leave an empty list unchanged when updateAt gets a negative index', async () => {
+    const { result, rerender } = await renderHookSSR(() => useList<string>([]));
+    const [initialList, actions] = result.current;
+
+    await act(async () => {
+      actions.updateAt(-1, 'x');
+      rerender();
+    });
+
+    expect(result.current[0]).toBe(initialList);
+  });
+
+  it('should assign past the end in updateAt like a plain array', async () => {
+    const { result, rerender } = await renderHookSSR(() => useList(['a', 'b', 'c']));
+    const [, actions] = result.current;
+
+    await act(async () => {
+      actions.updateAt(3, 'x');
+      rerender();
+    });
+
+    expect(result.current[0]).toEqual(['a', 'b', 'c', 'x']);
+
+    await act(async () => {
+      actions.updateAt(5, 'y');
+      rerender();
+    });
+
+    expect(result.current[0]).toHaveLength(6);
+    expect(4 in result.current[0]).toBe(false);
+    expect(result.current[0][5]).toBe('y');
+  });
+
   it('should remove a value at the specified index', async () => {
     const { result, rerender } = await renderHookSSR(() => useList(['a', 'b', 'c']));
     const [, actions] = result.current;

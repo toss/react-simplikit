@@ -43,7 +43,8 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       name: 'actions.updateAt',
       type: '(index: number, value: T) => void',
       required: false,
-      description: 'Actualiza el valor en el índice especificado.',
+      description:
+        'Actualiza el valor en el índice especificado. Un índice negativo cuenta desde el final, igual que en <code>insertAt</code> y <code>removeAt</code>. La lista no cambia si el índice no es un entero o si sigue siendo menor que 0 tras contar desde el final. Un índice más allá del final asigna el valor en esa posición, como lo hace un arreglo normal, y deja posiciones vacías en medio.',
     },
     {
       name: 'actions.removeAt',
