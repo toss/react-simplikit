@@ -48,7 +48,7 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       type: '(index: number, value: T) => void',
       required: false,
       description:
-        'Updates the value at the specified index. A negative index counts back from the end. An index that is not an integer or is still below 0 after counting is ignored. Setting an index past the end leaves empty slots in between.',
+        'Updates the value at the specified index. A negative index counts back from the end. An index that is not an integer or is still below 0 after counting is ignored. Setting an index greater than the list length leaves empty slots in between.',
     },
     {
       name: 'actions.removeAt',

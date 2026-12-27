@@ -44,7 +44,7 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       type: '(index: number, value: T) => void',
       required: false,
       description:
-        'Actualiza el valor en el índice especificado. Un índice negativo cuenta desde el final. Se ignora cualquier índice que no sea entero o que siga siendo menor que 0 tras contar desde el final. Asignar un valor en un índice más allá del final deja posiciones vacías en medio.',
+        'Actualiza el valor en el índice especificado. Un índice negativo cuenta desde el final. Se ignoran los índices no enteros y los índices negativos fuera de rango. Si el índice es mayor que la longitud de la lista, las posiciones intermedias quedan vacías.',
     },
     {
       name: 'actions.removeAt',

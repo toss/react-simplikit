@@ -43,7 +43,7 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       type: '(index: number, value: T) => void',
       required: false,
       description:
-        '지정한 인덱스의 값을 업데이트해요. 음수 인덱스는 뒤에서부터 세어요. 정수가 아니거나 뒤에서부터 세어도 0보다 작은 인덱스는 무시해요. 마지막 인덱스보다 큰 인덱스에 값을 넣으면 그 사이는 빈 슬롯이 돼요.',
+        '지정한 인덱스의 값을 업데이트해요. 음수 인덱스는 리스트의 끝에서부터 세어요. 인덱스가 정수가 아니거나 범위를 벗어난 음수이면 무시해요. 리스트 길이보다 큰 인덱스를 지정하면 그 사이는 빈 슬롯으로 남아요.',
     },
     {
       name: 'actions.removeAt',
