@@ -191,7 +191,7 @@ export function useGeolocation(options?: GeolocationOptions) {
 
     setState(prev => ({ ...prev, loading: true }));
 
-    // A callback already queued when clearWatch runs still belongs to the old watch.
+    // A queued callback can still fire after clearWatch.
     let active = true;
     const watchId = navigator.geolocation.watchPosition(
       position => {
@@ -222,7 +222,6 @@ export function useGeolocation(options?: GeolocationOptions) {
 
     clearWatchRef.current();
     setIsTracking(false);
-    // The watch may be stopped before its first position arrives, and nothing else would clear `loading` then.
     setState(prev => ({ ...prev, loading: false }));
   }, []);
 
@@ -230,27 +229,23 @@ export function useGeolocation(options?: GeolocationOptions) {
     const isNewMountBehavior = appliedMountBehaviorRef.current !== options?.mountBehavior;
     appliedMountBehaviorRef.current = options?.mountBehavior;
 
-    // `startTracking` changes with the position options, so this also restarts a running watch with the new ones.
-    // A watch that `stopTracking` ended stays stopped.
+    // A position option change restarts a running watch.
     if (
       clearWatchRef.current !== null ||
       (options?.mountBehavior === GeolocationMountBehavior.WATCH && isNewMountBehavior)
     ) {
       startTracking();
     } else if (options?.mountBehavior === GeolocationMountBehavior.GET) {
-      /* eslint-disable-next-line react-hooks/set-state-in-effect -- `mountBehavior` is an
-         explicit opt-in to start geolocation on mount, and the browser API can only be
-         reached from an effect. The resulting state update is the requested behavior. */
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- `mountBehavior` opts in to a request on mount
       getCurrentPosition();
     }
   }, [options?.mountBehavior, getCurrentPosition, startTracking]);
 
-  // Kept apart from the effect above: its dependencies change with the position options, and a cleanup
-  // there would clear a watch started through `startTracking()` without restarting it.
+  // A cleanup in the effect above would stop a running watch when a position option changes.
   useEffect(function clearWatchOnUnmount() {
     return () => {
       clearWatchRef.current?.();
-      // Effects can run again with the same refs, as in StrictMode, and `mountBehavior` applies again then.
+      // StrictMode runs the effects again with the same refs.
       appliedMountBehaviorRef.current = undefined;
     };
   }, []);
