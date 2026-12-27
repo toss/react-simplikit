@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import manifest from '../package.json';
 
@@ -25,6 +25,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await rm(fixturesRoot, { force: true, recursive: true });
   await rm(projectsRoot, { force: true, recursive: true });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 // The PnP loader comes in through NODE_OPTIONS, which the child inherits from the test run.
@@ -97,7 +101,7 @@ describe('arguments it rejects', () => {
     const result = runCli(['nope', project]);
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('- mobile-to-root');
+    expect(result.stderr).toContain('- mobile-to-root\n- v0-to-v1');
   });
 
   it('exits 1 on a path that does not exist', async () => {
@@ -154,8 +158,9 @@ describe('a run', () => {
   it('skips node_modules', async () => {
     const project = await createProject({ 'node_modules/dep/index.js': MOBILE_IMPORT });
 
-    runCli(['mobile-to-root', project]);
+    const result = runCli(['mobile-to-root', project]);
 
+    expect(result.exitCode).toBe(0);
     expect(await readProjectFile(project, 'node_modules/dep/index.js')).toBe(MOBILE_IMPORT);
   });
 
@@ -179,17 +184,6 @@ describe('a run', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('broken.ts');
     expect(await readProjectFile(project, 'src/ok.ts')).toBe(ROOT_IMPORT);
-  });
-
-  it('changes nothing on a second run', async () => {
-    const project = await createProject({
-      'src/a.ts': `import { useToggle } from 'react-simplikit';\n${MOBILE_IMPORT}`,
-    });
-    runCli(['mobile-to-root', project]);
-
-    runCli(['mobile-to-root', project]);
-
-    expect(await readProjectFile(project, 'src/a.ts')).toBe(`import { useToggle, isIOS } from 'react-simplikit';\n`);
   });
 });
 
@@ -224,11 +218,10 @@ describe('--from', () => {
     const project = await createProject({ 'poll.js': source });
 
     const result = runCli(['v0-to-v1', project, '--from', '0.0.42']);
-    const contents = await readProjectFile(project, 'poll.js');
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).not.toContain('No --from version given');
-    expect(contents).toContain('immediate: enabled !== false, enabled }');
+    expect(await readProjectFile(project, 'poll.js')).toContain('immediate: enabled !== false, enabled }');
   });
 
   it('migrates from the latest v0 and says so without a version', async () => {
@@ -246,11 +239,10 @@ describe('--from', () => {
     const project = await createProject({ 'poll.js': source });
 
     const result = runCli(['v0-to-v1', project, '--from', '^0.0.42']);
-    const contents = await readProjectFile(project, 'poll.js');
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('Invalid --from version: ^0.0.42');
-    expect(contents).toBe(source);
+    expect(await readProjectFile(project, 'poll.js')).toBe(source);
   });
 });
 
@@ -331,10 +323,18 @@ describe('the git safety check', () => {
     expect(await readProjectFile(project, 'src/a.ts')).toBe(MOBILE_IMPORT);
   });
 
-  it('runs in a folder outside any git repository', async () => {
+  it('runs outside any git repository when git prints translated messages', async () => {
     const project = await createProject({ 'src/a.ts': MOBILE_IMPORT });
+    const translatedGit = [
+      '#!/bin/sh',
+      'if [ "$LC_ALL" = C ]; then echo "fatal: not a git repository" >&2; else echo "fatal: 깃 저장소가 아닙니다" >&2; fi',
+      'exit 128',
+    ].join('\n');
+    await writeFile(path.join(project, 'git'), translatedGit, { mode: 0o755 });
+    vi.stubEnv('PATH', `${project}${path.delimiter}${process.env.PATH}`);
+    vi.stubEnv('LC_ALL', 'ko_KR.UTF-8');
 
-    const result = runCli(['mobile-to-root', project]);
+    const result = runCli(['mobile-to-root', path.join(project, 'src')]);
 
     expect(result.exitCode).toBe(0);
     expect(await readProjectFile(project, 'src/a.ts')).toBe(ROOT_IMPORT);

@@ -9,7 +9,7 @@ export type Span = {
   end: number;
 };
 
-export type Comment = Span & {
+type Comment = Span & {
   type: string;
 };
 
