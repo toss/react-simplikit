@@ -90,9 +90,9 @@ function ChatInput() {
 }
 ```
 
-### With Safe Area
+### Extra Space Above the Keyboard
 
-For devices with home indicators (like iPhone), you can add a safe area offset:
+`safeAreaBottom` moves the element further up while the keyboard is open. It has no effect while the keyboard is hidden, so use [useSafeAreaInset](/hooks/useSafeAreaInset) to keep the element clear of the home indicator.
 
 ```tsx
 import { useAvoidKeyboard } from 'react-simplikit';

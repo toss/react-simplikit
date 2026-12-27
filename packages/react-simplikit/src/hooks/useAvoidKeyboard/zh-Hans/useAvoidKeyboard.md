@@ -23,7 +23,7 @@ function useAvoidKeyboard(
       required: false,
       defaultValue: '0',
       description:
-        '键盘隐藏时的基础底部偏移量（像素）。用于考虑 iPhone 主页指示器区域。',
+        '键盘打开时，元素额外向上移动的距离（像素）。键盘隐藏时不起作用。',
     },
     {
       name: 'options.transitionDurationMs',
@@ -89,7 +89,7 @@ function FixedBottomCTA() {
 ```
 
 ```tsx
-// With safe area bottom offset (e.g., for iPhone home indicator)
+// 键盘打开时，让元素再向上移动 34px
 function FixedBottomCTA() {
   const { style } = useAvoidKeyboard({ safeAreaBottom: 34 });
 

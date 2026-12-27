@@ -90,9 +90,9 @@ function ChatInput() {
 }
 ```
 
-### セーフエリアへの対応
+### キーボードの上に余白を追加する
 
-ホームインジケーターを備えた端末（iPhone など）では、セーフエリアのオフセットを追加できます。
+`safeAreaBottom` を指定すると、キーボードが開いている間、要素をさらに上へ移動できます。キーボードが非表示のときは適用されないため、要素がホームインジケーターと重ならないようにするには [useSafeAreaInset](/ja/hooks/useSafeAreaInset) を使用してください。
 
 ```tsx
 import { useAvoidKeyboard } from 'react-simplikit';

@@ -90,9 +90,9 @@ function ChatInput() {
 }
 ```
 
-### 配合安全区域
+### 在键盘上方增加间距
 
-对于带主屏幕指示条的设备（比如 iPhone），你可以加上安全区域的偏移量：
+键盘打开时，`safeAreaBottom` 会让元素再向上移动指定的距离。键盘隐藏时它不起作用，因此如果要让元素避开主屏幕指示条，请使用 [useSafeAreaInset](/zh-Hans/hooks/useSafeAreaInset)。
 
 ```tsx
 import { useAvoidKeyboard } from 'react-simplikit';

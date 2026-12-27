@@ -90,9 +90,9 @@ function ChatInput() {
 }
 ```
 
-### Con área segura
+### Espacio adicional sobre el teclado
 
-En los dispositivos con indicador de inicio (como el iPhone), puedes añadir un margen para el área segura.
+`safeAreaBottom` desplaza el elemento más hacia arriba mientras el teclado está abierto. No tiene efecto cuando el teclado está oculto, así que usa [useSafeAreaInset](/es/hooks/useSafeAreaInset) para que el elemento no quede debajo del indicador de inicio.
 
 ```tsx
 import { useAvoidKeyboard } from 'react-simplikit';

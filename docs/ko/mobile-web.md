@@ -90,9 +90,9 @@ function ChatInput() {
 }
 ```
 
-### Safe Area 적용
+### 키보드 위에 여백 추가하기
 
-iPhone처럼 홈 인디케이터가 있는 기기에서는 Safe Area(안전 영역) 오프셋을 추가할 수 있어요.
+`safeAreaBottom`을 사용하면 키보드가 열렸을 때 지정한 값만큼 요소를 더 위로 이동할 수 있어요. 키보드가 닫혀 있을 때는 적용되지 않으므로 요소가 홈 인디케이터와 겹치지 않게 하려면 [useSafeAreaInset](/ko/hooks/useSafeAreaInset)을 사용해 주세요.
 
 ```tsx
 import { useAvoidKeyboard } from 'react-simplikit';

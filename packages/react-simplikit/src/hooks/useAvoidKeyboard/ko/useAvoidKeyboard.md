@@ -23,7 +23,7 @@ function useAvoidKeyboard(
       required: false,
       defaultValue: '0',
       description:
-        '키보드가 숨겨져 있을 때 기본 하단 오프셋(px)이에요. iPhone의 홈 인디케이터 영역을 고려할 때 유용해요.',
+        '키보드가 열렸을 때 요소를 추가로 올리는 거리(px)예요. 키보드가 닫혀 있을 때는 적용되지 않아요.',
     },
     {
       name: 'options.transitionDurationMs',
@@ -90,7 +90,7 @@ function FixedBottomCTA() {
 ```
 
 ```tsx
-// iPhone 홈 인디케이터 오프셋을 포함한 예시
+// 키보드가 열렸을 때 요소를 34px 더 위로 이동하는 예시
 function FixedBottomCTA() {
   const { style } = useAvoidKeyboard({ safeAreaBottom: 34 });
 
