@@ -33,9 +33,14 @@ function isStable(context: Context, path: ASTPath, node: Node): boolean {
   }
 
   const init = initOf(context, path, node);
-  const call = init !== undefined && unwrap(init.node);
 
-  if (init === undefined || !j.CallExpression.check(call)) {
+  if (init === undefined) {
+    return false;
+  }
+
+  const call = unwrap(init.node);
+
+  if (!j.CallExpression.check(call)) {
     return false;
   }
 
@@ -144,7 +149,7 @@ function importEffect({ root, eol, text, hasKey, insertAt }: Context) {
 
   const [required] = root
     .find(j.VariableDeclarator, { init: { callee: { name: 'require' }, arguments: [{ value: 'react' }] } })
-    .filter(path => j.Program.check(path.parent.parent.node))
+    .filter(({ parent }) => j.Program.check(parent.parent.node))
     .nodes();
 
   if (required === undefined) {
@@ -210,29 +215,31 @@ export function keepImmediateOnCallbackChange(
   context.effectName ||= importEffect(context);
 
   const indent = code.slice(code.lastIndexOf('\n', outer.start) + 1, outer.start).replace(/\S.*/, '');
-  const keepsCallback = j.Identifier.check(callback) && !isTypeScript;
-  let name = keepsCallback ? callback.name : 'handleVisibilityChange';
 
-  for (let count = 2; !keepsCallback && usedNames.has(name); count++) {
+  function callsWith(name: string) {
+    return [
+      `${text(path.node.callee)}(${name});`,
+      `${context.effectName}(() => {`,
+      `  ${name}(document.visibilityState);`,
+      `}, [${name}]);`,
+    ].join(`${eol}${indent}`);
+  }
+
+  if (j.Identifier.check(callback) && !isTypeScript) {
+    replace(outer.start, outer.end, callsWith(callback.name));
+    return;
+  }
+
+  let name = 'handleVisibilityChange';
+
+  for (let count = 2; usedNames.has(name); count++) {
     name = `handleVisibilityChange${count}`;
   }
 
   usedNames.add(name);
 
-  const calls = [
-    `${text(path.node.callee)}(${name});`,
-    `${context.effectName}(() => {`,
-    `  ${name}(document.visibilityState);`,
-    `}, [${name}]);`,
-  ].join(`${eol}${indent}`);
-
-  if (keepsCallback) {
-    replace(outer.start, outer.end, calls);
-    return;
-  }
-
   const type = isTypeScript ? ': (state: DocumentVisibilityState) => void' : '';
 
   replace(outer.start, start, `const ${name}${type} = `);
-  replace(end, outer.end, `;${eol}${indent}${calls}`);
+  replace(end, outer.end, `;${eol}${indent}${callsWith(name)}`);
 }
