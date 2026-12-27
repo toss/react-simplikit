@@ -69,11 +69,11 @@ Las versiones anteriores a la 0.4.1 ejecutan los siguientes callbacks más veces
 | `useIntersectionObserver` con un objeto de opciones creado durante el renderizado | anteriores a 0.3.0  | después de cada renderizado mientras el elemento es visible | cuando cambia la visibilidad o el valor de una opción |
 | La ejecución de `immediate` en `useVisibilityEvent`                               | anteriores a 0.4.1  | cada vez que cambia el callback                             | una vez al montar                                     |
 
-Si volver a ejecutar el callback no cambia nada, el codemod no añade código a esa llamada. Las llamadas a las que no puede añadirlo aparecen en una línea `REP`.
+El codemod no añade código a una llamada a `useIntersectionObserver` o `useVisibilityEvent` si volver a ejecutar el callback no cambia nada. Las llamadas a las que no puede añadirlo aparecen en una línea `REP`.
 
 ## 3. Qué revisar a mano
 
-Con estos cambios el código sigue igual pero se comporta de otra forma, así que ningún codemod puede hacerlos por ti.
+Con estos cambios el código sigue igual pero se comporta de otra forma, así que ningún codemod puede hacerlos por ti. Los cambios que indican una versión de v0 solo se aplican si actualizas desde una versión anterior a esa.
 
 ### Los Hooks del navegador empiezan con un valor fijo
 
@@ -89,7 +89,7 @@ Con estos cambios el código sigue igual pero se comporta de otra forma, así qu
 
 ### `useStorageState` valida los valores JSON
 
-Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado.
+Sin `serializer` ni `deserializer`, asignar un valor que JSON no puede representar, como un `Date`, un `Map`, `NaN` o un objeto que contiene una función, ahora lanza un error con su ruta. `defaultValue` se valida de la misma forma al montar, incluso cuando el almacenamiento ya tiene un valor. Guarda esos valores pasando `serializer` y `deserializer` juntos: los dos deben pasarse a la vez, y si pasas solo uno, es un error de tipos y en tiempo de ejecución se ignora. El tipo del estado ahora es `T` en lugar de `Serializable<T>`, así que, con `defaultValue: null`, el estado de `useStorageState<string | null>` tiene el tipo `string | null` donde antes tenía `string`. `refresh` ahora vuelve a deserializar el valor aunque la cadena guardada no haya cambiado. Antes de la 0.4.2, también volvía a escribir el valor actual en el almacenamiento, por lo que `defaultValue` quedaba guardado en una clave que no tenía ningún valor. Ahora solo lee.
 
 Cuando el argumento de tipo contiene un tipo que JSON no puede representar, como `Date`, o un tipo declarado en otro archivo, el codemod mantiene el comportamiento de v0 pasando `JSON.stringify` y `JSON.parse` como `serializer` y `deserializer`. Revisa a mano las llamadas sin argumento de tipo y las que puedan guardar `NaN`.
 
@@ -97,9 +97,35 @@ Cuando el argumento de tipo contiene un tipo que JSON no puede representar, como
 
 Ahora el callback se ejecuta una vez justo después de suscribirte. Pasa `immediate: false` para mantener el comportamiento de v0. El codemod muestra una línea `REP` por cada llamada que no define `immediate`; deja la llamada como está si quieres el nuevo comportamiento.
 
-### `useDebouncedCallback` y `useThrottledCallback` ejecutan también los valores repetidos
+### `useDebouncedCallback` y `useThrottledCallback` ejecutan el callback también con valores repetidos
 
-Ya no omiten una llamada que repite el último valor que reenviaron. Un setter de estado como `setQuery` termina en el mismo estado, pero una función con efectos secundarios, como enviar un log o una petición, ahora se vuelve a ejecutar con el mismo valor. Si dependías de esa omisión, compara el valor dentro de esa función.
+Ya no omiten una llamada que repite el último valor que transmitieron al callback. Un setter de estado como `setQuery` termina en el mismo estado, pero una función con efectos secundarios, como enviar un log o una petición, ahora se vuelve a ejecutar con el mismo valor. Si dependías de esa omisión, compara el valor dentro de esa función.
+
+### Los Hooks de throttle y debounce usan un solo temporizador para las llamadas seguidas
+
+Antes de la 0.3.0, estos Hooks ejecutaban el callback en momentos distintos a los de v1 cuando las llamadas continuaban.
+
+| Hook                                                       | Antes de 0.3.0                        | v1                                                         |
+| ---------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
+| `useThrottle` y `useThrottledCallback` solo con `trailing` | una vez, cuando cesan las llamadas    | una vez cada `throttleMs` mientras continúan las llamadas  |
+| `useThrottledCallback` con `leading`                       | en cada llamada con un valor distinto | como máximo una vez cada `throttleMs`                      |
+| `useDebouncedCallback` con `leading`                       | en cada llamada con un valor distinto | en la primera llamada y otra vez cuando cesan las llamadas |
+
+`useDebouncedCallback` y `useThrottledCallback` ahora también cancelan una llamada pendiente cuando cambian `debounceMs`, `throttleMs`, `leading` o `trailing`.
+
+### `useOutsideClickEffect` ignora el clic que renderiza el elemento
+
+Antes de la 0.4.2, el clic que abría un popup también podía ejecutar el callback y cerrar el popup de inmediato. Ahora los clics se ignoran hasta que se ejecuta un `setTimeout` de 0 después de que aparece el elemento, así que en las pruebas espera a ese temporizador antes de hacer clic fuera.
+
+Un clic en un elemento interior que se elimina a sí mismo, como un botón de borrar, tampoco cuenta ya como un clic exterior.
+
+### `useControlledState` llama a `onChange` después de la actualización
+
+Antes de la 0.3.1, sin `value`, `onChange` se ejecutaba dentro de cada llamada al setter. Ahora se ejecuta una sola vez después de que el estado se actualiza, con el valor final. No se ejecuta si ese valor no ha cambiado o si el componente se desmonta en la misma actualización. Sin `value`, si pasas una función al setter varias veces en el mismo evento, las actualizaciones ahora también se acumulan, así que llamar dos veces a `setCount(count => count + 1)` suma 2 en lugar de 1.
+
+### `useMap` y `useSet` omiten las actualizaciones que no cambian nada
+
+Asignar a una clave el valor que ya tiene, añadir un valor que el conjunto ya contiene o eliminar uno que no existe ya no provoca un nuevo renderizado. Si mutas un objeto guardado y vuelves a asignarlo, pasa un objeto nuevo. Antes de la 0.4.2, `reset` volvía al primer valor inicial. Ahora usa el más reciente.
 
 ### `usePrevious` compara con `Object.is`
 
@@ -108,6 +134,10 @@ La comparación predeterminada de `usePrevious` ahora es `Object.is` en lugar de
 ### `useGeolocation` reinicia un seguimiento manual cuando cambian las opciones
 
 Un seguimiento iniciado con `startTracking()` ahora se reinicia cuando cambian `enableHighAccuracy`, `maximumAge` o `timeout`, como ya hacía `mountBehavior: 'watch'`.
+
+### `useImpressionRef` e `ImpressionArea` retrasan el aviso del fin de una impresión breve
+
+Antes de la 0.3.0, si un elemento dejaba de verse antes de que pasara `timeThresholdMs` desde que apareció, `onImpressionEnd` se llamaba de inmediato. Ahora se llama cuando pasa `timeThresholdMs` desde que el elemento deja de verse. Si el elemento vuelve a verse antes, no se avisa ni del fin ni de un nuevo inicio, así que los registros de impresiones pueden contener menos eventos.
 
 ### `useImpressionRef` e `ImpressionArea` avisan de un nuevo inicio cuando los efectos se vuelven a ejecutar
 
