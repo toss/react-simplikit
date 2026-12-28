@@ -1,10 +1,15 @@
-import { act, StrictMode } from 'react';
+import { act, createElement, type ExoticComponent, type ReactNode, StrictMode } from 'react';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
 import { CustomGeoLocationError, useGeolocation } from './useGeolocation.ts';
+
+type ActivityProps = { mode: 'visible' | 'hidden'; children?: ReactNode };
+
+// react-dom 19.1 already renders Activity, but `react` exports the component only from 19.2.
+const Activity = Symbol.for('react.activity') as unknown as ExoticComponent<ActivityProps>;
 
 const mockGeolocation = {
   getCurrentPosition: vi.fn(),
@@ -480,6 +485,40 @@ describe('useGeolocation', () => {
     expect(mockGeolocation.clearWatch).toHaveBeenCalledTimes(1);
     expect(mockGeolocation.clearWatch).toHaveBeenCalledWith(1);
   });
+
+  it.each([true, false])(
+    'should report that tracking stopped after Activity hides the component (position received: %s)',
+    async hasPosition => {
+      mockGeolocation.watchPosition.mockReturnValue(123);
+      let mode: ActivityProps['mode'] = 'visible';
+      const { result, rerender } = renderHook(() => useGeolocation(), {
+        wrapper: ({ children }) => createElement(Activity, { mode }, children),
+      });
+
+      await act(async () => {
+        result.current.startTracking();
+      });
+
+      if (hasPosition) {
+        await act(async () => {
+          mockGeolocation.watchPosition.mock.calls[0][0](mockPosition);
+        });
+      }
+
+      expect(result.current.isTracking).toBe(hasPosition);
+      expect(result.current.loading).toBe(!hasPosition);
+
+      mode = 'hidden';
+      rerender();
+      mode = 'visible';
+      rerender();
+
+      expect(mockGeolocation.clearWatch).toHaveBeenCalledWith(123);
+      expect(mockGeolocation.watchPosition).toHaveBeenCalledTimes(1);
+      expect(result.current.isTracking).toBe(false);
+      expect(result.current.loading).toBe(false);
+    }
+  );
 
   it('should clean up watchPosition when component unmounts', async () => {
     mockGeolocation.watchPosition.mockReturnValue(123);

@@ -242,13 +242,17 @@ export function useGeolocation(options?: GeolocationOptions) {
   }, [options?.mountBehavior, getCurrentPosition, startTracking]);
 
   // A cleanup in the effect above would stop a running watch when a position option changes.
-  useEffect(function clearWatchOnUnmount() {
-    return () => {
-      clearWatchRef.current?.();
-      // StrictMode runs the effects again with the same refs.
-      appliedMountBehaviorRef.current = undefined;
-    };
-  }, []);
+  useEffect(
+    function clearWatchOnUnmount() {
+      return () => {
+        // Activity keeps the state while it hides the component.
+        stopTracking();
+        // StrictMode runs the effects again with the same refs.
+        appliedMountBehaviorRef.current = undefined;
+      };
+    },
+    [stopTracking]
+  );
 
   return {
     ...state,
