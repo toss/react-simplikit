@@ -31,6 +31,16 @@ describe('mergeProps', () => {
     expect(props).toHaveProperty('className', 'one two');
   });
 
+  it('should skip falsy classNames from conditional expressions', () => {
+    const isActive = false as boolean;
+
+    expect(mergeProps({ className: 'one' }, { className: isActive && 'active' })).toEqual({ className: 'one' });
+    expect(mergeProps({ className: isActive && 'active' }, { className: 'one' })).toEqual({ className: 'one' });
+    expect(mergeProps({ className: 'one' }, { className: null }, { className: 'two' })).toEqual({
+      className: 'one two',
+    });
+  });
+
   it('should merge styles', () => {
     const props = mergeProps({ style: { display: 'none' } }, { style: { color: 'red' } });
     expect(props).toHaveProperty('style', { display: 'none', color: 'red' });

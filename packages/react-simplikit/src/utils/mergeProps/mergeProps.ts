@@ -35,7 +35,8 @@ function pushProp(prev: BaseProps, curr: BaseProps): BaseProps {
 
     switch (key) {
       case 'className': {
-        prev[key] = [prev[key], curr[key]].join(' ').trim();
+        // `className: isActive && 'active'` passes `false`, which `join` would turn into the class name "false".
+        prev[key] = [prev[key], curr[key]].filter(Boolean).join(' ').trim();
         break;
       }
       case 'style': {
