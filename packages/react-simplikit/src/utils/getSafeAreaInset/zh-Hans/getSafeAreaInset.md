@@ -10,6 +10,8 @@
 - **bottom**：Face ID 设备上的主屏幕指示条
 - **left/right**：横屏模式下的屏幕圆角
 
+如果 viewport meta 标签中没有 `viewport-fit=cover`，这些内边距通常为 0。
+
 典型值（配备 Face ID 的 iPhone，竖屏模式）：
 
 - top：47-59px（刘海/灵动岛）

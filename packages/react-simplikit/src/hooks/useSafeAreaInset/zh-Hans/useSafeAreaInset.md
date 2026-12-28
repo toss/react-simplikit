@@ -8,6 +8,8 @@
 - **底部**：Face ID 设备上的主页指示条
 - **左侧/右侧**：横屏模式下屏幕的圆角
 
+如果 viewport meta 标签中没有 `viewport-fit=cover`，这些内边距通常为 0。
+
 ## 接口
 
 ```ts

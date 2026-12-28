@@ -11,6 +11,8 @@ CSS の `env(safe-area-inset-*)` の値を取得します。
 - **bottom**: Face ID 搭載デバイスのホームインジケーター
 - **left/right**: 横向き表示での画面の丸い角
 
+viewport メタタグに `viewport-fit=cover` が含まれていない場合、インセットは通常 0 になります。
+
 一般的な値（Face ID 搭載の iPhone、縦向き表示）：
 
 - top: 47-59px（ノッチ／Dynamic Island）

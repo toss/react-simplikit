@@ -8,6 +8,8 @@ Safe Area Inset은 디바이스별 UI 요소를 반영해요.
 - **bottom**: Face ID 디바이스의 홈 인디케이터
 - **left/right**: 가로 모드의 둥근 모서리
 
+viewport 메타 태그에 `viewport-fit=cover`가 없으면 Safe Area Inset은 보통 0이에요.
+
 ## 인터페이스
 
 ```ts

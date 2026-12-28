@@ -14,6 +14,8 @@ import { isServer } from '../../utils/isServer/index.ts';
  * - **bottom**: Home indicator on Face ID devices
  * - **left/right**: Rounded corners in landscape mode
  *
+ * The insets are usually 0 unless the viewport meta tag includes `viewport-fit=cover`.
+ *
  * @returns {SafeAreaInset} An object containing safe area insets for all four sides.
  * - top `number` - Top safe area inset in pixels. Accounts for the notch, Dynamic Island, or status bar;
  * - bottom `number` - Bottom safe area inset in pixels. Accounts for the home indicator on Face ID devices;
