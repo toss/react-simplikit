@@ -69,15 +69,11 @@ function useVisualViewport(): { viewport: VisualViewportState | null };
 function CustomLayout() {
   const { viewport } = useVisualViewport();
 
-  // 必ず最初に null かどうかを確認します
-  if (!viewport) {
-    return <div>Visual Viewport not supported</div>;
-  }
-
-  const { width, height, offsetTop, scale } = viewport;
+  // 最初のレンダリングでも `viewport` は null なので、デフォルトのレイアウトを表示します
+  const height = viewport?.height ?? '100vh';
 
   // ユーザーがズームインしたときにフローティング UI を非表示にします
-  const showFloatingUI = scale <= 1.3;
+  const showFloatingUI = viewport === null || viewport.scale <= 1.3;
 
   return (
     <div style={{ height }}>
@@ -101,7 +97,7 @@ if (viewport && viewport.scale > 1.3) {
 ## 注意点
 
 - **SSR の安全性**：サーバー、クライアントの最初のレンダリング、Visual Viewport API 非対応のブラウザーでは、`viewport` は `null` です。マウント後に同期します。プロパティを読み取る前に、必ず `null` かどうかを確認してください。
-- **ブラウザーの対応**：Visual Viewport API は、モダンなモバイルブラウザーで利用できます。API がない環境では、このフックは `null` を返します。
+- **ブラウザーの対応**：Visual Viewport API は、モダンなモバイルブラウザーで利用できます。API がない環境では、`viewport` は `null` です。
 - **パフォーマンス**：更新を React の `startTransition` でラップするため、ビューポートの変化が緊急のレンダリングを妨げません。
 - **よりシンプルな代替手段**：キーボードの高さだけが必要な場合は、よりシンプルな API の `useKeyboardHeight()` を使ってください。
 - **ユースケース**：キーボードの検出、ピンチズームへの対応、ビューポートに応じたレイアウトの構築、ズーム倍率に応じた UI の表示切り替え。

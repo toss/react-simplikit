@@ -56,15 +56,11 @@ type VisualViewportState = {
  * function CustomLayout() {
  *   const { viewport } = useVisualViewport();
  *
- *   // Always check for null first
- *   if (!viewport) {
- *     return <div>Visual Viewport not supported</div>;
- *   }
- *
- *   const { width, height, offsetTop, scale } = viewport;
+ *   // `viewport` is null on the first render too, so render a default layout
+ *   const height = viewport?.height ?? '100vh';
  *
  *   // Hide floating UI when user zooms in
- *   const showFloatingUI = scale <= 1.3;
+ *   const showFloatingUI = viewport === null || viewport.scale <= 1.3;
  *
  *   return (
  *     <div style={{ height }}>
@@ -84,7 +80,7 @@ type VisualViewportState = {
  *
  * @remarks
  * - **SSR safety**: `viewport` is `null` on the server, on the first client render, and in browsers without the Visual Viewport API. It syncs after mount. Always check for `null` before reading its properties.
- * - **Browser support**: The Visual Viewport API is supported in modern mobile browsers. Where it is missing the hook returns `null`.
+ * - **Browser support**: The Visual Viewport API is supported in modern mobile browsers. Where it is missing, `viewport` is `null`.
  * - **Performance**: Updates are wrapped in React's `startTransition` so viewport changes do not block urgent rendering.
  * - **Simpler alternative**: If you only need the keyboard height, use `useKeyboardHeight()` for a simpler API.
  * - **Use cases**: Detecting the keyboard, reacting to pinch-zoom gestures, building viewport-aware layouts, and showing or hiding UI by zoom level.

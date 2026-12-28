@@ -67,15 +67,11 @@ function useVisualViewport(): { viewport: VisualViewportState | null };
 function CustomLayout() {
   const { viewport } = useVisualViewport();
 
-  // 항상 null부터 확인해요
-  if (!viewport) {
-    return <div>Visual Viewport not supported</div>;
-  }
-
-  const { width, height, offsetTop, scale } = viewport;
+  // 첫 렌더링에서도 `viewport`는 null이므로 기본 레이아웃을 렌더링해요
+  const height = viewport?.height ?? '100vh';
 
   // 사용자가 확대하면 플로팅 UI를 숨겨요
-  const showFloatingUI = scale <= 1.3;
+  const showFloatingUI = viewport === null || viewport.scale <= 1.3;
 
   return (
     <div style={{ height }}>
@@ -99,7 +95,7 @@ if (viewport && viewport.scale > 1.3) {
 ## 참고사항
 
 - **SSR 안전성**: `viewport`는 서버, 클라이언트의 첫 렌더링, Visual Viewport API를 지원하지 않는 브라우저에서 `null`이에요. 마운트된 뒤 동기화돼요. `viewport`의 속성을 읽기 전에 항상 `null`인지 확인하세요.
-- **브라우저 지원**: 최신 모바일 브라우저는 Visual Viewport API를 지원해요. 지원하지 않는 환경에서는 훅이 `null`을 반환해요.
+- **브라우저 지원**: 최신 모바일 브라우저는 Visual Viewport API를 지원해요. 지원하지 않는 환경에서는 `viewport`가 `null`이에요.
 - **성능**: 업데이트를 리액트의 `startTransition`으로 감싸서 뷰포트가 바뀌어도 긴급한 렌더링을 막지 않아요.
 - **더 간단한 대안**: 키보드 높이만 필요하다면 더 간단한 API인 `useKeyboardHeight()`를 사용하세요.
 - **사용 사례**: 키보드 표시 감지, 핀치 줌 제스처 대응, 뷰포트에 맞춘 레이아웃 구성, 줌 레벨에 따른 UI 표시·숨김에 쓸 수 있어요.
