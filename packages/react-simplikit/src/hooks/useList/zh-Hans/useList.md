@@ -49,7 +49,8 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       name: 'actions.removeAt',
       type: '(index: number) => void',
       required: false,
-      description: '移除指定索引处的值。',
+      description:
+        '移除指定索引处的值。负索引从末尾倒数。非整数索引和超出范围的索引会被忽略。',
     },
     {
       name: 'actions.setAll',

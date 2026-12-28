@@ -209,6 +209,36 @@ describe('useList', () => {
     expect(result.current[0]).toEqual(['a', 'b']);
   });
 
+  it.each([
+    { index: -1, expected: ['a', 'b'] },
+    { index: -3, expected: ['b', 'c'] },
+  ])('should count a negative index ($index) from the end in removeAt', async ({ index, expected }) => {
+    const { result, rerender } = await renderHookSSR(() => useList(['a', 'b', 'c']));
+    const [, actions] = result.current;
+
+    await act(async () => {
+      actions.removeAt(index);
+      rerender();
+    });
+
+    expect(result.current[0]).toEqual(expected);
+  });
+
+  it.each([-4, 3, 1.5, -1.5, NaN, Infinity, -Infinity])(
+    'should leave the list unchanged when removeAt gets the index %s',
+    async index => {
+      const { result, rerender } = await renderHookSSR(() => useList(['a', 'b', 'c']));
+      const [initialList, actions] = result.current;
+
+      await act(async () => {
+        actions.removeAt(index);
+        rerender();
+      });
+
+      expect(result.current[0]).toBe(initialList);
+    }
+  );
+
   it('should replace all values with setAll', async () => {
     const { result, rerender } = await renderHookSSR(() => useList(['a', 'b']));
     const [, actions] = result.current;

@@ -28,7 +28,7 @@ type UseListReturn<T> = [ReadonlyArray<T>, ListActions<T>];
  * - actions.push `(value: T) => void` - Appends a value to the end of the list;
  * - actions.insertAt `(index: number, value: T) => void` - Inserts a value at the specified index;
  * - actions.updateAt `(index: number, value: T) => void` - Updates the value at the specified index. A negative index counts back from the end. An index that is not an integer or is still below 0 after counting is ignored. Setting an index greater than the list length leaves empty slots in between;
- * - actions.removeAt `(index: number) => void` - Removes the value at the specified index;
+ * - actions.removeAt `(index: number) => void` - Removes the value at the specified index. A negative index counts back from the end. An index that is not an integer or is outside the list is ignored;
  * - actions.setAll `(values: readonly T[]) => void` - Replaces the entire list with a new array;
  * - actions.reset `() => void` - Resets the list to its initial state;
  *
@@ -91,8 +91,12 @@ export function useList<T>(initialValue: readonly T[] = []): UseListReturn<T> {
   const removeAt = usePreservedCallback({
     callback: (index: number) => {
       setList(prev => {
+        const target = index < 0 ? prev.length + index : index;
+        if (!Number.isInteger(target) || target < 0 || target >= prev.length) {
+          return prev;
+        }
         const next = [...prev];
-        next.splice(index, 1);
+        next.splice(target, 1);
         return next;
       });
     },
