@@ -74,6 +74,21 @@ describe('useThrottledCallback', () => {
     expect(callback).toBeCalledTimes(2);
   });
 
+  it('keeps a call made inside the callback pending', () => {
+    const callback = vi.fn((value: string) => {
+      if (value === 'first') {
+        result.current('second');
+      }
+    });
+    const { result } = renderHookSSR(() => useThrottledCallback({ callback, throttleMs: 100 }));
+
+    result.current('first');
+    expect(callback.mock.calls).toEqual([['first']]);
+
+    vi.advanceTimersByTime(100);
+    expect(callback.mock.calls).toEqual([['first'], ['second']]);
+  });
+
   it('should cleanup on unmount', async () => {
     const callback = vi.fn();
     const { result, unmount } = await renderHookSSR(() =>

@@ -31,18 +31,21 @@ export function debounce<F extends (...args: CallerTypedArgs) => void>(
 
   const invoke = () => {
     if (pendingArgs !== null) {
-      func.apply(pendingThis, pendingArgs);
+      const thisArg = pendingThis;
+      const args = pendingArgs;
+      // Cleared first, so that a call made inside `func` stays pending.
       pendingThis = undefined;
       pendingArgs = null;
+      func.apply(thisArg, args);
     }
   };
 
   const onTimerEnd = () => {
     if (trailing) {
       invoke();
+    } else {
+      cancel();
     }
-
-    cancel();
   };
 
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
