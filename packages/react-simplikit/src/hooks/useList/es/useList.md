@@ -50,7 +50,8 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       name: 'actions.removeAt',
       type: '(index: number) => void',
       required: false,
-      description: 'Elimina el valor en el índice especificado.',
+      description:
+        'Elimina el valor en el índice especificado. Un índice negativo cuenta desde el final. Se ignoran los índices no enteros y los índices fuera de rango.',
     },
     {
       name: 'actions.setAll',

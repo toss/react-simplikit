@@ -49,7 +49,8 @@ function useList<T>(initialValue: readonly T[] = []): UseListReturn<T>;
       name: 'actions.removeAt',
       type: '(index: number) => void',
       required: false,
-      description: '지정한 인덱스의 값을 제거해요.',
+      description:
+        '지정한 인덱스의 값을 제거해요. 음수 인덱스는 리스트의 끝에서부터 세어요. 인덱스가 정수가 아니거나 범위를 벗어나면 무시해요.',
     },
     {
       name: 'actions.setAll',
