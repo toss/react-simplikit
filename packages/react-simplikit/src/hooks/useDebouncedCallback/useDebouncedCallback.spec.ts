@@ -192,6 +192,28 @@ describe('useDebouncedCallback', () => {
     expect(callback.mock.calls).toEqual([['next']]);
   });
 
+  it.each([
+    { leading: false, trailing: true },
+    { leading: true, trailing: true },
+  ])('keeps a call made inside the callback pending with %o', options => {
+    const callback = vi.fn((value: string) => {
+      if (value === 'first') {
+        result.current('second');
+      }
+    });
+    const { result } = renderHookSSR(() => useDebouncedCallback({ callback, debounceMs: 100, ...options }));
+
+    result.current('first');
+    vi.advanceTimersByTime(options.leading ? 0 : 100);
+    expect(callback.mock.calls).toEqual([['first']]);
+
+    vi.advanceTimersByTime(99);
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1);
+    expect(callback.mock.calls).toEqual([['first'], ['second']]);
+  });
+
   it('runs the latest callback without changing the returned function', () => {
     const first = vi.fn();
     const second = vi.fn();
