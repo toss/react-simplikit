@@ -43,6 +43,7 @@ Backticks in this table mark catalog entries only.
 | Click / tap outside a trigger and its menu sharing one ref          | `useOutsideClickRef`                     |
 | Long press / double click                                           | `useLongPress` / `useDoubleClick`        |
 | Element enters or leaves the viewport                               | `useIntersectionObserver`                |
+| Element changes size (measure width / height)                       | `useResizeObserver`                      |
 | How long an element stayed visible (impression tracking)            | `useImpressionRef` / `ImpressionArea`    |
 | React to tab / page visibility changes with a callback              | `usePageVisibilityEffect`                |
 | Read the current tab / page visibility as state                     | `usePageVisibility`                      |
@@ -108,6 +109,7 @@ Backticks in this table mark catalog entries only.
 | [`usePreservedReference`](references/usePreservedReference.md) | `usePreservedReference` is a React hook that helps maintain the reference of a value when it hasn't changed, while ensuring you can safely use the latest state. |
 | [`usePrevious`](references/usePrevious.md) | `usePrevious` is a React hook that returns the previous value of the input state. |
 | [`useRefEffect`](references/useRefEffect.md) | `useRefEffect` is a React hook that helps you set a reference to a specific DOM element and execute a callback whenever the element changes. |
+| [`useResizeObserver`](references/useResizeObserver.md) | `useResizeObserver` is a React hook that detects size changes of a specific DOM element. |
 | [`useSafeAreaInset`](references/useSafeAreaInset.md) | `useSafeAreaInset` is a React hook that tracks safe area inset changes. |
 | [`useScrollDirection`](references/useScrollDirection.md) | `useScrollDirection` is a React hook that detects scroll direction. |
 | [`useSet`](references/useSet.md) | A React hook that manages a Set as state. |

@@ -43,6 +43,7 @@ Backticks in this table mark catalog entries only.
 | Click / tap outside a trigger and its menu sharing one ref          | `useOutsideClickRef`                     |
 | Long press / double click                                           | `useLongPress` / `useDoubleClick`        |
 | Element enters or leaves the viewport                               | `useIntersectionObserver`                |
+| Element changes size (measure width / height)                       | `useResizeObserver`                      |
 | How long an element stayed visible (impression tracking)            | `useImpressionRef` / `ImpressionArea`    |
 | React to tab / page visibility changes with a callback              | `usePageVisibilityEffect`                |
 | Read the current tab / page visibility as state                     | `usePageVisibility`                      |

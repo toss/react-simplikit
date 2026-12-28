@@ -42,6 +42,7 @@ export { usePreservedCallback } from './hooks/usePreservedCallback/index.ts';
 export { usePreservedReference } from './hooks/usePreservedReference/index.ts';
 export { usePrevious } from './hooks/usePrevious/index.ts';
 export { useRefEffect } from './hooks/useRefEffect/index.ts';
+export { useResizeObserver, type UseResizeObserverOptions } from './hooks/useResizeObserver/index.ts';
 export { useSafeAreaInset } from './hooks/useSafeAreaInset/index.ts';
 export { useScrollDirection } from './hooks/useScrollDirection/index.ts';
 export { useSet } from './hooks/useSet/index.ts';
