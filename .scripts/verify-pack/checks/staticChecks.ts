@@ -57,6 +57,11 @@ export function checkExportsExist(extractedDir: string): string[] {
   return uniqueDeclared.filter(declaredPath => !fs.existsSync(path.join(extractedDir, declaredPath)));
 }
 
+// npm only adds the LICENSE of the package folder itself, never the one at the monorepo root.
+export function checkLicense(extractedDir: string): string[] {
+  return fs.existsSync(path.join(extractedDir, 'LICENSE')) ? [] : ['LICENSE is missing from the tarball'];
+}
+
 // `??` would leave a blank entry when the process dies without writing to stdout
 // (internal crash, signal kill) — stderr or the error's own message is the only
 // diagnostic left in that case, so fall through to whichever is non-empty.
