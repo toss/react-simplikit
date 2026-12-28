@@ -512,6 +512,26 @@ describe('useLongPress', () => {
     expect(callbacks.onClick).not.toHaveBeenCalled();
   });
 
+  it('keeps a touch long press active when the browser fires mouseleave', async () => {
+    const callbacks = createCallbacks();
+    const { getByRole } = render(<PressTarget {...callbacks} />);
+    const button = getByRole('button');
+
+    fireEvent.touchStart(button, { touches: [{ clientX: 0, clientY: 0 }] });
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.mouseLeave(button);
+
+    expect(callbacks.onLongPress).toHaveBeenCalledTimes(1);
+    expect(callbacks.onLongPressEnd).not.toHaveBeenCalled();
+
+    fireEvent.touchEnd(button);
+
+    expect(callbacks.onLongPressEnd).toHaveBeenCalledTimes(1);
+    expect(callbacks.onClick).not.toHaveBeenCalled();
+  });
+
   it('preserves the pending timer across a rerender', async () => {
     const callbacks = createCallbacks();
     const { getByRole, rerender, unmount } = render(<PressTarget {...callbacks} />);

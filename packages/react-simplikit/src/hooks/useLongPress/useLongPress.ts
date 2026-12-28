@@ -74,6 +74,7 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
 }: UseLongPressOptions<E>) {
   const timeoutRef = useRef<number | null>(null);
   const isLongPressActiveRef = useRef(false);
+  const isTouchPressRef = useRef(false);
   const initialPositionRef = useRef({ x: 0, y: 0 });
   const lastTouchTimeRef = useRef<number | null>(null);
 
@@ -138,6 +139,7 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
 
       initialPositionRef.current = position;
       isLongPressActiveRef.current = false;
+      isTouchPressRef.current = isTouchEvent(event);
 
       timeoutRef.current = window.setTimeout(() => {
         isLongPressActiveRef.current = true;
@@ -173,7 +175,8 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
 
       cancelLongPress();
 
-      if (isLongPressActiveRef.current) {
+      // Browsers can fire `mouseleave` while the finger is still down, so only the same kind of input ends the press.
+      if (isLongPressActiveRef.current && isTouchPressRef.current === isTouchEvent(event)) {
         isLongPressActiveRef.current = false;
         preservedOnLongPressEnd(event);
       }
