@@ -61,6 +61,8 @@ export function useCopyToClipboard({ resetDelayMs = 2000 }: UseCopyToClipboardOp
     return () => {
       latestCopyIdRef.current += 1;
       clearTimeout(resetTimeoutRef.current);
+      // Activity keeps the state while it hides the component.
+      setIsCopied(false);
     };
   }, []);
 
