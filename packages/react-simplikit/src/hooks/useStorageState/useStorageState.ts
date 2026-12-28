@@ -28,11 +28,24 @@ type StorageStateActions<V> = {
 
 type StorageStateResult<V> = readonly [V, StorageStateActions<V>];
 
-const listeners = new Set<() => void>();
+/** The listener of every mounted hook, with the key it reads. */
+const listeners = new Map<() => void, string>();
 
 const emitListeners = () => {
-  listeners.forEach(listener => listener());
+  listeners.forEach((_, listener) => listener());
 };
+
+/**
+ * One `window` listener serves every hook. The browser runs microtasks between separate listeners,
+ * so React would commit each hook on its own.
+ */
+function handleStorageEvent(event: StorageEvent) {
+  listeners.forEach((key, listener) => {
+    if (event.key == null || event.key === key) {
+      listener();
+    }
+  });
+}
 
 function isUpdater<V>(value: SetStateAction<V>): value is (prevState: V) => V {
   return typeof value === 'function';
@@ -202,19 +215,16 @@ export function useStorageState<T>(
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
-      listeners.add(onStoreChange);
-
-      const handler = (event: StorageEvent) => {
-        if (event.key == null || event.key === key) {
-          onStoreChange();
-        }
-      };
-
-      window.addEventListener('storage', handler);
+      if (listeners.size === 0) {
+        window.addEventListener('storage', handleStorageEvent);
+      }
+      listeners.set(onStoreChange, key);
 
       return () => {
         listeners.delete(onStoreChange);
-        window.removeEventListener('storage', handler);
+        if (listeners.size === 0) {
+          window.removeEventListener('storage', handleStorageEvent);
+        }
       };
     },
     [key]

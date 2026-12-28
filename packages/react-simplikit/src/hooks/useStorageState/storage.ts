@@ -1,3 +1,5 @@
+const TEST_KEY = '__react-simplikit-test__';
+
 export type StorageAdapter = {
   get(key: string): string | null;
 
@@ -30,8 +32,6 @@ export class MemoStorage implements StorageAdapter {
 
 export class LocalStorage implements StorageAdapter {
   public static canUse(): boolean {
-    const TEST_KEY = generateTestKey();
-
     // when user blocks cookies, LocalStorage throws an error.
     try {
       localStorage.setItem(TEST_KEY, 'test');
@@ -61,8 +61,6 @@ export class LocalStorage implements StorageAdapter {
 
 export class SessionStorage implements StorageAdapter {
   public static canUse(): boolean {
-    const TEST_KEY = generateTestKey();
-
     // when sessionStorage is not available, it throws an error.
     try {
       sessionStorage.setItem(TEST_KEY, 'test');
@@ -88,13 +86,6 @@ export class SessionStorage implements StorageAdapter {
   public clear() {
     sessionStorage.clear();
   }
-}
-
-function generateTestKey() {
-  return new Array(4)
-    .fill(null)
-    .map(() => Math.random().toString(36).slice(2))
-    .join('');
 }
 
 export function generateStorage(): StorageAdapter {
