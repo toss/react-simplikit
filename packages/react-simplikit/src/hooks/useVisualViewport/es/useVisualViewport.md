@@ -70,15 +70,11 @@ Esta función no acepta parámetros.
 function CustomLayout() {
   const { viewport } = useVisualViewport();
 
-  // Comprueba siempre null primero
-  if (!viewport) {
-    return <div>Visual Viewport no está disponible</div>;
-  }
-
-  const { width, height, offsetTop, scale } = viewport;
+  // `viewport` también es null en el primer renderizado, así que se usa un diseño predeterminado
+  const height = viewport?.height ?? '100vh';
 
   // Oculta la interfaz flotante cuando el usuario amplía el zoom
-  const showFloatingUI = scale <= 1.3;
+  const showFloatingUI = viewport === null || viewport.scale <= 1.3;
 
   return (
     <div style={{ height }}>
@@ -102,7 +98,7 @@ if (viewport && viewport.scale > 1.3) {
 ## Notas
 
 - **Seguridad en SSR**: `viewport` es `null` en el servidor, en el primer renderizado del cliente y en navegadores sin la API Visual Viewport. Se sincroniza tras el montaje. Comprueba siempre si es `null` antes de leer sus propiedades.
-- **Compatibilidad con navegadores**: Los navegadores móviles modernos son compatibles con la API Visual Viewport. Cuando no está disponible, el Hook devuelve `null`.
+- **Compatibilidad con navegadores**: Los navegadores móviles modernos son compatibles con la API Visual Viewport. Cuando no está disponible, `viewport` es `null`.
 - **Rendimiento**: Las actualizaciones usan `startTransition` de React para que los cambios del área de visualización no bloqueen los renderizados urgentes.
 - **Alternativa más sencilla**: Si solo necesitas la altura del teclado, usa `useKeyboardHeight()` para disponer de una API más sencilla.
 - **Casos de uso**: Detectar el teclado, reaccionar a gestos de pinza para ajustar el zoom, crear diseños que se adapten al área de visualización y mostrar u ocultar la interfaz según el nivel de zoom.
