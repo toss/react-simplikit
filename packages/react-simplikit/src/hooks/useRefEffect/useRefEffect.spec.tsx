@@ -148,6 +148,44 @@ describe('useRefEffect', () => {
     expect(events.at(-1)).toBe('cleanup:B:second');
   });
 
+  it('uses the callback from the render in which the element first appears', () => {
+    const events: string[] = [];
+
+    function Component({ data }: { data: string | null }) {
+      const ref = useRefEffect<HTMLDivElement>(() => {
+        events.push(`setup:${data}`);
+        return () => events.push(`cleanup:${data}`);
+      }, []);
+
+      return data == null ? null : <div ref={ref}>{data}</div>;
+    }
+
+    const { rerender, unmount } = render(<Component data={null} />);
+    rerender(<Component data="loaded" />);
+    expect(events).toEqual(['setup:loaded']);
+
+    unmount();
+    expect(events).toEqual(['setup:loaded', 'cleanup:loaded']);
+  });
+
+  it('uses the callback from the render that replaces the node', () => {
+    const events: string[] = [];
+
+    function Component({ id }: { id: string }) {
+      const ref = useRefEffect<HTMLDivElement>(element => {
+        events.push(`setup:${id}:${element.id}`);
+        return () => events.push(`cleanup:${id}:${element.id}`);
+      }, []);
+
+      return <div key={id} id={id} ref={ref} />;
+    }
+
+    const { rerender } = render(<Component id="first" />);
+    rerender(<Component id="second" />);
+
+    expect(events).toEqual(['setup:first:first', 'cleanup:first:first', 'setup:second:second']);
+  });
+
   it('ignores the callback from a render that did not commit', async () => {
     const events: string[] = [];
     const renderedValues: string[] = [];

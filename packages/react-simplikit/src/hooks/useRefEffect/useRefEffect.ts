@@ -1,4 +1,6 @@
-import { DependencyList, useCallback, useEffect, useMemo, useRef } from 'react';
+import { DependencyList, useCallback, useRef } from 'react';
+
+import { usePreservedCallback } from '../usePreservedCallback/index.ts';
 
 export type CleanupCallback = () => void;
 
@@ -33,25 +35,11 @@ export function useRefEffect<RefElement extends HTMLElement = HTMLElement>(
   deps: DependencyList
 ): (element: RefElement | null) => void {
   // Without `'use no memo'`, React Compiler throws when `panicThreshold` is not `'none'`:
-  // it requires the `useMemo` dependency list to be an array literal, but `deps` is
+  // it requires the `useCallback` dependency list to be an array literal, but `deps` is
   // supplied by the caller.
   'use no memo';
 
-  // Changed dependencies need their callback during ref attachment, before effects run.
-  const callbackRef = useMemo(
-    () => ({ current: callback }),
-    /* eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo -- `deps` is
-       the caller's dependency list, so it can be neither verified nor written as a literal. */
-    deps
-  );
-
-  useEffect(
-    function syncCallbackRef() {
-      callbackRef.current = callback;
-    },
-    [callback, callbackRef]
-  );
-
+  const preservedCallback = usePreservedCallback({ callback });
   const cleanupCallbackRef = useRef<CleanupCallback>(() => {});
 
   const effect = useCallback(
@@ -63,13 +51,15 @@ export function useRefEffect<RefElement extends HTMLElement = HTMLElement>(
         return;
       }
 
-      const cleanup = callbackRef.current(element);
+      const cleanup = preservedCallback(element);
 
       if (typeof cleanup === 'function') {
         cleanupCallbackRef.current = cleanup;
       }
     },
-    [callbackRef]
+    /* eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo -- `deps` is
+       the caller's dependency list, so it can be neither verified nor written as a literal. */
+    deps
   );
 
   return effect;
