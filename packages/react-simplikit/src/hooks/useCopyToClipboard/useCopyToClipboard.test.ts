@@ -1,9 +1,15 @@
+import { createElement, type ExoticComponent, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHookSSR } from '../../_internal/test-utils/renderHookSSR.tsx';
 
 import { useCopyToClipboard } from './useCopyToClipboard.ts';
+
+type ActivityProps = { mode: 'visible' | 'hidden'; children?: ReactNode };
+
+// react-dom 19.1 already renders Activity, but `react` exports the component only from 19.2.
+const Activity = Symbol.for('react.activity') as unknown as ExoticComponent<ActivityProps>;
 
 function mockClipboard(writeText: (text: string) => Promise<void>) {
   const spy = vi.fn(writeText);
@@ -121,6 +127,24 @@ describe('useCopyToClipboard', () => {
 
       expect(vi.getTimerCount()).toBe(0);
     });
+  });
+
+  it('resets isCopied when Activity hides the component before the delay ends', async () => {
+    mockClipboard(() => Promise.resolve());
+    let mode: ActivityProps['mode'] = 'visible';
+    const { result, rerender } = renderHook(() => useCopyToClipboard(), {
+      wrapper: ({ children }) => createElement(Activity, { mode }, children),
+    });
+
+    await copy(result, 'text');
+    expect(result.current[0]).toBe(true);
+
+    mode = 'hidden';
+    rerender();
+    mode = 'visible';
+    rerender();
+
+    expect(result.current[0]).toBe(false);
   });
 
   describe('failure', () => {
