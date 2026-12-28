@@ -22,7 +22,8 @@ type WithoutCodec = {
 };
 
 type StorageStateActions<V> = {
-  setValue: (value: SetStateAction<V>) => void;
+  /** Accepts `undefined` even when the state cannot be `undefined`, because it removes the stored value. */
+  setValue: (value: V | undefined | ((prevState: V) => V | undefined)) => void;
   refresh: () => void;
 };
 
@@ -109,7 +110,7 @@ function assertJson(value: unknown, name: string): void {
  *
  * @returns {readonly [state: T | undefined, actions: StorageStateActions<T | undefined>]} A tuple containing the state and actions to change it.
  * - state `T | undefined` - The current state value retrieved from storage. It is `T` when `defaultValue` is given;
- * - actions.setValue `(value: SetStateAction<T | undefined>) => void` - A function to update and persist the state;
+ * - actions.setValue `(value: SetStateAction<T | undefined>) => void` - A function to update and persist the state. Setting `undefined` removes the stored value;
  * - actions.refresh `() => void` - Reads the value from storage again without writing to it;
  * @example
  * // Counter with persistent state
@@ -248,7 +249,7 @@ export function useStorageState<T>(
   function writeValue(value: SetStateAction<T | undefined>) {
     const nextValue = isUpdater(value) ? value(getSnapshot()) : value;
 
-    if (nextValue == null) {
+    if (nextValue === undefined) {
       storage.remove(key);
     } else {
       storage.set(key, serialize(nextValue));

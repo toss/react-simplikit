@@ -73,7 +73,7 @@ function useStorageState<T>(
       name: 'actions.setValue',
       type: '(value: SetStateAction<T | undefined>) => void',
       required: false,
-      description: '更新并持久化状态的函数。',
+      description: '更新并持久化状态的函数。设置为 <code>undefined</code> 时会移除已存储的值。',
     },
     {
       name: 'actions.refresh',
