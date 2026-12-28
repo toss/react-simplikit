@@ -6,7 +6,7 @@
 - **아래**: Face ID 기기의 홈 인디케이터
 - **왼쪽/오른쪽**: 가로 모드의 둥근 모서리
 
-viewport 메타 태그에 `viewport-fit=cover`가 없으면 이 값은 보통 0이에요.
+viewport 메타 태그에 `viewport-fit=cover`가 없으면 Safe Area Inset은 보통 0이에요.
 
 Face ID가 있는 iPhone을 세로로 사용할 때의 일반적인 값은 다음과 같아요.
 
