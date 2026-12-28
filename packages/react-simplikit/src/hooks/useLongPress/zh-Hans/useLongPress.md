@@ -104,6 +104,12 @@ function useLongPress<E extends HTMLElement>(
       description: '用于触摸结束事件的事件处理函数。',
     },
     {
+      name: 'onTouchCancel',
+      type: '(event: MouseEvent<E> | TouchEvent<E>) => void',
+      required: false,
+      description: '用于触摸取消事件的事件处理函数。',
+    },
+    {
       name: 'onMouseMove',
       type: '(event: MouseEvent<E> | TouchEvent<E>) => void',
       required: false,

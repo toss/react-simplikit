@@ -40,6 +40,7 @@ export type UseLongPressOptions<E extends HTMLElement> = {
  * - onMouseLeave `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for mouse leave events.
  * - onTouchStart `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch start events.
  * - onTouchEnd `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch end events.
+ * - onTouchCancel `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch cancel events.
  * - onMouseMove `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for mouse move events. Included if `moveThreshold` is provided.
  * - onTouchMove `(event: MouseEvent<E> | TouchEvent<E>) => void` - Event handler for touch move events. Included if `moveThreshold` is provided.
  *
@@ -73,6 +74,7 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
 }: UseLongPressOptions<E>) {
   const timeoutRef = useRef<number | null>(null);
   const isLongPressActiveRef = useRef(false);
+  const isTouchPressRef = useRef(false);
   const initialPositionRef = useRef({ x: 0, y: 0 });
   const lastTouchTimeRef = useRef<number | null>(null);
 
@@ -137,6 +139,7 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
 
       initialPositionRef.current = position;
       isLongPressActiveRef.current = false;
+      isTouchPressRef.current = isTouchEvent(event);
 
       timeoutRef.current = window.setTimeout(() => {
         isLongPressActiveRef.current = true;
@@ -164,6 +167,23 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
     [cancelLongPress, preservedOnClick, preservedOnLongPressEnd]
   );
 
+  const handlePressCancel = useCallback(
+    (event: MouseEvent<E> | TouchEvent<E>) => {
+      if (isTouchEvent(event)) {
+        lastTouchTimeRef.current = Date.now();
+      }
+
+      cancelLongPress();
+
+      // Browsers can fire `mouseleave` while the finger is still down, so only the same kind of input ends the press.
+      if (isLongPressActiveRef.current && isTouchPressRef.current === isTouchEvent(event)) {
+        isLongPressActiveRef.current = false;
+        preservedOnLongPressEnd(event);
+      }
+    },
+    [cancelLongPress, preservedOnLongPressEnd]
+  );
+
   const handlePressMove = useCallback(
     (event: MouseEvent<E> | TouchEvent<E>) => {
       if (timeoutRef.current !== null && isMovedBeyondThreshold(event)) {
@@ -176,9 +196,10 @@ export function useLongPress<E extends HTMLElement = HTMLElement>({
   return {
     onMouseDown: handlePressStart,
     onMouseUp: handlePressEnd,
-    onMouseLeave: cancelLongPress,
+    onMouseLeave: handlePressCancel,
     onTouchStart: handlePressStart,
     onTouchEnd: handlePressEnd,
+    onTouchCancel: handlePressCancel,
     ...(hasThreshold ? { onTouchMove: handlePressMove, onMouseMove: handlePressMove } : {}),
   };
 }
