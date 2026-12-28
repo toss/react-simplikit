@@ -54,7 +54,7 @@ function useThrottledValue<T>(value: T, options: Object): T;
       required: false,
       defaultValue: 'true',
       description:
-        'If <code>true</code>, the last change in a window is applied <code>throttleMs</code> milliseconds after that change.',
+        'If <code>true</code>, the last change in a window is applied at the end of the window.',
     },
   ]"
 />

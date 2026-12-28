@@ -27,7 +27,7 @@ type ThrottleOptions = {
  * @param {Object} options - Configuration options for throttle behavior.
  * @param {number} options.throttleMs - The length of the throttle window in milliseconds.
  * @param {boolean} [options.leading=true] - If `true`, the first change in a window is applied immediately.
- * @param {boolean} [options.trailing=true] - If `true`, the last change in a window is applied `throttleMs` milliseconds after that change.
+ * @param {boolean} [options.trailing=true] - If `true`, the last change in a window is applied at the end of the window.
  *
  * @returns {T} The throttled value.
  *

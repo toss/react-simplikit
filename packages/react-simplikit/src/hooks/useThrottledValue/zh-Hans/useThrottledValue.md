@@ -47,7 +47,7 @@ function useThrottledValue<T>(value: T, options: Object): T;
       required: false,
       defaultValue: 'true',
       description:
-        '如果为 <code>true</code>，窗口内的最后一次变化会在变化后 <code>throttleMs</code> 毫秒应用。',
+        '如果为 <code>true</code>，窗口内的最后一次变化会在窗口结束时应用。',
     },
   ]"
 />
