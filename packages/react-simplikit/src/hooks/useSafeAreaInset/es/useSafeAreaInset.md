@@ -10,6 +10,8 @@ Los márgenes del área segura tienen en cuenta elementos de la interfaz propios
 - **bottom**: Indicador de inicio en dispositivos con Face ID
 - **left/right**: Esquinas redondeadas en orientación horizontal
 
+Los márgenes suelen ser 0 si la metaetiqueta viewport no incluye `viewport-fit=cover`.
+
 ## Interfaz
 
 ```ts

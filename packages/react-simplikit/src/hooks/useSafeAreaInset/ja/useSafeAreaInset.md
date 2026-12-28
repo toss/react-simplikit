@@ -9,6 +9,8 @@
 - **bottom**：Face ID 搭載デバイスのホームインジケーター
 - **left/right**：横向き表示時の画面の角丸
 
+viewport メタタグに `viewport-fit=cover` が含まれていない場合、インセットは通常 0 になります。
+
 ## インターフェース
 
 ```ts

@@ -23,6 +23,8 @@ export type SafeAreaInset = {
  * - **bottom**: Home indicator on Face ID devices
  * - **left/right**: Rounded corners in landscape mode
  *
+ * The insets are usually 0 unless the viewport meta tag includes `viewport-fit=cover`.
+ *
  * Typical values (iPhone with Face ID, portrait mode):
  * - top: 47-59px (notch/Dynamic Island)
  * - bottom: 34px (home indicator)

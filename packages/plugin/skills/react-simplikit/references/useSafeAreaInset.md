@@ -10,6 +10,8 @@ Safe area insets account for device-specific UI elements:
 - **bottom**: Home indicator on Face ID devices
 - **left/right**: Rounded corners in landscape mode
 
+The insets are usually 0 unless the viewport meta tag includes `viewport-fit=cover`.
+
 ## Interface
 
 ```ts

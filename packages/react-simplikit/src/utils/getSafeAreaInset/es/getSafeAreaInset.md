@@ -11,6 +11,8 @@ Los márgenes del área segura tienen en cuenta los elementos de la interfaz esp
 - **bottom**: Indicador de inicio en dispositivos con Face ID
 - **left/right**: Esquinas redondeadas en orientación horizontal
 
+Los márgenes suelen ser 0 si la metaetiqueta viewport no incluye `viewport-fit=cover`.
+
 Valores habituales (iPhone con Face ID, orientación vertical):
 
 - top: 47-59px (muesca/Dynamic Island)
