@@ -107,6 +107,38 @@ describe('useCallbackOnce', () => {
     expect(mockFn).toHaveBeenLastCalledWith('b');
   });
 
+  it('should not execute again when the callback calls the returned function', () => {
+    const calls: number[] = [];
+    const { result } = renderHookSSR(() => {
+      const callOnce: (depth: number) => void = useCallbackOnce((depth: number) => {
+        calls.push(depth);
+
+        if (depth < 3) {
+          callOnce(depth + 1);
+        }
+      }, []);
+
+      return callOnce;
+    });
+
+    result.current(1);
+
+    expect(calls).toEqual([1]);
+  });
+
+  it('should allow another call when the callback throws', () => {
+    const mockFn = vi.fn().mockImplementationOnce(() => {
+      throw new Error('failed');
+    });
+    const { result } = renderHookSSR(() => useCallbackOnce(mockFn, []));
+
+    expect(() => result.current()).toThrow('failed');
+    result.current();
+    result.current();
+
+    expect(mockFn).toHaveBeenCalledTimes(2);
+  });
+
   it('is also exported under the deprecated name useCallbackOncePerRender', () => {
     expect(useCallbackOncePerRender).toBe(useCallbackOnce);
   });

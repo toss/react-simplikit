@@ -53,8 +53,15 @@ export function useCallbackOnce<F extends (...args: CallerTypedArgs) => void>(ca
         return;
       }
 
-      callback(...args);
+      // Set before the call, so a call made while the callback is running does not run it again.
       hasFired.current = true;
+
+      try {
+        callback(...args);
+      } catch (error) {
+        hasFired.current = false;
+        throw error;
+      }
     },
   });
 }
