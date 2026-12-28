@@ -22,7 +22,7 @@ export function debounce<F extends (...args: CallerTypedArgs) => void>(
   func: F,
   debounceMs: number,
   { edges = ['leading', 'trailing'] }: DebounceOptions = {}
-): DebouncedFunction<F> & { schedule: () => void } {
+): DebouncedFunction<F> {
   let pendingThis: ThisParameterType<F> | undefined = undefined;
   let pendingArgs: Parameters<F> | null = null;
 
@@ -86,7 +86,6 @@ export function debounce<F extends (...args: CallerTypedArgs) => void>(
     }
   };
 
-  debounced.schedule = schedule;
   debounced.cancel = cancel;
 
   return debounced;

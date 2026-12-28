@@ -35,7 +35,7 @@ describe('throttle', () => {
 
     const func = vi.fn();
     const throttleMs = 500;
-    const throttledFunc = throttle(func, throttleMs);
+    const throttledFunc = throttle(func, throttleMs, { edges: ['leading'] });
 
     throttledFunc(); // should be executed
     expect(func).toHaveBeenCalledTimes(1);
@@ -99,10 +99,10 @@ describe('throttle', () => {
       throttled(i);
       vi.advanceTimersByTime(30);
     }
-    expect(func.mock.calls.map(call => call[0])).toEqual([5, 9]);
+    expect(func.mock.calls.map(call => call[0])).toEqual([4, 7, 10]);
 
     vi.advanceTimersByTime(100);
-    expect(func.mock.calls.map(call => call[0])).toEqual([5, 9, 10]);
+    expect(func.mock.calls.map(call => call[0])).toEqual([4, 7, 10]);
 
     vi.useRealTimers();
   });
@@ -207,41 +207,91 @@ describe('throttle', () => {
     vi.useRealTimers();
   });
 
-  it('should use the actual invocation time, not the call time, as the start of the next window', () => {
-    vi.useFakeTimers();
+  it('should not push back the end of the window when called inside it', () => {
+    vi.useFakeTimers({ now: 0 });
 
-    const func = vi.fn();
-    const throttled = throttle(func, 100, { edges: ['trailing'] });
+    const calledAt: number[] = [];
+    const throttled = throttle(() => calledAt.push(Date.now()), 100);
 
-    throttled('a');
-    vi.advanceTimersByTime(100); // the debounce timer fires here, invoking with 'a'
-    expect(func).toHaveBeenCalledTimes(1);
+    for (const at of [0, 30, 60, 90]) {
+      vi.advanceTimersByTime(at - Date.now());
+      throttled();
+    }
+    vi.advanceTimersByTime(1000);
 
-    vi.advanceTimersByTime(50); // 50ms after the invocation above
-    throttled('b');
-
-    vi.advanceTimersByTime(60); // 110ms after the invocation, so the window has elapsed
-    throttled('c');
-    expect(func).toHaveBeenCalledTimes(2);
-    expect(func).toHaveBeenLastCalledWith('c');
+    expect(calledAt).toEqual([0, 100]);
 
     vi.useRealTimers();
   });
 
-  it('should treat a call exactly throttleMs after the window start as elapsed', () => {
+  it('should open the next window after a trailing call', () => {
+    vi.useFakeTimers({ now: 0 });
+
+    const calledAt: number[] = [];
+    const throttled = throttle(() => calledAt.push(Date.now()), 100);
+
+    for (const at of [0, 50, 160, 170, 280]) {
+      vi.advanceTimersByTime(at - Date.now());
+      throttled();
+    }
+    vi.advanceTimersByTime(1000);
+
+    expect(calledAt).toEqual([0, 100, 200, 300]);
+
+    vi.useRealTimers();
+  });
+
+  it('should close the window when no call is waiting at its end', () => {
+    vi.useFakeTimers({ now: 0 });
+
+    const calledAt: number[] = [];
+    const throttled = throttle(() => calledAt.push(Date.now()), 100);
+
+    for (const at of [0, 50, 250]) {
+      vi.advanceTimersByTime(at - Date.now());
+      throttled();
+    }
+    vi.advanceTimersByTime(1000);
+
+    expect(calledAt).toEqual([0, 100, 250]);
+
+    vi.useRealTimers();
+  });
+
+  it('should use the actual invocation time as the start of the next window with trailing edge only', () => {
+    vi.useFakeTimers({ now: 0 });
+
+    const calledAt: number[] = [];
+    const throttled = throttle(() => calledAt.push(Date.now()), 100, { edges: ['trailing'] });
+
+    for (const at of [0, 150, 210]) {
+      vi.advanceTimersByTime(at - Date.now());
+      throttled();
+    }
+    vi.advanceTimersByTime(1000);
+
+    expect(calledAt).toEqual([100, 200, 300]);
+
+    vi.useRealTimers();
+  });
+
+  it('should invoke with the arguments and `this` of the last call at the end of the window', () => {
     vi.useFakeTimers();
 
-    const func = vi.fn();
-    const throttled = throttle(func, 100, { edges: ['trailing'] });
+    const calls: Array<[string, string]> = [];
+    const throttled = throttle(function (this: { name: string }, value: string) {
+      calls.push([this.name, value]);
+    }, 100);
 
-    throttled('a');
-    vi.advanceTimersByTime(50);
-    throttled('b');
-    vi.advanceTimersByTime(50);
-    throttled('c');
+    throttled.call({ name: 'first' }, 'a');
+    throttled.call({ name: 'second' }, 'b');
+    throttled.call({ name: 'third' }, 'c');
+    vi.advanceTimersByTime(100);
 
-    expect(func).toHaveBeenCalledTimes(1);
-    expect(func).toHaveBeenLastCalledWith('c');
+    expect(calls).toEqual([
+      ['first', 'a'],
+      ['third', 'c'],
+    ]);
 
     vi.useRealTimers();
   });

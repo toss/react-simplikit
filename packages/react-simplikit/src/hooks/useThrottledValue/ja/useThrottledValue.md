@@ -52,7 +52,7 @@ function useThrottledValue<T>(value: T, options: Object): T;
       required: false,
       defaultValue: 'true',
       description:
-        '<code>true</code> の場合、区間内の最後の変更を、その変更から <code>throttleMs</code> ミリ秒後に反映します。',
+        '<code>true</code> の場合、区間内の最後の変更を、区間の終了時に反映します。',
     },
   ]"
 />

@@ -76,7 +76,12 @@ describe('useThrottledState', () => {
     expect(getValue()).toBe('b');
 
     act(() => vi.advanceTimersByTime(40));
+    expect(getValue()).toBe('d');
+
     setValue('e');
+    expect(getValue()).toBe('d');
+
+    act(() => vi.advanceTimersByTime(80));
     expect(getValue()).toBe('e');
   });
 
@@ -93,7 +98,7 @@ describe('useThrottledState', () => {
     setValue('c');
 
     act(() => {
-      vi.advanceTimersByTime(99);
+      vi.advanceTimersByTime(49);
     });
     expect(getValue()).toBe('b');
 

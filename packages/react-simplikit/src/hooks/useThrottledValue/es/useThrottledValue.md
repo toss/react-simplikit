@@ -55,7 +55,7 @@ function useThrottledValue<T>(value: T, options: Object): T;
       required: false,
       defaultValue: 'true',
       description:
-        'Si es <code>true</code>, el Hook aplica el último cambio de un intervalo <code>throttleMs</code> milisegundos después de ese cambio.',
+        'Si es <code>true</code>, el Hook aplica el último cambio de un intervalo cuando ese intervalo termina.',
     },
   ]"
 />
