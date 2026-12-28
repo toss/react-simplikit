@@ -74,7 +74,7 @@ function useStorageState<T>(
       name: 'actions.setValue',
       type: '(value: SetStateAction<T | undefined>) => void',
       required: false,
-      description: 'Una función para actualizar y guardar el estado de forma persistente.',
+      description: 'Una función para actualizar y guardar el estado de forma persistente. Si estableces <code>undefined</code>, se elimina el valor almacenado.',
     },
     {
       name: 'actions.refresh',

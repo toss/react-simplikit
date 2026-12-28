@@ -73,7 +73,7 @@ function useStorageState<T>(
       name: 'actions.setValue',
       type: '(value: SetStateAction<T | undefined>) => void',
       required: false,
-      description: '상태를 업데이트하고 저장소에 저장하는 함수예요.',
+      description: '상태를 업데이트하고 저장소에 저장하는 함수예요. <code>undefined</code>를 설정하면 저장된 값을 삭제해요.',
     },
     {
       name: 'actions.refresh',

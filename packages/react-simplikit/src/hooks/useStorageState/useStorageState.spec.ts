@@ -520,6 +520,25 @@ describe('useStorageState', () => {
 
       expect(result.current[0]).toBeUndefined();
     });
+
+    it.each([undefined, () => undefined])('should go back to defaultValue when set to %s', async value => {
+      const { result } = await renderHookSSR(() =>
+        useStorageState<string>('test-key', { storage: safeLocalStorage, defaultValue: 'default' })
+      );
+
+      await act(async () => {
+        result.current[1].setValue('value');
+      });
+
+      expect(result.current[0]).toBe('value');
+
+      await act(async () => {
+        result.current[1].setValue(value);
+      });
+
+      expect(result.current[0]).toBe('default');
+      expect(safeLocalStorage.get('test-key')).toBeNull();
+    });
   });
 
   describe('when the value is stored as JSON', () => {
@@ -873,6 +892,29 @@ describe('useStorageState', () => {
 
         const [token] = useStorageState<string>('token');
         expectTypeOf(token).toEqualTypeOf<string | undefined>();
+      }
+
+      expectTypeOf(useTypeCheck).toBeFunction();
+    });
+
+    it('should accept undefined in setValue without adding it to the state type', () => {
+      function useTypeCheck() {
+        const [theme, { setValue }] = useStorageState('theme', { defaultValue: 'light' });
+        expectTypeOf(theme).toEqualTypeOf<string>();
+        setValue(undefined);
+        setValue(prev => {
+          expectTypeOf(prev).toEqualTypeOf<string>();
+          return undefined;
+        });
+        // @ts-expect-error null is not part of the state type.
+        setValue(null);
+
+        const [, { setValue: setDate }] = useStorageState('date', {
+          defaultValue: new Date(0),
+          serializer: value => value.toISOString(),
+          deserializer: text => new Date(text),
+        });
+        setDate(undefined);
       }
 
       expectTypeOf(useTypeCheck).toBeFunction();

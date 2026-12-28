@@ -74,7 +74,7 @@ function useStorageState<T>(
       name: 'actions.setValue',
       type: '(value: SetStateAction<T | undefined>) => void',
       required: false,
-      description: '状態を更新し、永続化する関数。',
+      description: '状態を更新し、永続化する関数。<code>undefined</code> を設定すると、保存された値を削除します。',
     },
     {
       name: 'actions.refresh',
