@@ -9,6 +9,8 @@ Visual Viewport に対応したモダンな環境
 キーボードの高さは、次の式で計算します。
 `window.innerHeight - visualViewport.height - visualViewport.offsetTop`
 
+ページがピンチズームされている状態で、`visualViewport.height * visualViewport.scale` がレイアウトビューポート（`document.documentElement.clientHeight`）全体を覆っている場合は、隠れている部分がないため 0 を返します。
+
 `offsetTop` を差し引くのは、キーボードが表示されるとビジュアルビューポートが
 上下に移動することがある iOS の挙動に正しく対応するためです。
 

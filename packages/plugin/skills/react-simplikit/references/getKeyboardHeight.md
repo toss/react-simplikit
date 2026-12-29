@@ -9,6 +9,9 @@ It assumes a modern environment where Visual Viewport is supported
 The keyboard height is computed as:
 `window.innerHeight - visualViewport.height - visualViewport.offsetTop`
 
+While the page is pinch-zoomed, the height is 0 if `visualViewport.height * visualViewport.scale`
+still covers the layout viewport (`document.documentElement.clientHeight`), because nothing is hiding it.
+
 The subtraction of `offsetTop` is required to correctly handle iOS behavior
 where the visual viewport may shift vertically when the keyboard appears.
 
