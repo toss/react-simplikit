@@ -9,6 +9,8 @@ Presupone un entorno moderno compatible con Visual Viewport
 La altura del teclado corresponde al resultado de este cálculo:
 `window.innerHeight - visualViewport.height - visualViewport.offsetTop`
 
+Mientras la página está ampliada con el gesto de pinza, si `visualViewport.height * visualViewport.scale` sigue cubriendo todo el viewport de diseño (`document.documentElement.clientHeight`), no hay nada que lo tape y la altura es 0.
+
 La resta de `offsetTop` es necesaria para manejar correctamente el comportamiento de iOS,
 donde el área visible de la página puede desplazarse verticalmente cuando aparece el teclado.
 

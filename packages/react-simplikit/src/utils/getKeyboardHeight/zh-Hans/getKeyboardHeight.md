@@ -7,6 +7,8 @@
 键盘高度的计算方式为：
 `window.innerHeight - visualViewport.height - visualViewport.offsetTop`
 
+页面处于捏合缩放状态时，如果 `visualViewport.height * visualViewport.scale` 仍能覆盖整个布局视口（`document.documentElement.clientHeight`），说明没有内容被遮挡，因此返回 0。
+
 减去 `offsetTop` 是为了正确处理 iOS 的行为：键盘出现时，视觉视口可能发生垂直位移。
 
 ## 接口

@@ -11,6 +11,9 @@ import { isServer } from '../isServer/index.ts';
  * The keyboard height is computed as:
  *   `window.innerHeight - visualViewport.height - visualViewport.offsetTop`
  *
+ * While the page is pinch-zoomed, the height is 0 if `visualViewport.height * visualViewport.scale`
+ * still covers the layout viewport (`document.documentElement.clientHeight`), because nothing is hiding it.
+ *
  * The subtraction of `offsetTop` is required to correctly handle iOS behavior
  * where the visual viewport may shift vertically when the keyboard appears.
  *
@@ -33,6 +36,15 @@ export function getKeyboardHeight(): number {
     // Defensive guard; not expected to run in supported environments
     return 0;
   }
+  if (isOnlyPinchZoomed(visualViewport)) {
+    return 0;
+  }
   const height = window.innerHeight - visualViewport.height - visualViewport.offsetTop;
   return Math.max(0, height);
+}
+
+// Pinch zoom shrinks the visual viewport too. `window.innerHeight` shrinks with it in iOS Safari but not in
+// Chrome, so compare against the layout viewport. Rounding drops the float error of `height * scale`.
+function isOnlyPinchZoomed({ height, scale }: VisualViewport): boolean {
+  return scale > 1 && Math.round(height * scale) >= document.documentElement.clientHeight;
 }

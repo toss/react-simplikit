@@ -8,6 +8,8 @@
 
 `window.innerHeight - visualViewport.height - visualViewport.offsetTop`
 
+페이지가 핀치 줌으로 확대된 상태에서 `visualViewport.height * visualViewport.scale`이 레이아웃 뷰포트(`document.documentElement.clientHeight`)를 모두 덮으면, 가려진 부분이 없으므로 0을 반환해요.
+
 iOS에서는 키보드가 나타날 때 Visual Viewport가 세로로 이동할 수 있어요. 이 동작을 올바르게 처리하려면 `offsetTop`을 빼야 해요.
 
 ## 인터페이스
