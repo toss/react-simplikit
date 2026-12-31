@@ -1,8 +1,7 @@
 # usePreservedReference
 
-`usePreservedReference` is a React hook that helps maintain the reference of a value
-when it hasn't changed, while ensuring you can safely use the latest state.
-It prevents unnecessary re-renders while always allowing access to the latest data.
+`usePreservedReference` is a React hook that keeps the previous reference of a value
+while the new value is considered equal to it.
 
 ## Interface
 
@@ -32,7 +31,7 @@ function usePreservedReference<T extends NotNullishValue>(
       type: '(a: T, b: T) => boolean',
       required: false,
       description:
-        'An optional function to determine if two values are equal. By default, it uses <code>JSON.stringify</code> for comparison.',
+        'An optional function to determine if two values are equal. By default, it uses <code>JSON.stringify</code> for comparison. <code>JSON.stringify</code> does not detect changes in functions, <code>Map</code> or <code>Set</code>, so pass your own function for values that contain them.',
     },
   ]"
 />
