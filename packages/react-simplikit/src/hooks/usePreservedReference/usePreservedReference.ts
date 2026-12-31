@@ -11,9 +11,8 @@ type NotNullishValue = {};
 
 /**
  * @description
- * `usePreservedReference` is a React hook that helps maintain the reference of a value
- * when it hasn't changed, while ensuring you can safely use the latest state.
- * It prevents unnecessary re-renders while always allowing access to the latest data.
+ * `usePreservedReference` is a React hook that keeps the previous reference of a value
+ * while the new value is considered equal to it.
  *
  * @template {NotNullishValue} T - The type of target to be referenced.
  *
@@ -22,6 +21,8 @@ type NotNullishValue = {};
  * @param {Object} [options] - The options object.
  * @param {(a: T, b: T) => boolean} [options.equalityFn] - An optional function to determine
  *   if two values are equal. By default, it uses `JSON.stringify` for comparison.
+ *   `JSON.stringify` does not detect changes in functions, `Map` or `Set`, so pass your own
+ *   function for values that contain them.
  *
  * @returns {T} Returns the same reference if the value is considered equal to the previous one,
  *   otherwise returns a new reference.

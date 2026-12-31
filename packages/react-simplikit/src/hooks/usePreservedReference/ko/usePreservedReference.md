@@ -1,6 +1,6 @@
 # usePreservedReference
 
-`usePreservedReference`는 값이 변경되지 않았을 때 그 참조를 유지하면서 최신 상태를 안전하게 사용할 수 있도록 도와주는 리액트 훅이에요. 불필요한 리렌더링을 방지하면서도 항상 최신 데이터에 접근할 수 있게 해 줘요.
+`usePreservedReference`는 새 값이 이전 값과 같다고 판단되는 동안 이전 참조를 유지하는 리액트 훅이에요.
 
 ## 인터페이스
 
@@ -30,7 +30,7 @@ function usePreservedReference<T extends NotNullishValue>(
       type: '(a: T, b: T) => boolean',
       required: false,
       description:
-        '두 값이 같은지 판단하는 선택적 함수예요. 기본적으로는 <code>JSON.stringify</code>로 비교해요.',
+        '두 값이 같은지 판단하는 선택적 함수예요. 기본적으로는 <code>JSON.stringify</code>로 비교해요. <code>JSON.stringify</code>는 함수, <code>Map</code>, <code>Set</code>의 변화를 감지하지 못하므로, 이런 값이 들어 있으면 비교 함수를 직접 전달하세요.',
     },
   ]"
 />

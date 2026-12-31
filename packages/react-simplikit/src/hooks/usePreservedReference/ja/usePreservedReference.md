@@ -1,7 +1,6 @@
 # usePreservedReference
 
-`usePreservedReference` は、値が変わっていない場合にその参照を維持しながら、最新の状態を安全に使えるようにする React フックです。
-不要な再レンダリングを防ぎ、常に最新のデータにアクセスできます。
+`usePreservedReference` は、新しい値が前の値と等しいと判定される限り、前の参照を維持する React フックです。
 
 ## インターフェース
 
@@ -31,7 +30,7 @@ function usePreservedReference<T extends NotNullishValue>(
       type: '(a: T, b: T) => boolean',
       required: false,
       description:
-        '2 つの値が等しいかを判定する省略可能な関数。デフォルトでは <code>JSON.stringify</code> で比較します。',
+        '2 つの値が等しいかを判定する省略可能な関数。デフォルトでは <code>JSON.stringify</code> で比較します。<code>JSON.stringify</code> では、関数や <code>Map</code>、<code>Set</code> の変化を検出できないため、これらを含む値には独自の比較関数を渡してください。',
     },
   ]"
 />
