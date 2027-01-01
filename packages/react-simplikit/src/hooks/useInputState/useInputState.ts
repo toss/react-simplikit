@@ -1,4 +1,6 @@
-import { ChangeEvent, ChangeEventHandler, useCallback, useState } from 'react';
+import { ChangeEvent, ChangeEventHandler, useState } from 'react';
+
+import { usePreservedCallback } from '../usePreservedCallback/index.ts';
 
 type InputLikeElement = HTMLInputElement | HTMLTextAreaElement;
 
@@ -36,12 +38,11 @@ export function useInputState(
 ) {
   const [value, setValue] = useState(initialValue);
 
-  const handleValueChange: ChangeEventHandler<InputLikeElement> = useCallback(
-    ({ target: { value: nextValue } }: ChangeEvent<InputLikeElement>) => {
+  const handleValueChange: ChangeEventHandler<InputLikeElement> = usePreservedCallback({
+    callback: ({ target: { value: nextValue } }: ChangeEvent<InputLikeElement>) => {
       setValue(transformValue(nextValue, value));
     },
-    [transformValue, value]
-  );
+  });
 
   return [value, handleValueChange] as const;
 }

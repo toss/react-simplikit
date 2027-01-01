@@ -67,6 +67,28 @@ describe('useInputState', () => {
     expect(input).toHaveValue('MUST BE UPPERCASE');
   });
 
+  it('should keep onChange stable while using the latest value and transformValue', () => {
+    const { result, rerender } = renderHookSSR(
+      ({ maxLength }) =>
+        useInputState('', {
+          transformValue: (next, previous) => (next.length > maxLength ? previous : next),
+        }),
+      { initialProps: { maxLength: 5 } }
+    );
+    const [, onChange] = result.current;
+    const { getByRole } = render(createElement('input', { onChange }));
+    const input = getByRole('textbox');
+
+    fireEvent.change(input, { target: { value: 'abc' } });
+    expect(result.current[1]).toBe(onChange);
+
+    rerender({ maxLength: 3 });
+    expect(result.current[1]).toBe(onChange);
+
+    fireEvent.change(input, { target: { value: 'abcd' } });
+    expect(result.current[0]).toBe('abc');
+  });
+
   it('should provide the previous value to the transform function', () => {
     const { getByRole } = render(
       createElement(
