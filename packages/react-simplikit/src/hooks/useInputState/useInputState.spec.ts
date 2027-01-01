@@ -67,7 +67,7 @@ describe('useInputState', () => {
     expect(input).toHaveValue('MUST BE UPPERCASE');
   });
 
-  it('keeps onChange stable and uses the latest transformValue and previous value', () => {
+  it('should keep onChange stable while using the latest value and transformValue', () => {
     const { result, rerender } = renderHookSSR(
       ({ maxLength }) =>
         useInputState('', {
